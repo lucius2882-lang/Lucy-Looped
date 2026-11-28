@@ -62,7 +62,7 @@ The current visual is a first procedural layer, not a finished spatial knowledge
 
 - The atlas is a finite curated concept tree, not an infinite or AI-generated knowledge graph.
 - Branching forms are procedurally drawn but do not yet encode the full semantic topology of the concept graph.
-- The map is a selectable region illustration; full gesture-based pan/zoom is a future stage.
+- The map is a selectable, subject-shaped fractal illustration; full gesture-based pan/zoom and graph-aware spatial navigation are future stages.
 - Chat does not communicate with an AI service.
 - Presence switches do not access device sensors.
 - Room controls are informational only.
