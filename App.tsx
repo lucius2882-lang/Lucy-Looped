@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AccessibilityInfo, Alert, Animated, AppState, Keyboard, ScrollView, View, Pressable, TextInput,
-  StyleSheet, Switch, Platform, KeyboardAvoidingView, Text, useWindowDimensions,
+  StyleSheet, Switch, Platform, KeyboardAvoidingView, useWindowDimensions,
 } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { SafeAreaProvider, SafeAreaView, initialWindowMetrics } from "react-native-safe-area-context";
@@ -11,6 +11,8 @@ import { StatusBar } from "expo-status-bar";
 import * as Speech from "expo-speech";
 import { ConversationDrawer } from "./src/components/ConversationDrawer";
 import { useConversations } from "./src/data/conversations";
+import { SurfaceText as Text } from "./src/components/SurfaceText";
+import { CallPopover } from "./src/components/CallPopover";
 import { LucyBubble } from "./src/components/LucyBubble";
 import { EcosystemMap } from "./src/components/EcosystemMap";
 import { allConcepts, findConcept, findConceptTrail, REGIONS } from "./src/data/ecosystem";
@@ -18,7 +20,6 @@ import { allConcepts, findConcept, findConceptTrail, REGIONS } from "./src/data/
 type Tab = "Ecosystem" | "Chat" | "Presence" | "Controls";
 type Room = { id: string; name: string; verbs: string; description: string };
 
-const LUCY_AVATAR = require("./assets/lucy-companions.png");
 
 const TAB_ICONS: Record<Tab, string> = {
   Ecosystem: "M10 2 L12 8 L18 10 L12 12 L10 18 L8 12 L2 10 L8 8 Z",
@@ -121,7 +122,8 @@ function useVisibleHeight() {
 function LucyInterface() {
   const visibleHeight = useVisibleHeight();
   const { height: windowHeight } = useWindowDimensions();
-  const bubbleSize = Math.min(116, Math.max(94, Math.floor((visibleHeight ?? windowHeight) * 0.18)));
+  const viewportHeight = visibleHeight ?? windowHeight;
+  const bubbleSize = Math.min(96, Math.max(68, Math.floor(viewportHeight * .121)));
   const [tab, setTab] = useState<Tab>("Ecosystem");
   const [regionId, setRegionId] = useState("mind");
   const [atlasFocused, setAtlasFocused] = useState(false);
@@ -203,10 +205,10 @@ function LucyInterface() {
   }, [recorder]);
 
   useEffect(() => {
-    if (tab !== "Chat" || messages.length === 0 || callActive) return;
+    if (tab !== "Chat" || messages.length === 0) return;
     const frame = requestAnimationFrame(() => chatScroll.current?.scrollToEnd({ animated: false }));
     return () => cancelAnimationFrame(frame);
-  }, [tab, messages, callActive]);
+  }, [tab, messages]);
 
   const region = REGIONS.find(item => item.id === regionId) ?? REGIONS[0];
   const selectedConcept = conceptId ? findConcept(region, conceptId) ?? null : null;
@@ -286,7 +288,6 @@ function LucyInterface() {
   const openCall = () => {
     setTab("Chat");
     setCallActive(true);
-    requestAnimationFrame(() => chatScroll.current?.scrollTo({ y: 0, animated: false }));
   };
 
   const closeCall = () => {
@@ -321,7 +322,6 @@ function LucyInterface() {
     const run = ++speechRun.current;
     setSpeaking(true);
     setWordBoundary(0);
-    chatScroll.current?.scrollTo({ y: 0, animated: true });
     const finish = () => { if (speechRun.current === run) setSpeaking(false); };
     void Speech.stop().then(() => {
       if (run !== speechRun.current) return;
@@ -356,106 +356,73 @@ function LucyInterface() {
   return (
     <SafeAreaView style={[styles.safe, visibleHeight === undefined ? styles.flex : { height: visibleHeight, flexShrink: 0 }]}>
       <StatusBar style="light" />
-      {tab !== "Chat" && <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Call Lucy"
-          onPress={openCall} style={({ pressed }) => [styles.identity, pressed && styles.pressed]}>
-          <View style={styles.avatarBubble}>
-            <Animated.View
-              style={[styles.bubbleWater, {
-                transform: [
-                  { translateY: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, -2] }) },
-                  { rotate: pulse.interpolate({ inputRange: [0, 1], outputRange: ["-6deg", "5deg"] }) },
-                ],
-              }]}
-            />
-            <Animated.Image
-              source={LUCY_AVATAR}
-              resizeMode="contain"
-              accessible={false}
-              style={[styles.avatar, {
-                transform: [
-                  { translateX: pulse.interpolate({ inputRange: [0, 1], outputRange: [-3, 3] }) },
-                  { translateY: pulse.interpolate({ inputRange: [0, 1], outputRange: [2, -3] }) },
-                  { rotate: pulse.interpolate({ inputRange: [0, 1], outputRange: ["-5deg", "7deg"] }) },
-                ],
-              }]}
-            />
-            <View style={styles.bubbleGlint} />
-          </View>
-          <Text numberOfLines={1} style={styles.brand}>Lucy</Text>
-        </Pressable>
-      </View>}
-
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <View style={styles.header}>
         {tab === "Chat" ? (
-          <View style={styles.chatScreen}>
-            <View style={styles.chatHeader}>
+          <View style={styles.chatHeader}>
+            <View style={styles.chatHeaderActions}>
               <Pressable accessibilityRole="button" accessibilityLabel="Open conversation history"
                 onPress={openHistory} style={styles.chatIcon}>
                 <Svg width={22} height={22} viewBox="0 0 22 22" accessible={false}>
                   <Path d="M4 6H18M4 11H14M4 16H18" stroke="#E9E9EB" strokeWidth={1.65} strokeLinecap="round" />
                 </Svg>
               </Pressable>
-              <View style={styles.chatHeaderTitle}>
-                <Text accessibilityRole="header" numberOfLines={1} style={styles.callTitle}>
-                  {callActive ? "Call preview" : chat.active?.title ?? "Chat"}
-                </Text>
-                <Text numberOfLines={1} style={styles.statusText}>{chat.storageFailed ? "History could not be saved" : "On this device"}</Text>
-              </View>
-              {callActive ? <CallAction label="End call" disabled={cameraPending} onPress={closeCall} /> : (
-                <Pressable accessibilityRole="button" accessibilityLabel="Start a new chat"
-                  onPress={() => changeConversation()} style={styles.chatIcon}>
-                  <Svg width={21} height={21} viewBox="0 0 20 20" accessible={false}>
-                    <Path d="M5 10H15M10 5V15" stroke="#F0F0F3" strokeWidth={1.8} strokeLinecap="round" />
-                  </Svg>
-                </Pressable>
-              )}
+              <Pressable accessibilityRole="button" accessibilityLabel="Start a new chat"
+                onPress={() => changeConversation()} style={styles.chatIcon}>
+                <Svg width={21} height={21} viewBox="0 0 20 20" accessible={false}>
+                  <Path d="M5 10H15M10 5V15" stroke="#F0F0F3" strokeWidth={1.8} strokeLinecap="round" />
+                </Svg>
+              </Pressable>
             </View>
+            <View style={styles.chatHeaderTitle}>
+              <Text accessibilityRole="header" numberOfLines={1} style={styles.callTitle}>{chat.active?.title ?? "Chat"}</Text>
+              <Text numberOfLines={1} style={styles.statusText}>{chat.storageFailed ? "History could not be saved" : "On this device"}</Text>
+            </View>
+          </View>
+        ) : (
+          <Text style={styles.brand}>Lucy</Text>
+        )}
+
+        <Pressable accessibilityRole="button" accessibilityLabel={callActive && tab === "Chat" ? "Close Lucy call preview" : "Call Lucy"}
+          accessibilityState={{ expanded: callActive && tab === "Chat" }} testID="pinned-lucy"
+          onPress={callActive && tab === "Chat" ? closeCall : openCall}
+          style={({ pressed }) => [styles.bubbleButton, pressed && styles.pressed]}>
+          <LucyBubble size={bubbleSize} pulse={pulse} speaking={speaking} boundary={wordBoundary} reducedMotion={reduceMotion} />
+        </Pressable>
+
+        {tab === "Chat" && callActive && (
+          <CallPopover height={viewportHeight} reducedMotion={reduceMotion}>
+            <View style={styles.callHeader}>
+              <Text accessibilityRole="header" style={styles.callTitle}>Call preview</Text>
+              <CallAction label="End call" disabled={cameraPending} onPress={closeCall} />
+            </View>
+            <View style={styles.callGrid}>
+              <CallAction compact label="Front camera" disabled={cameraPending} selected={callFacing === "front"}
+                onPress={() => callFacing === "front" ? setCallFacing(null) : void enableCamera(() => setCallFacing("front"))} />
+              <CallAction compact label="Back camera" disabled={cameraPending} selected={callFacing === "back"}
+                onPress={() => callFacing === "back" ? setCallFacing(null) : void enableCamera(() => setCallFacing("back"))} />
+              <CallAction compact label="Share screen" disabled />
+              <CallAction compact label={callMuted ? "Unmute" : "Mute"} selected={callMuted} onPress={() => setCallMuted(value => !value)} />
+              <CallAction compact label={callRecording ? "Stop recording" : "Record preview"} selected={callRecording}
+                onPress={() => setCallRecording(value => !value)} />
+              <CallAction compact label="Silence" selected={callSilenced} onPress={() => setCallSilenced(value => !value)} />
+            </View>
+            <Text style={styles.callNote}>Camera stays on this device.</Text>
+            {callFacing && <CameraView key={callFacing} style={styles.cameraPreview} facing={callFacing}
+              onMountError={({ message }) => { setCallFacing(null); Alert.alert("Camera unavailable", message); }} />}
+          </CallPopover>
+        )}
+      </View>
+
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        {tab === "Chat" ? (
+          <View style={styles.chatScreen}>
             <ScrollView
               ref={chatScroll}
               style={styles.chatWindow}
               contentContainerStyle={styles.chatContent}
-              onContentSizeChange={() => { if (messages.length > 0 && !callActive && !speaking) chatScroll.current?.scrollToEnd({ animated: false }); }}
+              onContentSizeChange={() => { if (messages.length > 0 && !speaking) chatScroll.current?.scrollToEnd({ animated: false }); }}
               keyboardShouldPersistTaps="handled"
             >
-              <View style={styles.callDock}>
-                <View style={styles.bubbleRow}>
-                  <View style={styles.callColumn}>
-                    {callActive && <>
-                      <CallAction compact label="Front camera" disabled={cameraPending} selected={callFacing === "front"}
-                        onPress={() => callFacing === "front" ? setCallFacing(null) : void enableCamera(() => setCallFacing("front"))} />
-                      <CallAction compact label="Back camera" disabled={cameraPending} selected={callFacing === "back"}
-                        onPress={() => callFacing === "back" ? setCallFacing(null) : void enableCamera(() => setCallFacing("back"))} />
-                      <CallAction compact label="Share screen" disabled />
-                    </>}
-                  </View>
-                  <Pressable accessibilityRole={callActive ? "image" : "button"} accessibilityLabel={callActive ? "Lucy in her water bubble" : "Call Lucy"}
-                    disabled={callActive} onPress={openCall} style={styles.bubbleButton}>
-                    <LucyBubble size={bubbleSize} pulse={pulse} speaking={speaking} boundary={wordBoundary} reducedMotion={reduceMotion} />
-                  </Pressable>
-                  <View style={styles.callColumn}>
-                    {callActive && <>
-                      <CallAction compact label={callMuted ? "Unmute" : "Mute"} selected={callMuted} onPress={() => setCallMuted(value => !value)} />
-                      <CallAction compact label={callRecording ? "Stop recording" : "Record preview"} selected={callRecording}
-                        onPress={() => setCallRecording(value => !value)} />
-                      <CallAction compact label="Silence" selected={callSilenced} onPress={() => setCallSilenced(value => !value)} />
-                    </>}
-                  </View>
-                </View>
-              </View>
-              {callActive && (
-                <View style={styles.callStage}>
-                  <Text style={styles.callNote}>Camera stays on this device.</Text>
-                  {callFacing && (
-                    <CameraView
-                      key={callFacing}
-                      style={styles.cameraPreview}
-                      facing={callFacing}
-                      onMountError={({ message }) => { setCallFacing(null); Alert.alert("Camera unavailable", message); }}
-                    />
-                  )}
-                </View>
-              )}
               {messages.length === 0 && !callActive && (
                 <View style={styles.chatWelcome}>
                   <Text accessibilityRole="header" style={styles.welcomeTitle}>Start a conversation</Text>
@@ -523,23 +490,9 @@ function LucyInterface() {
                     ))}
                   </View>
                 )}
-                <EcosystemMap region={region} rootLabel={selectedConcept?.label ?? region.label}
-                  children={atlasFocused ? branches : []} depth={depth} overview={!atlasFocused}
-                  seed={atlasSeed} reducedMotion={reduceMotion}
-                  zoom={atlasFocused ? 1 + Math.min(selectedTrail.length, 2) * 0.36 : 0}
-                  onSelect={chooseConcept} />
-                {!atlasFocused && (
-                  <View style={styles.atlasTiles}>
-                    {REGIONS.map(item => (
-                      <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`Explore ${item.label}`}
-                        onPress={() => chooseRegion(item.id)}
-                        style={({ pressed }) => [styles.atlasTile, pressed && styles.pressed]}>
-                        <View style={[styles.regionDot, { backgroundColor: item.color, boxShadow: `0 0 7px ${item.color}` }]} />
-                        <Text numberOfLines={1} style={styles.atlasTileLabel}>{REGION_NAMES[item.id] ?? item.label}</Text>
-                      </Pressable>
-                    ))}
-                  </View>
-                )}
+                <EcosystemMap focusId={atlasFocused ? selectedConcept?.id ?? region.id : undefined}
+                  depth={depth} seed={atlasSeed} reducedMotion={reduceMotion}
+                  onSelect={(id, owner) => id === owner ? chooseRegion(id) : chooseConcept(id, owner)} />
               </View>
 
               <View style={styles.searchCard}>
@@ -693,39 +646,21 @@ const colors = {
 const raisedType = {
   color: colors.text,
   fontWeight: "700",
-  textShadowColor: "rgba(236,244,255,0.42)",
-  textShadowOffset: { width: 0, height: 0 },
-  textShadowRadius: 6,
 } as const;
 
 const styles = StyleSheet.create({
   safe: { backgroundColor: colors.surface },
   flex: { flex: 1 },
   header: {
-    alignSelf: "center", width: "100%", maxWidth: 680, paddingHorizontal: 16, paddingVertical: 8,
-    flexDirection: "row", alignItems: "center", backgroundColor: colors.surface,
+    alignSelf: "center", width: "100%", maxWidth: 680, paddingHorizontal: 14, paddingTop: 7, paddingBottom: 6,
+    flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 11,
+    backgroundColor: colors.surface, zIndex: 2,
   },
   tabGroup: {
     alignSelf: "center", width: "100%", maxWidth: 680, flexDirection: "row", alignItems: "center",
     backgroundColor: colors.surface,
     paddingHorizontal: 6, paddingTop: 2, paddingBottom: 3,
   },
-  identity: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 10 },
-  avatarBubble: {
-    width: 42, height: 42, borderRadius: 21, overflow: "hidden", alignItems: "center", justifyContent: "center",
-    backgroundColor: "rgba(143,222,251,0.14)", borderWidth: 1, borderColor: "rgba(158,224,251,0.58)",
-    boxShadow: "inset 0 1px 4px rgba(255,255,255,0.56), 0 3px 10px rgba(139,214,244,0.15)",
-  },
-  bubbleWater: {
-    position: "absolute", left: -5, right: -5, top: "44%", bottom: -5, borderTopLeftRadius: 22,
-    borderTopRightRadius: 16, backgroundColor: "rgba(115,177,198,0.28)",
-    borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.85)",
-  },
-  bubbleGlint: {
-    position: "absolute", top: 4, left: 6, width: 20, height: 12, borderRadius: 12,
-    borderTopWidth: 1.5, borderTopColor: "rgba(255,255,255,0.95)", transform: [{ rotate: "-30deg" }],
-  },
-  avatar: { width: 36, height: 35 },
   brand: { ...raisedType, fontSize: 22, lineHeight: 25, letterSpacing: -0.3 },
   tab: {
     flex: 1, alignItems: "center", justifyContent: "center", gap: 4,
@@ -742,9 +677,6 @@ const styles = StyleSheet.create({
   atlasMasthead: { paddingHorizontal: 2, marginBottom: 1 },
   metricLabel: { color: colors.muted, fontSize: 13, fontWeight: "500", marginBottom: 3 },
   overviewBack: { alignSelf: "flex-start", minHeight: 40, justifyContent: "center" },
-  atlasTiles: { flexDirection: "row", gap: 2 },
-  atlasTile: { flex: 1, minWidth: 0, minHeight: 44, alignItems: "center", justifyContent: "center", gap: 5 },
-  atlasTileLabel: { color: colors.text, fontSize: 11, fontWeight: "600" },
   sectionEyebrow: { color: colors.accent, fontSize: 14, letterSpacing: 1.3, fontWeight: "700" },
   sectionTitle: { ...raisedType, fontSize: 27, flexShrink: 1, marginRight: 6, letterSpacing: -0.55 },
   depthControl: { flexDirection: "row", alignItems: "center", gap: 2, flexShrink: 0 },
@@ -755,7 +687,6 @@ const styles = StyleSheet.create({
   },
   depthButtonDisabled: { opacity: 0.38 },
   depthValue: { color: colors.text, fontSize: 16, fontWeight: "700", minWidth: 10, textAlign: "center" },
-  regionDot: { width: 5, height: 5, borderRadius: 3 },
   detailCard: { marginTop: 17, paddingHorizontal: 3, paddingVertical: 10 },
   detailTitle: { color: colors.text, fontSize: 28, letterSpacing: -0.25, marginTop: 5, fontWeight: "700" },
   breadcrumbs: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: 6, paddingHorizontal: 3, paddingBottom: 6 },
@@ -793,21 +724,20 @@ const styles = StyleSheet.create({
     minHeight: 44, paddingHorizontal: 10, justifyContent: "center",
   },
   callButton: {
-    minHeight: 44, paddingHorizontal: 4, paddingVertical: 3,
-    borderRadius: 18,
+    minHeight: 44, paddingHorizontal: 4, paddingVertical: 3, flexBasis: "31%", flexGrow: 1,
+    borderRadius: 13, backgroundColor: "#222226",
   },
   callButtonLabel: { color: colors.text, fontSize: 13, textAlign: "center" },
   callActionSelected: { backgroundColor: "#242426", borderRadius: 18 },
   callActionLabel: { color: colors.accent, fontSize: 15, fontWeight: "600" },
-  callStage: { gap: 3, marginTop: 8, paddingHorizontal: 8, paddingBottom: 10 },
-  chatHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 6, minHeight: 50 },
+  chatHeader: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 4 },
+  chatHeaderActions: { flexDirection: "row", alignItems: "center" },
   chatIcon: { width: 44, height: 44, justifyContent: "center", alignItems: "center" },
-  chatHeaderTitle: { flex: 1, minWidth: 0, alignItems: "center" },
-  callNote: { color: colors.muted, fontSize: 13, lineHeight: 17, textAlign: "center" },
+  chatHeaderTitle: { flex: 1, minWidth: 0 },
+  callHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingLeft: 4 },
+  callGrid: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  callNote: { color: colors.muted, fontSize: 12, lineHeight: 17, textAlign: "center", paddingTop: 8 },
   callTitle: { ...raisedType, fontSize: 18, letterSpacing: -0.26 },
-  callDock: { paddingTop: 4, paddingBottom: 8 },
-  bubbleRow: { flexDirection: "row", alignItems: "center", gap: 9, justifyContent: "space-between" },
-  callColumn: { flex: 1, gap: 4 },
   bubbleButton: { alignItems: "center", justifyContent: "center" },
   presenceAction: { alignSelf: "flex-start", marginTop: 8 },
   cameraPreview: { width: "100%", height: 200, borderRadius: 14, overflow: "hidden", marginTop: 8 },

@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
-import { Animated, FlatList, Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Animated, FlatList, Modal, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
+import { SurfaceText as Text } from "./SurfaceText";
 import type { Conversation } from "../data/conversations";
 
 export function ConversationDrawer({ threads, active, reducedMotion, onClose, onCreate, onSelect }: {

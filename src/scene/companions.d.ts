@@ -1,7 +1,4 @@
 export type CompanionMotion = {
-  zoom?: number;
-  seed?: number;
-  angle?: number;
   speaking: boolean;
   lastBoundary: number;
   reducedMotion: boolean;
