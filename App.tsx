@@ -89,6 +89,11 @@ export default function App() {
     const timer = setInterval(refresh, 60_000);
     const appStateSubscription = AppState.addEventListener("change", state => {
       if (state === "active") refresh();
+      else {
+        // Do not leave the microphone recording when the app is backgrounded.
+        try { recorder.stop(); } catch { /* already stopped */ }
+        setMic(false);
+      }
     });
     return () => {
       clearInterval(timer);
