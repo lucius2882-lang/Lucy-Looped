@@ -178,9 +178,9 @@ export default function App() {
               </View>
               <Text style={styles.mapIntro}>Choose a region. Its structure changes with the subject.</Text>
               <FractalRegion region={region} selected depth={depth} onPress={() => setConceptId(null)} />
-              <View style={styles.regionTabs}>
+              <View style={styles.regionTabs} accessibilityRole="tablist">
                 {REGIONS.map(item => (
-                  <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`Show ${item.label} region`} accessibilityState={{ selected: regionId === item.id }} onPress={() => chooseRegion(item.id)} style={[styles.regionTab, regionId === item.id && styles.regionTabSelected]}>
+                  <Pressable key={item.id} accessibilityRole="tab" accessibilityLabel={`Show ${item.label} region`} accessibilityState={{ selected: regionId === item.id }} onPress={() => chooseRegion(item.id)} style={[styles.regionTab, regionId === item.id && styles.regionTabSelected]}>
                     <View style={[styles.regionDot, { backgroundColor: item.color }]} />
                     <Text numberOfLines={1} style={[styles.regionTabText, regionId === item.id && styles.regionTabTextSelected]}>{item.label}</Text>
                   </Pressable>
