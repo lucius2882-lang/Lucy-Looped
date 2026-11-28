@@ -196,7 +196,7 @@ function OctopusMark() {
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.sky }]}>
       <StatusBar style="dark" />
       <View pointerEvents="none" style={[styles.ambient, { backgroundColor: palette.glow }]} />
-      <View style={styles.header}>
+      {tab !== "Chat" && <View style={styles.header}>
         <View>
           <Text style={styles.eyebrow}>L U C Y  /  L O O P E D</Text>
           <Text style={styles.brand}>A quieter kind of interface.</Text>
@@ -411,7 +411,7 @@ function OctopusMark() {
           <Text style={styles.footer}>LUCY LOOPED  ·  INTERFACE PREVIEW  ·  {Platform.OS.toUpperCase()}</Text>
         </ScrollView>}\n      </KeyboardAvoidingView>
 
-      <View style={styles.bottomBar}><Text style={styles.bottomLabel}>L</Text><Text style={styles.bottomCaption}>A private space to explore.</Text><View style={styles.bottomIndicator} /></View>
+      {tab !== "Chat" && <View style={styles.bottomBar}><Text style={styles.bottomLabel}>L</Text><Text style={styles.bottomCaption}>A private space to explore.</Text><View style={styles.bottomIndicator} /></View>
     </SafeAreaView>
   );
 }
