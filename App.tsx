@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   SafeAreaView, ScrollView, View, Text, Pressable, TextInput,
   StyleSheet, Switch, Platform, KeyboardAvoidingView,
@@ -8,7 +8,7 @@ import { FractalRegion } from "./src/components/FractalRegion";
 import { allConcepts, findConcept, REGIONS, type Concept, type Region } from "./src/data/ecosystem";
 
 type Tab = "Ecosystem" | "Chat" | "Presence" | "Controls";
-type Palette = { greeting: string; sky: string; glow: string; note: string; surface: string };
+type Palette = { greeting: string; sky: string; glow: string; note: string };
 type Message = { id: number; text: string; time: string };
 type Room = { id: string; name: string; verbs: string; description: string };
 
@@ -23,10 +23,10 @@ const ROOMS: Room[] = [
 
 function getPalette(date = new Date()): Palette {
   const hour = date.getHours();
-  if (hour >= 5 && hour < 10) return { greeting: "Morning light", sky: "#E8ECEB", glow: "#F4E8DA", note: "Cool daylight moving across the silver.", surface: "rgba(255,255,255,0.72)" };
-  if (hour >= 10 && hour < 16) return { greeting: "Daylight", sky: "#EDF1F1", glow: "#FFFFFF", note: "Clear light. Open horizons.", surface: "rgba(255,255,255,0.76)" };
-  if (hour >= 16 && hour < 20) return { greeting: "Golden hour", sky: "#EAE2DE", glow: "#F3D9C6", note: "Warm reflections over the city.", surface: "rgba(255,255,255,0.69)" };
-  return { greeting: "After dark", sky: "#DCE2E7", glow: "#CBD6E2", note: "Quiet silver, with the city beyond.", surface: "rgba(255,255,255,0.64)" };
+  if (hour >= 5 && hour < 10) return { greeting: "Morning light", sky: "#E8ECEB", glow: "#F4E8DA", note: "Cool daylight moving across the silver." };
+  if (hour >= 10 && hour < 16) return { greeting: "Daylight", sky: "#EDF1F1", glow: "#FFFFFF", note: "Clear light. Open horizons." };
+  if (hour >= 16 && hour < 20) return { greeting: "Golden hour", sky: "#EAE2DE", glow: "#F3D9C6", note: "Warm reflections over the city." };
+  return { greeting: "After dark", sky: "#DCE2E7", glow: "#CBD6E2", note: "Quiet silver, with the city beyond." };
 }
 
 function parentOf(region: Region, childId: string): Concept | null {
@@ -47,7 +47,7 @@ function SectionLabel({ children }: { children: string }) {
 
 function ActionPill({ label, onPress, active = false }: { label: string; onPress: () => void; active?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={[styles.pill, active && styles.pillActive]}>
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} onPress={onPress} style={[styles.pill, active && styles.pillActive]}>
       <Text style={[styles.pillText, active && styles.pillTextActive]}>{label}</Text>
     </Pressable>
   );
@@ -67,7 +67,7 @@ export default function App() {
   const [conceptId, setConceptId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [chatDraft, setChatDraft] = useState("");
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [messages, setMessages] = useState<Message[]>([]);\n  const messageSequence = useRef(0);
   const [mic, setMic] = useState(false);
   const [camera, setCamera] = useState(false);
   const [screen, setScreen] = useState(false);
@@ -109,7 +109,7 @@ export default function App() {
   const sendMessage = () => {
     const value = chatDraft.trim();
     if (!value) return;
-    setMessages(current => [...current, { id: Date.now(), text: value, time: new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) }]);
+    const id = ++messageSequence.current;\n    setMessages(current => [...current.slice(-99), { id, text: value, time: new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) }]);
     setChatDraft("");
   };
 
@@ -149,16 +149,16 @@ export default function App() {
                 <View><SectionLabel>Fractal field</SectionLabel><Text style={styles.sectionTitle}>The ecosystem</Text></View>
                 <View style={styles.depthControl}>
                   <Text style={styles.depthLabel}>DEPTH</Text>
-                  <Pressable accessibilityLabel="Decrease fractal depth" onPress={() => setDepth(value => Math.max(1, value - 1))} style={styles.depthButton}><Text style={styles.depthButtonText}>−</Text></Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Decrease fractal depth" accessibilityState={{ disabled: depth === 1 }} disabled={depth === 1} onPress={() => setDepth(value => Math.max(1, value - 1))} style={[styles.depthButton, depth === 1 && styles.depthButtonDisabled]}><Text style={styles.depthButtonText}>−</Text></Pressable>
                   <Text style={styles.depthValue}>{depth}</Text>
-                  <Pressable accessibilityLabel="Increase fractal depth" onPress={() => setDepth(value => Math.min(4, value + 1))} style={styles.depthButton}><Text style={styles.depthButtonText}>+</Text></Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Increase fractal depth" accessibilityState={{ disabled: depth === 4 }} disabled={depth === 4} onPress={() => setDepth(value => Math.min(4, value + 1))} style={[styles.depthButton, depth === 4 && styles.depthButtonDisabled]}><Text style={styles.depthButtonText}>+</Text></Pressable>
                 </View>
               </View>
               <Text style={styles.mapIntro}>Choose a region. Its structure changes with the subject.</Text>
               <FractalRegion region={region} selected depth={depth} onPress={() => setConceptId(null)} />
               <View style={styles.regionTabs}>
                 {REGIONS.map(item => (
-                  <Pressable key={item.id} onPress={() => chooseRegion(item.id)} style={[styles.regionTab, regionId === item.id && styles.regionTabSelected]}>
+                  <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`Show ${item.label} region`} accessibilityState={{ selected: regionId === item.id }} onPress={() => chooseRegion(item.id)} style={[styles.regionTab, regionId === item.id && styles.regionTabSelected]}>
                     <View style={[styles.regionDot, { backgroundColor: item.color }]} />
                     <Text numberOfLines={1} style={[styles.regionTabText, regionId === item.id && styles.regionTabTextSelected]}>{item.label}</Text>
                   </Pressable>
@@ -202,15 +202,15 @@ export default function App() {
               <SectionLabel>Find a thread</SectionLabel>
               <View style={styles.searchRow}>
                 <Text style={styles.searchGlyph}>⌕</Text>
-                <TextInput value={search} onChangeText={setSearch} placeholder="Search concepts across the atlas…" placeholderTextColor="#89959C" style={styles.searchInput} returnKeyType="search" />
+                <TextInput accessibilityLabel="Search concepts across the atlas" value={search} onChangeText={setSearch} autoCapitalize="none" autoCorrect={false} placeholder="Search concepts across the atlas…" placeholderTextColor="#89959C" style={styles.searchInput} returnKeyType="search" />
                 {!!search && <Pressable onPress={() => setSearch("")} style={styles.clearSearch}><Text style={styles.clearSearchText}>×</Text></Pressable>}
               </View>
               {search.trim().length > 0 && <View style={styles.results}>
-                {results.length === 0 ? <Text style={styles.noResults}>No matching concepts in this map yet.</Text> : results.map(result => {
+                {results.length === 0 ? <Text style={styles.noResults}>No matching concepts found across the atlas.</Text> : results.map(result => {
                   const parentRegion = REGIONS.find(item => item.id === result.regionId)!;
                   return <Pressable key={result.id} onPress={() => chooseConcept(result.id, result.regionId)} style={styles.resultRow}>
                     <View style={[styles.resultMark, { backgroundColor: parentRegion.color }]} />
-                    <View style={{ flex: 1 }}><Text style={styles.resultTitle}>{result.label}</Text><Text style={styles.resultMeta}>{parentRegion.label} · {result.description}</Text></View>
+                    <View style={{ flex: 1 }}><Text style={styles.resultTitle}>{result.label}</Text><Text numberOfLines={2} style={styles.resultMeta}>{parentRegion.label} · {result.description}</Text></View>
                     <Text style={styles.arrow}>↗</Text>
                   </Pressable>;
                 })}
@@ -229,8 +229,8 @@ export default function App() {
               ))}
             </View>
             <View style={styles.chatComposer}>
-              <TextInput value={chatDraft} onChangeText={setChatDraft} placeholder="Write a message…" placeholderTextColor="#89959C" style={styles.chatInput} multiline returnKeyType="default" />
-              <Pressable accessibilityRole="button" accessibilityLabel="Add local message" onPress={sendMessage} style={[styles.sendButton, !chatDraft.trim() && styles.sendButtonDisabled]}><Text style={styles.sendText}>↑</Text></Pressable>
+              <TextInput accessibilityLabel="Write a local preview message" value={chatDraft} onChangeText={setChatDraft} maxLength={4000} placeholder="Write a message…" placeholderTextColor="#89959C" style={styles.chatInput} multiline returnKeyType="default" />
+              <Pressable accessibilityRole="button" accessibilityLabel="Add local message" accessibilityState={{ disabled: !chatDraft.trim() }} disabled={!chatDraft.trim()} onPress={sendMessage} style={[styles.sendButton, !chatDraft.trim() && styles.sendButtonDisabled]}><Text style={styles.sendText}>↑</Text></Pressable>
             </View>
             <Text style={styles.footnote}>This is intentionally not an AI connection. A future integration will require a separately designed and explicitly authorized interface.</Text>
           </View>}
@@ -313,7 +313,7 @@ const styles = StyleSheet.create({
   depthControl: { flexDirection: "row", alignItems: "center", gap: 7 },
   depthLabel: { color: "#8B989E", fontSize: 7, letterSpacing: 1.2, fontWeight: "700", marginRight: 2 },
   depthButton: { width: 24, height: 24, borderRadius: 12, backgroundColor: "rgba(226,232,235,0.8)", alignItems: "center", justifyContent: "center" },
-  depthButtonText: { color: "#5C717D", fontSize: 16, lineHeight: 19 },
+  depthButtonText: { color: "#5C717D", fontSize: 16, lineHeight: 19 },\n  depthButtonDisabled: { opacity: 0.35 },
   depthValue: { color: "#536A77", fontSize: 11, fontWeight: "700", minWidth: 9, textAlign: "center" },
   regionTabs: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 4 },
   regionTab: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 8, paddingVertical: 7, borderRadius: 12, borderWidth: 1, borderColor: "rgba(100,120,130,0.1)", backgroundColor: "rgba(255,255,255,0.32)" },
