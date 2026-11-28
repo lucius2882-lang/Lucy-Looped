@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Animated, Easing, ScrollView, StyleSheet } from "react-native";
+import { glass } from "../theme";
 
 export function CallPopover({ children, reducedMotion, height }: {
   children: ReactNode;
@@ -31,7 +32,9 @@ export function CallPopover({ children, reducedMotion, height }: {
 const styles = StyleSheet.create({
   panel: {
     position: "absolute", right: 12, top: "100%", width: "94%", maxWidth: 348, padding: 10,
-    borderRadius: 18, backgroundColor: "#18181B", boxShadow: "0 12px 32px rgba(0,0,0,0.56), inset 0 1px 0 rgba(244,246,250,0.12)",
+    borderRadius: 18, backgroundColor: glass.fillStrong,
+    borderWidth: 1, borderColor: glass.edge,
+    boxShadow: "0 12px 32px rgba(0,0,0,0.56), inset 0 1px 0 rgba(244,246,250,0.12)",
     zIndex: 5,
   },
 });

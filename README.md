@@ -8,8 +8,16 @@ Lucy-Looped is a private, standalone, mobile-first interface shell. This reposit
 - A subject-organized knowledge atlas with five top-level regions.
 - Procedurally drawn branching forms layered with distinct region silhouettes.
 - Expandable concept trees, tappable ancestry breadcrumbs, cross-region links, and ranked local concept search.
-- Adjustable fractal growth depth.
-- Time-of-day palette that refreshes while the app remains open.
+- Adjustable atlas depth, one to four generations of the real concept network.
+- A glossy black mirror surface: coded light sweeps the black glass, the
+  Mandelbulb colorway (deep crimson/magenta, emerald, cream) lives inside it
+  at almost imperceptible transparency, and every control hovers over it as
+  translucent dark glass with lit edges.
+- Display lettering in bundled EB Garamond, recessed into the mirror and lit
+  from within; small labels stay in the system face.
+- The atlas center is a rendered fractal core — Mandelbulb-hued lobes turning
+  slowly — feeding the live seeded branch network grown from the real
+  concepts, where the fractal hues may burn at full strength.
 - Local-only chat with on-device history.
 - Real presence switches: the microphone and cameras actually capture on this
   device when switched on, under the owner's hand alone.

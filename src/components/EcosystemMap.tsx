@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import Svg, { Circle, Defs, G, Path, RadialGradient, Stop } from "react-native-svg";
+import Svg, { Circle, Defs, Ellipse, G, Path, RadialGradient, Stop } from "react-native-svg";
 import { buildAtlasNetwork, type AtlasEntry, type Point3 } from "../data/atlas-network";
 import { REGIONS } from "../data/ecosystem";
 import { SurfaceText as Text } from "./SurfaceText";
@@ -8,6 +8,11 @@ import { SurfaceText as Text } from "./SurfaceText";
 const WIDTH = 360;
 const HEIGHT = 370;
 const CENTER = { x: WIDTH / 2, y: HEIGHT * .47 };
+/** The deepest the atlas UI will grow from a focus, matched to what the network can actually grow. */
+export const ATLAS_MAX_DEPTH = 4;
+
+/** The Mandelbulb hues of the rendered fractal core at the network's heart. */
+const CORE_HUES = ["#A4133C", "#C13584", "#1E9E75", "#0B5345", "#EFE3C0"];
 
 type Props = {
   focusId?: string;
@@ -18,6 +23,7 @@ type Props = {
 };
 type Camera = Point3 & { scale: number };
 type Projected = { x: number; y: number; depth: number };
+type VisibleNode = { entry: AtlasEntry; parent: AtlasEntry; level: number };
 
 function interpolate(a: number, b: number, amount: number) {
   return a + (b - a) * amount;
@@ -90,9 +96,22 @@ function curve(from: Projected, to: Projected, bend: number) {
   return `M${from.x} ${from.y}Q${controlX} ${controlY} ${to.x} ${to.y}`;
 }
 
-function fitCamera(focus: AtlasEntry, overview: boolean, showLeaves: boolean) {
-  const camera = { ...focus.position, scale: Math.min((overview ? 117 : showLeaves ? 96 : 115) / focus.scale, 8.7) };
-  const entries = showLeaves ? focus.children.flatMap(child => [child, ...child.children]) : focus.children;
+/** Breadth-first walk of the real network: every generation the depth allows, nothing invented. */
+function collectVisible(focus: AtlasEntry, depth: number): VisibleNode[] {
+  const result: VisibleNode[] = [];
+  let frontier: VisibleNode[] = focus.children.map(entry => ({ entry, parent: focus, level: 1 }));
+  let level = 1;
+  while (frontier.length > 0 && level <= depth) {
+    result.push(...frontier);
+    frontier = frontier.flatMap(node => node.entry.children.map(entry => ({ entry, parent: node.entry, level: level + 1 })));
+    level += 1;
+  }
+  return result;
+}
+
+function fitCamera(focus: AtlasEntry, framed: AtlasEntry[]) {
+  const camera = { ...focus.position, scale: Math.min(117 / focus.scale, 8.7) };
+  const entries = framed.length > 0 ? framed : focus.children;
   // Keep the true node locations in frame even as the network tilts.
   for (const time of [-4.13, 0, 4.13]) {
     const extent = entries.reduce((ratio, entry) => {
@@ -104,10 +123,10 @@ function fitCamera(focus: AtlasEntry, overview: boolean, showLeaves: boolean) {
   return camera;
 }
 
-function placeLabels<T extends { to: Projected; isChild: boolean }>(limbs: T[]) {
+function placeLabels<T extends { to: Projected; level: number; entry: AtlasEntry }>(limbs: T[]) {
   const occupied: { x: number; y: number; width: number }[] = [];
   return limbs.map(limb => {
-    const width = limb.isChild ? 106 : 79;
+    const width = limb.level === 1 ? 88 : Math.min(118, Math.max(54, limb.entry.label.length * 6.4 + 18));
     const x = Math.max(2, Math.min(WIDTH - width - 2, limb.to.x - width / 2));
     const top = Math.max(0, Math.min(HEIGHT - 44, limb.to.y));
     const choices = [top, top - 36, top + 32, top - 59, top + 54].filter(y => y >= 0 && y <= HEIGHT - 44);
@@ -123,23 +142,43 @@ export function EcosystemMap({ focusId, depth, reducedMotion, seed, onSelect }: 
   const network = useMemo(() => buildAtlasNetwork(seed), [seed]);
   const focus = (focusId && network.entries.get(focusId)) || network.root;
   const overview = focus === network.root;
-  const showLeaves = !overview && depth === 2;
-  const cameraTarget = useMemo(() => fitCamera(focus, overview, showLeaves), [focus, overview, showLeaves]);
+  const levelCap = Math.max(1, Math.min(ATLAS_MAX_DEPTH, Math.floor(depth)));
+  const visible = useMemo(() => collectVisible(focus, levelCap), [focus, levelCap]);
+  const cameraTarget = useMemo(
+    () => fitCamera(focus, visible.map(node => node.entry)),
+    [focus, visible],
+  );
   const { camera, time, growth, primaryGrowth } = useFlyTo(cameraTarget, focus.id, reducedMotion);
   const core = project(focus.position, camera, time);
-  const limbs = focus.children.flatMap(entry => {
-    const tip = mixPoint(core, project(entry.position, camera, time), primaryGrowth);
-    const edge = { from: core, to: tip, entry, isChild: true };
-    if (!showLeaves) return [edge];
-    return [edge, ...entry.children.map(child => ({
-      from: tip, to: mixPoint(tip, project(child.position, camera, time), growth),
-      entry: child, isChild: false,
-    }))];
+
+  // Each generation grows out of its parent's current position, so the
+  // whole web breathes outward from the core instead of snapping open.
+  const positions = new Map<string, Projected>([[focus.id, core]]);
+  const limbs = visible.map(node => {
+    const from = positions.get(node.parent.id) ?? core;
+    const reveal = node.level === 1 ? primaryGrowth : growth;
+    const to = mixPoint(from, project(node.entry.position, camera, time), reveal);
+    positions.set(node.entry.id, to);
+    return { ...node, from, to, reveal };
   });
+  // One generation past the cap stays as faint unlabeled twigs: a promise
+  // of more depth, never a fake node.
+  const ghosts = visible
+    .filter(node => node.level === levelCap)
+    .flatMap(node => node.entry.children.map((child, index) => {
+      const from = positions.get(node.entry.id)!;
+      const to = mixPoint(from, project(child.position, camera, time), .38 * primaryGrowth);
+      return { child, from, to, color: node.entry.color, index };
+    }));
   const active = placeLabels(limbs.filter(({ to }) => to.x > 22 && to.x < WIDTH - 22 && to.y > 19 && to.y < HEIGHT - 34));
   const regionLinks = overview ? REGIONS.flatMap(region => region.connections
     .filter(id => region.id.localeCompare(id) < 0)
     .map(id => [network.entries.get(region.id)!, network.entries.get(id)!] as const)) : [];
+
+  const coreRadius = overview ? 15 : 12;
+  const spin = (time * 5) % 360;
+  const breathe = 1 + .05 * Math.sin(time * .85);
+
   return (
     <View style={styles.frame} testID="atlas-network">
       <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox={`0 0 ${WIDTH} ${HEIGHT}`}>
@@ -162,37 +201,23 @@ export function EcosystemMap({ focusId, depth, reducedMotion, seed, onSelect }: 
           <Path key={first.id + second.id} d={curve(project(first.position, camera, time), project(second.position, camera, time), .17)}
             stroke="#B3C1D3" strokeWidth={.68} strokeOpacity={.31 * primaryGrowth} fill="none" strokeDasharray="2 5" />
         ))}
-        {!showLeaves && limbs.flatMap(({ entry, to }) => entry.children.map((child, index) => {
-          const projected = project(child.position, camera, time);
-          const tip = mixPoint(to, projected, (overview ? .77 : .35) * primaryGrowth);
-          return <G key={child.id} opacity={primaryGrowth * (overview ? .7 : .46)}>
-            <Path d={curve(to, tip, index % 2 ? .19 : -.15)} fill="none" stroke={entry.color} strokeWidth={overview ? 1.15 : .78} />
-            <Circle cx={tip.x} cy={tip.y} r={overview ? 2.15 : 1.55} fill={entry.color} />
-            {overview && child.children.map((leaf, leafIndex) => {
-              const leafPosition = project(leaf.position, camera, time);
-              const twig = {
-                x: tip.x + (leafPosition.x - projected.x) * .66,
-                y: tip.y + (leafPosition.y - projected.y) * .66,
-                depth: tip.depth,
-              };
-              return <G key={leaf.id} opacity={.52}>
-                <Path d={curve(tip, twig, leafIndex % 2 ? .19 : -.16)} fill="none" stroke={entry.color} strokeWidth={.73} />
-                <Circle cx={twig.x} cy={twig.y} r={1.22} fill={entry.color} />
-              </G>;
-            })}
-          </G>;
-        }))}
-        {limbs.map(({ from, to, entry, isChild }, index) => {
-          const reveal = isChild ? primaryGrowth : growth;
+        {ghosts.map(({ child, from, to, color, index }) => (
+          <G key={child.id} opacity={.5 * primaryGrowth}>
+            <Path d={curve(from, to, index % 2 ? .19 : -.16)} fill="none" stroke={color} strokeWidth={.73} />
+            <Circle cx={to.x} cy={to.y} r={1.22} fill={color} />
+          </G>
+        ))}
+        {limbs.map(({ from, to, entry, level, reveal }, index) => {
           const bend = (index % 2 ? -.15 : .13) * to.depth;
           const d = curve(from, to, bend);
           const mote = mixPoint(from, to, .23 + .54 * (.5 + .5 * Math.sin(time * 1.1 + index * 1.8)));
-          const size = (isChild ? 7 : 4.2) * Math.min(1.35, to.depth) * reveal;
+          const baseSize = level === 1 ? 7 : level === 2 ? 4.6 : 3.4;
+          const size = baseSize * Math.min(1.35, to.depth) * reveal;
           return (
             <G key={entry.id} opacity={reveal} strokeLinecap="round">
-              <Path d={d} fill="none" stroke={entry.color} strokeWidth={isChild ? 8 : 4} strokeOpacity={.075} />
-              <Path d={d} fill="none" stroke={entry.color} strokeWidth={isChild ? 1.9 : 1.08} strokeOpacity={isChild ? .82 : .57} />
-              <Path d={d} fill="none" stroke="#FCFFFF" strokeWidth={.54} strokeOpacity={isChild ? .71 : .34} />
+              <Path d={d} fill="none" stroke={entry.color} strokeWidth={level === 1 ? 8 : 4} strokeOpacity={.075} />
+              <Path d={d} fill="none" stroke={entry.color} strokeWidth={level === 1 ? 1.9 : 1.08} strokeOpacity={level === 1 ? .82 : .57} />
+              <Path d={d} fill="none" stroke="#FCFFFF" strokeWidth={.54} strokeOpacity={level === 1 ? .71 : .34} />
               <Circle cx={mote.x + (from.y - to.y) * bend * .4} cy={mote.y + (to.x - from.x) * bend * .4} r={1.35}
                 fill={entry.color} opacity={.85} />
               <Circle cx={to.x} cy={to.y} r={size + 7} fill={entry.color} opacity={.078} />
@@ -202,8 +227,27 @@ export function EcosystemMap({ focusId, depth, reducedMotion, seed, onSelect }: 
           );
         })}
         <Circle cx={core.x} cy={core.y} r={overview ? 73 : 62} fill="url(#atlas-aura)" />
-        <Circle cx={core.x} cy={core.y} r={overview ? 15 : 12} fill="url(#atlas-core)" />
-        <Circle cx={core.x - 3} cy={core.y - 4} r={2.5} fill="#FFFFFF" opacity={.76} />
+        {/* The rendered fractal core: her brain at the center of the web.
+            Mandelbulb-hued lobes turn slowly inside the gradient sphere,
+            opaque against the transparent branches they feed. */}
+        <G transform={`translate(${core.x} ${core.y}) scale(${breathe}) translate(${-core.x} ${-core.y})`}>
+          <G transform={`rotate(${spin} ${core.x} ${core.y})`}>
+            <Ellipse cx={core.x - coreRadius * .36} cy={core.y - coreRadius * .2} rx={coreRadius * .66} ry={coreRadius * .42}
+              fill={CORE_HUES[0]} opacity={.68} transform={`rotate(-24 ${core.x - coreRadius * .36} ${core.y - coreRadius * .2})`} />
+            <Ellipse cx={core.x + coreRadius * .38} cy={core.y + coreRadius * .26} rx={coreRadius * .6} ry={coreRadius * .38}
+              fill={CORE_HUES[2]} opacity={.62} transform={`rotate(31 ${core.x + coreRadius * .38} ${core.y + coreRadius * .26})`} />
+            <Ellipse cx={core.x + coreRadius * .1} cy={core.y - coreRadius * .44} rx={coreRadius * .5} ry={coreRadius * .3}
+              fill={CORE_HUES[1]} opacity={.58} transform={`rotate(12 ${core.x + coreRadius * .1} ${core.y - coreRadius * .44})`} />
+          </G>
+          <G transform={`rotate(${-spin * 1.45} ${core.x} ${core.y})`}>
+            <Ellipse cx={core.x - coreRadius * .12} cy={core.y + coreRadius * .34} rx={coreRadius * .42} ry={coreRadius * .24}
+              fill={CORE_HUES[3]} opacity={.7} transform={`rotate(-38 ${core.x - coreRadius * .12} ${core.y + coreRadius * .34})`} />
+            <Ellipse cx={core.x + coreRadius * .3} cy={core.y - coreRadius * .08} rx={coreRadius * .34} ry={coreRadius * .2}
+              fill={CORE_HUES[4]} opacity={.5} transform={`rotate(48 ${core.x + coreRadius * .3} ${core.y - coreRadius * .08})`} />
+          </G>
+          <Circle cx={core.x} cy={core.y} r={coreRadius} fill="url(#atlas-core)" opacity={.88} />
+          <Circle cx={core.x - 3} cy={core.y - 4} r={2.5} fill="#FFFFFF" opacity={.76} />
+        </G>
         {active.filter(item => Math.abs(item.labelY - item.to.y) > 15).map(item => (
           <Path key={item.entry.id + "-label"} d={`M${item.to.x} ${item.to.y}L${item.labelX + item.width / 2} ${item.labelY + 8}`}
             fill="none" stroke={item.entry.color} strokeOpacity={.37} strokeWidth={.7} strokeDasharray="2 2" />
@@ -212,14 +256,14 @@ export function EcosystemMap({ focusId, depth, reducedMotion, seed, onSelect }: 
       {!overview && <View pointerEvents="none" style={[styles.coreLabel, { left: `${(core.x / WIDTH) * 100 - 25}%`, top: `${((core.y + 23) / HEIGHT) * 100}%` }]}>
         <Text style={[styles.label, styles.focusLabel]} numberOfLines={2}>{focus.label}</Text>
       </View>}
-      {active.map(({ entry, isChild, width, labelX, labelY }) => (
+      {active.map(({ entry, level, width, labelX, labelY, reveal }) => (
           <Pressable key={entry.id} accessibilityRole="button"
             accessibilityLabel={`${entry.isRegion ? "Explore" : "Open"} ${entry.label}`}
             onPress={() => onSelect(entry.id, entry.regionId)}
             style={[styles.node, {
-              opacity: isChild ? primaryGrowth : growth, left: `${labelX / WIDTH * 100}%`, top: `${labelY / HEIGHT * 100}%`, width: `${width / WIDTH * 100}%`,
+              opacity: reveal, left: `${labelX / WIDTH * 100}%`, top: `${labelY / HEIGHT * 100}%`, width: `${width / WIDTH * 100}%`,
             }]}>
-            {({ pressed }) => <Text style={[styles.label, isChild && styles.majorLabel, pressed && { color: entry.color }]}
+            {({ pressed }) => <Text style={[styles.label, level === 1 && styles.majorLabel, level >= 3 && styles.deepLabel, pressed && { color: entry.color }]}
               maxFontSizeMultiplier={1.2} numberOfLines={2}>{entry.label}</Text>}
           </Pressable>
       ))}
@@ -232,9 +276,10 @@ const styles = StyleSheet.create({
   node: { position: "absolute", minHeight: 44, alignItems: "center", paddingHorizontal: 1, paddingTop: 12, marginTop: -8 },
   label: {
     color: "#CFD6DC", fontSize: 11, lineHeight: 13, fontWeight: "600", textAlign: "center",
-    paddingHorizontal: 5, paddingVertical: 2, borderRadius: 7, overflow: "hidden", backgroundColor: "#0C0C0DD6",
+    paddingHorizontal: 5, paddingVertical: 2, borderRadius: 7, overflow: "hidden", backgroundColor: "rgba(9,10,13,0.74)",
   },
   majorLabel: { color: "#F7F9FB", fontSize: 13, lineHeight: 16 },
+  deepLabel: { fontSize: 10, lineHeight: 12 },
   coreLabel: { position: "absolute", width: "50%", alignItems: "center" },
   focusLabel: { fontWeight: "700", fontSize: 14, lineHeight: 17, color: "#EDF1F2" },
 });

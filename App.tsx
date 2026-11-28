@@ -9,9 +9,13 @@ import { CameraView, useCameraPermissions, type CameraType } from "expo-camera";
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from "expo-audio";
 import { StatusBar } from "expo-status-bar";
 import * as Speech from "expo-speech";
+import { useFonts } from "expo-font";
+import { EBGaramond_500Medium, EBGaramond_600SemiBold, EBGaramond_700Bold } from "@expo-google-fonts/eb-garamond";
 import { ConversationDrawer } from "./src/components/ConversationDrawer";
 import { useConversations } from "./src/data/conversations";
 import { SurfaceText as Text } from "./src/components/SurfaceText";
+import { MirrorSurface } from "./src/components/MirrorSurface";
+import { DISPLAY_FONT, DISPLAY_FONT_BOLD, DISPLAY_FONT_MEDIUM, FontReadyContext, glass, ink, mirror } from "./src/theme";
 import { CallPopover } from "./src/components/CallPopover";
 import { LucyBubble } from "./src/components/LucyBubble";
 import { EcosystemMap } from "./src/components/EcosystemMap";
@@ -120,6 +124,11 @@ function useVisibleHeight() {
 }
 
 function LucyInterface() {
+  const [fontsLoaded, fontError] = useFonts({
+    [DISPLAY_FONT_MEDIUM]: EBGaramond_500Medium,
+    [DISPLAY_FONT]: EBGaramond_600SemiBold,
+    [DISPLAY_FONT_BOLD]: EBGaramond_700Bold,
+  });
   const visibleHeight = useVisibleHeight();
   const { height: windowHeight } = useWindowDimensions();
   const viewportHeight = visibleHeight ?? windowHeight;
@@ -354,8 +363,10 @@ function LucyInterface() {
   };
 
   return (
+    <FontReadyContext.Provider value={fontsLoaded || !!fontError}>
     <SafeAreaView style={[styles.safe, visibleHeight === undefined ? styles.flex : { height: visibleHeight, flexShrink: 0 }]}>
       <StatusBar style="light" />
+      <MirrorSurface reducedMotion={reduceMotion} />
       <View style={styles.header}>
         {tab === "Chat" ? (
           <View style={styles.chatHeader}>
@@ -459,14 +470,12 @@ function LucyInterface() {
                 <View style={styles.atlasMasthead}>
                   <View style={styles.cardHeading}>
                     <Text accessibilityRole="header" style={styles.sectionTitle}>Living Atlas</Text>
-                    {atlasFocused && (
-                      <View style={styles.depthControl}>
-                        <Text style={styles.depthLabel}>Depth</Text>
-                        <Pressable accessibilityRole="button" accessibilityLabel="Decrease map depth" accessibilityState={{ disabled: depth === 1 }} disabled={depth === 1} onPress={() => setDepth(value => Math.max(1, value - 1))} style={[styles.depthButton, depth === 1 && styles.depthButtonDisabled]}><Text style={styles.depthButtonText}>−</Text></Pressable>
-                        <Text style={styles.depthValue}>{depth}</Text>
-                        <Pressable accessibilityRole="button" accessibilityLabel="Increase map depth" accessibilityState={{ disabled: depth === 2 }} disabled={depth === 2} onPress={() => setDepth(value => Math.min(2, value + 1))} style={[styles.depthButton, depth === 2 && styles.depthButtonDisabled]}><Text style={styles.depthButtonText}>+</Text></Pressable>
-                      </View>
-                    )}
+                    <View style={styles.depthControl}>
+                      <Text style={styles.depthLabel}>Depth</Text>
+                      <Pressable accessibilityRole="button" accessibilityLabel="Decrease map depth" accessibilityState={{ disabled: depth === 1 }} disabled={depth === 1} onPress={() => setDepth(value => Math.max(1, value - 1))} style={[styles.depthButton, depth === 1 && styles.depthButtonDisabled]}><Text style={styles.depthButtonText}>−</Text></Pressable>
+                      <Text style={styles.depthValue}>{depth}</Text>
+                      <Pressable accessibilityRole="button" accessibilityLabel="Increase map depth" accessibilityState={{ disabled: depth === 4 }} disabled={depth === 4} onPress={() => setDepth(value => Math.min(4, value + 1))} style={[styles.depthButton, depth === 4 && styles.depthButtonDisabled]}><Text style={styles.depthButtonText}>+</Text></Pressable>
+                    </View>
                   </View>
                   {atlasFocused ? (
                     <Pressable accessibilityRole="button" accessibilityLabel="Back to atlas overview"
@@ -630,21 +639,24 @@ function LucyInterface() {
         threads={chat.threads} active={chat.active?.id} reducedMotion={reduceMotion}
         onClose={() => setHistoryOpen(false)} onCreate={() => changeConversation()} onSelect={changeConversation} />}
     </SafeAreaView>
+    </FontReadyContext.Provider>
   );
 }
 
 const inputTrackColor = { false: "#424242", true: "#7B858C" };
 
 const colors = {
-  surface: "#0C0C0D",
-  line: "rgba(237,240,245,0.12)",
-  text: "#F3F3F5",
-  muted: "#B8B9BF",
-  accent: "#F5F6FA",
+  surface: mirror.base,
+  line: glass.edge,
+  text: ink.primary,
+  muted: ink.body,
+  accent: ink.accent,
 };
 
-const raisedType = {
-  color: colors.text,
+/** Display lettering is recessed into the mirror and lit from within by
+ *  SurfaceText; styles only carry size and weight, never a raised color. */
+const displayType = {
+  color: ink.display,
   fontWeight: "700",
 } as const;
 
@@ -654,31 +666,33 @@ const styles = StyleSheet.create({
   header: {
     alignSelf: "center", width: "100%", maxWidth: 680, paddingHorizontal: 14, paddingTop: 7, paddingBottom: 6,
     flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 11,
-    backgroundColor: colors.surface, zIndex: 2,
+    zIndex: 2,
   },
   tabGroup: {
-    alignSelf: "center", width: "100%", maxWidth: 680, flexDirection: "row", alignItems: "center",
-    backgroundColor: colors.surface,
-    paddingHorizontal: 6, paddingTop: 2, paddingBottom: 3,
+    alignSelf: "center", width: "97%", maxWidth: 660, flexDirection: "row", alignItems: "center",
+    backgroundColor: glass.fillStrong,
+    borderWidth: 1, borderColor: glass.edge, borderRadius: 24,
+    boxShadow: glass.shadow,
+    marginBottom: 6, paddingHorizontal: 6, paddingTop: 4, paddingBottom: 5,
   },
-  brand: { ...raisedType, fontSize: 22, lineHeight: 25, letterSpacing: -0.3 },
+  brand: { ...displayType, fontSize: 22, lineHeight: 25, letterSpacing: -0.3 },
   tab: {
     flex: 1, alignItems: "center", justifyContent: "center", gap: 4,
     minHeight: 47, paddingHorizontal: 2, paddingVertical: 5,
   },
-  tabIndicator: { position: "absolute", top: -3, width: 32, height: 2, borderRadius: 2, backgroundColor: colors.accent },
+  tabIndicator: { position: "absolute", top: 0, width: 32, height: 2, borderRadius: 2, backgroundColor: colors.accent },
   tabText: { color: colors.muted, fontSize: 12, lineHeight: 16, fontWeight: "600", textAlign: "center" },
   tabTextSelected: { color: colors.accent },
   pressed: { opacity: 0.72 },
   content: { width: "100%", maxWidth: 680, alignSelf: "center", paddingHorizontal: 17, paddingTop: 12, paddingBottom: 26 },
-  heroTitle: { ...raisedType, fontSize: 32, letterSpacing: -0.6, flexShrink: 1 },
+  heroTitle: { ...displayType, fontSize: 32, letterSpacing: -0.6, flexShrink: 1 },
   card: { paddingVertical: 4 },
   cardHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 4 },
   atlasMasthead: { paddingHorizontal: 2, marginBottom: 1 },
   metricLabel: { color: colors.muted, fontSize: 13, fontWeight: "500", marginBottom: 3 },
   overviewBack: { alignSelf: "flex-start", minHeight: 40, justifyContent: "center" },
   sectionEyebrow: { color: colors.accent, fontSize: 14, letterSpacing: 1.3, fontWeight: "700" },
-  sectionTitle: { ...raisedType, fontSize: 27, flexShrink: 1, marginRight: 6, letterSpacing: -0.55 },
+  sectionTitle: { ...displayType, fontSize: 27, flexShrink: 1, marginRight: 6, letterSpacing: -0.55 },
   depthControl: { flexDirection: "row", alignItems: "center", gap: 2, flexShrink: 0 },
   depthLabel: { color: colors.muted, fontSize: 14, fontWeight: "600", marginRight: 3 },
   depthButton: { width: 40, height: 44, alignItems: "center", justifyContent: "center" },
@@ -687,7 +701,10 @@ const styles = StyleSheet.create({
   },
   depthButtonDisabled: { opacity: 0.38 },
   depthValue: { color: colors.text, fontSize: 16, fontWeight: "700", minWidth: 10, textAlign: "center" },
-  detailCard: { marginTop: 17, paddingHorizontal: 3, paddingVertical: 10 },
+  detailCard: {
+    marginTop: 17, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 18,
+    backgroundColor: glass.fill, borderWidth: 1, borderColor: glass.edge, boxShadow: glass.shadowSoft,
+  },
   detailTitle: { color: colors.text, fontSize: 28, letterSpacing: -0.25, marginTop: 5, fontWeight: "700" },
   breadcrumbs: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: 6, paddingHorizontal: 3, paddingBottom: 6 },
   breadcrumbLink: { minHeight: 44, justifyContent: "center", paddingHorizontal: 5 },
@@ -698,12 +715,16 @@ const styles = StyleSheet.create({
   branchHeading: { color: colors.accent, fontSize: 16, marginTop: 12, marginBottom: 7, fontWeight: "700" },
   branchWrap: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   pill: {
-    minHeight: 44, justifyContent: "center", paddingHorizontal: 10, paddingVertical: 6,
+    minHeight: 44, justifyContent: "center", paddingHorizontal: 14, paddingVertical: 6,
+    borderRadius: 999, backgroundColor: glass.fillSoft, borderWidth: 1, borderColor: glass.edge,
   },
-  pillText: { color: colors.accent, fontSize: 19, fontWeight: "600" },
+  pillText: { color: colors.accent, fontSize: 16, fontWeight: "600" },
   leafNote: { color: colors.muted, fontSize: 16, marginTop: 11 },
   connectionArea: { borderTopWidth: 1, borderTopColor: colors.line, marginTop: 14 },
-  searchCard: { marginTop: 10, paddingHorizontal: 9, borderRadius: 16, backgroundColor: "#181819" },
+  searchCard: {
+    marginTop: 10, paddingHorizontal: 9, borderRadius: 18,
+    backgroundColor: glass.fill, borderWidth: 1, borderColor: glass.edge, boxShadow: glass.shadowSoft,
+  },
   searchRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 2, minHeight: 48 },
   searchGlyph: { color: colors.accent, fontSize: 22, marginRight: 8 },
   searchInput: { flex: 1, color: colors.text, fontSize: 18, paddingVertical: 10 },
@@ -725,10 +746,10 @@ const styles = StyleSheet.create({
   },
   callButton: {
     minHeight: 44, paddingHorizontal: 4, paddingVertical: 3, flexBasis: "31%", flexGrow: 1,
-    borderRadius: 13, backgroundColor: "#222226",
+    borderRadius: 13, backgroundColor: glass.fillSoft, borderWidth: 1, borderColor: glass.edge,
   },
   callButtonLabel: { color: colors.text, fontSize: 13, textAlign: "center" },
-  callActionSelected: { backgroundColor: "#242426", borderRadius: 18 },
+  callActionSelected: { backgroundColor: "rgba(255,255,255,0.10)", borderRadius: 18 },
   callActionLabel: { color: colors.accent, fontSize: 15, fontWeight: "600" },
   chatHeader: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 4 },
   chatHeaderActions: { flexDirection: "row", alignItems: "center" },
@@ -737,7 +758,7 @@ const styles = StyleSheet.create({
   callHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingLeft: 4 },
   callGrid: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   callNote: { color: colors.muted, fontSize: 12, lineHeight: 17, textAlign: "center", paddingTop: 8 },
-  callTitle: { ...raisedType, fontSize: 18, letterSpacing: -0.26 },
+  callTitle: { ...displayType, fontSize: 18, letterSpacing: -0.26 },
   bubbleButton: { alignItems: "center", justifyContent: "center" },
   presenceAction: { alignSelf: "flex-start", marginTop: 8 },
   cameraPreview: { width: "100%", height: 200, borderRadius: 14, overflow: "hidden", marginTop: 8 },
@@ -755,12 +776,15 @@ const styles = StyleSheet.create({
   screenIntro: { paddingHorizontal: 4, paddingVertical: 11, marginBottom: 8 },
   messageWrap: { alignItems: "flex-end", paddingHorizontal: 4, marginVertical: 5 },
   messageTime: { color: colors.muted, fontSize: 14, marginBottom: 4, marginRight: 3 },
-  messageBubble: { maxWidth: "88%", backgroundColor: "#212122", paddingHorizontal: 12, paddingVertical: 9, borderRadius: 18 },
+  messageBubble: {
+    maxWidth: "88%", backgroundColor: "rgba(255,255,255,0.075)", borderWidth: 1, borderColor: "rgba(255,255,255,0.09)",
+    paddingHorizontal: 12, paddingVertical: 9, borderRadius: 18,
+  },
   messageText: { color: colors.text, fontSize: 19, lineHeight: 25 },
   chatComposer: {
     flexDirection: "row", alignItems: "flex-end", gap: 4, padding: 5,
-    borderRadius: 22, backgroundColor: "#1B1B1D",
-    boxShadow: "inset 0 1px 0 rgba(255,255,255,0.08)",
+    borderRadius: 24, backgroundColor: glass.fillStrong,
+    borderWidth: 1, borderColor: glass.edge, boxShadow: glass.shadow,
   },
   chatInput: {
     flex: 1, color: colors.text, fontSize: 19, minHeight: 44, maxHeight: 110,
@@ -772,7 +796,10 @@ const styles = StyleSheet.create({
   },
   sendButtonDisabled: { opacity: 0.42 },
   sendText: { color: "#27212B", fontSize: 23, fontWeight: "700" },
-  settingsCard: { paddingHorizontal: 4 },
+  settingsCard: {
+    paddingHorizontal: 14, paddingVertical: 4, borderRadius: 18,
+    backgroundColor: glass.fill, borderWidth: 1, borderColor: glass.edge, boxShadow: glass.shadowSoft,
+  },
   settingRow: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 12,
     borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line,
@@ -781,9 +808,16 @@ const styles = StyleSheet.create({
   settingCopy: { flex: 1, paddingRight: 12 },
   settingTitle: { color: colors.text, fontSize: 19, fontWeight: "600" },
   settingSub: { color: colors.muted, fontSize: 16, lineHeight: 21, marginTop: 2 },
-  privacyCard: { marginTop: 16, paddingHorizontal: 4, paddingVertical: 10 },
+  privacyCard: {
+    marginTop: 14, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 18,
+    backgroundColor: glass.fill, borderWidth: 1, borderColor: glass.edge, boxShadow: glass.shadowSoft,
+  },
   privacyTitle: { color: colors.accent, fontSize: 14, fontWeight: "700" },
-  roomsCard: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", paddingHorizontal: 4, rowGap: 4 },
+  roomsCard: {
+    flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between",
+    paddingHorizontal: 14, paddingVertical: 6, rowGap: 4, borderRadius: 18,
+    backgroundColor: glass.fill, borderWidth: 1, borderColor: glass.edge, boxShadow: glass.shadowSoft,
+  },
   roomBlock: { width: "100%", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
   roomRow: { flexDirection: "row", alignItems: "center", paddingVertical: 9, gap: 12 },
   roomEmblem: {

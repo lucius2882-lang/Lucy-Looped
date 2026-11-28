@@ -3,6 +3,7 @@ import { Animated, FlatList, Modal, Pressable, StyleSheet, View, useWindowDimens
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import { SurfaceText as Text } from "./SurfaceText";
+import { glass } from "../theme";
 import type { Conversation } from "../data/conversations";
 
 export function ConversationDrawer({ threads, active, reducedMotion, onClose, onCreate, onSelect }: {
@@ -62,7 +63,11 @@ export function ConversationDrawer({ threads, active, reducedMotion, onClose, on
 
 const styles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.66)" },
-  panel: { height: "100%", backgroundColor: "#131414", boxShadow: "12px 0 38px rgba(0,0,0,0.58)" },
+  panel: {
+    height: "100%", backgroundColor: "rgba(12,13,16,0.94)",
+    borderRightWidth: 1, borderRightColor: glass.edgeBright,
+    boxShadow: "12px 0 38px rgba(0,0,0,0.58)",
+  },
   inner: { flex: 1, paddingHorizontal: 16, paddingTop: 10 },
   heading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   title: { fontSize: 22, fontWeight: "700", color: "#F3F4F6", flexShrink: 1 },
@@ -71,7 +76,7 @@ const styles = StyleSheet.create({
   action: { fontSize: 16, color: "#F1F4F7", fontWeight: "600" },
   empty: { fontSize: 14, lineHeight: 21, color: "#B3B5BA", paddingHorizontal: 10, paddingVertical: 12 },
   entry: { minHeight: 48, borderRadius: 12, justifyContent: "center", paddingHorizontal: 10, paddingVertical: 8 },
-  selected: { backgroundColor: "#272929" },
+  selected: { backgroundColor: "rgba(255,255,255,0.09)" },
   pressed: { opacity: .70 },
   thread: { fontSize: 15, lineHeight: 20, color: "#E9EBEE" },
 });

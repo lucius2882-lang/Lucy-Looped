@@ -17,7 +17,13 @@ type Entry = {
 export const ORIGIN = "atlas";
 const TURN = Math.PI * 2;
 const RATIO = 0.46;
-const regionLights = ["#A4DAEE", "#E8C99B", "#EAA6BD", "#9AE0BB", "#C5B6F5"];
+/**
+ * The Mandelbulb colorway, one light per region. Inside the fractal brain
+ * these may burn at full strength; everywhere else in the app the same
+ * hues are held at almost imperceptible transparency.
+ * Order matches REGIONS: mind, world, creation, identity, knowledge.
+ */
+const regionLights = ["#E35D8F", "#35B586", "#E9CE9F", "#C77BD8", "#8FD8C0"];
 
 function hash(value: string) {
   let result = 2166136261;
