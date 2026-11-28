@@ -110,7 +110,8 @@ export default function App() {
   const sendMessage = () => {
     const value = chatDraft.trim();
     if (!value) return;
-    const id = ++messageSequence.current;\n    setMessages(current => [...current.slice(-99), { id, text: value, time: new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) }]);
+    const id = ++messageSequence.current;
+    setMessages(current => [...current.slice(-99), { id, text: value, time: new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) }]);
     setChatDraft("");
   };
 
@@ -314,7 +315,8 @@ const styles = StyleSheet.create({
   depthControl: { flexDirection: "row", alignItems: "center", gap: 7 },
   depthLabel: { color: "#8B989E", fontSize: 7, letterSpacing: 1.2, fontWeight: "700", marginRight: 2 },
   depthButton: { width: 24, height: 24, borderRadius: 12, backgroundColor: "rgba(226,232,235,0.8)", alignItems: "center", justifyContent: "center" },
-  depthButtonText: { color: "#5C717D", fontSize: 16, lineHeight: 19 },\n  depthButtonDisabled: { opacity: 0.35 },
+  depthButtonText: { color: "#5C717D", fontSize: 16, lineHeight: 19 },
+  depthButtonDisabled: { opacity: 0.35 },
   depthValue: { color: "#536A77", fontSize: 11, fontWeight: "700", minWidth: 9, textAlign: "center" },
   regionTabs: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 4 },
   regionTab: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 8, paddingVertical: 7, borderRadius: 12, borderWidth: 1, borderColor: "rgba(100,120,130,0.1)", backgroundColor: "rgba(255,255,255,0.32)" },
