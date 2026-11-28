@@ -43,6 +43,14 @@
     ],
     "runtimeVersion": {
       "policy": "fingerprint"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "5a5e01fc-5a37-416a-9ae7-158cc4aa15c4"
+      }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/5a5e01fc-5a37-416a-9ae7-158cc4aa15c4"
     }
   }
 }
