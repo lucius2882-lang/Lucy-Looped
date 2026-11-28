@@ -77,7 +77,7 @@ function OctopusMark() {
     return () => motion.stop();
   }, [bob]);
   return (
-    <Animated.View style={[styles.octopusMark, { transform: [{ translateY: bob.interpolate({ inputRange: [0,1], outputRange: [2,-3] }), { scale: bob.interpolate({ inputRange: [0,1], outputRange: [0.985,1.015] }) }] }]}>
+    <Animated.View style={[styles.octopusMark, { transform: [{ translateY: bob.interpolate({ inputRange: [0,1], outputRange: [2,-3] }) }, { scale: bob.interpolate({ inputRange: [0,1], outputRange: [0.985,1.015] }) }] }]}>
       <Svg width={190} height={108} viewBox="0 0 190 108">
         <Path d="M95 45 C76 36 65 18 42 19 C27 20 19 29 7 38 M95 48 C73 45 58 43 39 51 C26 57 19 66 8 73 M95 51 C77 59 70 72 54 82 C43 88 31 87 21 85 M95 43 C79 29 76 13 61 7 M95 43 C111 29 114 13 129 7 M95 45 C114 36 125 18 148 19 C163 20 171 29 183 38 M95 48 C117 45 132 43 151 51 C164 57 171 66 182 73 M95 51 C113 59 120 72 136 82 C147 88 159 87 169 85" fill="none" stroke="#6B172A" strokeWidth="7" strokeLinecap="round" opacity=".18"/>
         <Path d="M95 45 C76 36 65 18 42 19 C27 20 19 29 7 38 M95 48 C73 45 58 43 39 51 C26 57 19 66 8 73 M95 51 C77 59 70 72 54 82 C43 88 31 87 21 85 M95 43 C79 29 76 13 61 7 M95 43 C111 29 114 13 129 7 M95 45 C114 36 125 18 148 19 C163 20 171 29 183 38 M95 48 C117 45 132 43 151 51 C164 57 171 66 182 73 M95 51 C113 59 120 72 136 82 C147 88 159 87 169 85" fill="none" stroke="#B51F3C" strokeWidth="3.4" strokeLinecap="round"/>
@@ -259,7 +259,7 @@ export default function App() {
 
         </Svg>
         </Animated.View>
-        <Animated.View style={[styles.movingLight, { opacity: lightFlutter.interpolate({ inputRange: [0,1], outputRange: [0.12,0.48] }), transform: [{ translateX: lightFlutter.interpolate({ inputRange: [0,1], outputRange: [-34,26] }), { translateY: lightFlutter.interpolate({ inputRange: [0,1], outputRange: [18,-24] }) }] }]} />
+        <Animated.View style={[styles.movingLight, { opacity: lightFlutter.interpolate({ inputRange: [0,1], outputRange: [0.12,0.48] }), transform: [{ translateX: lightFlutter.interpolate({ inputRange: [0,1], outputRange: [-34,26] }) }, { translateY: lightFlutter.interpolate({ inputRange: [0,1], outputRange: [18,-24] }) }] }]} />
       </View>
       {tab !== "Chat" && <View style={styles.header}>
         <View>
