@@ -70,7 +70,6 @@ function OctopusMark() {
   return (
     <View style={styles.octopusMark}>
       <Svg width={150} height={72} viewBox="0 0 150 72">
-        <defs />
         <Path d="M75 34 C64 23 58 14 43 12 C30 10 20 17 9 25 M75 38 C61 34 53 32 40 37 C27 42 20 50 8 53 M75 40 C62 45 58 55 47 62 C39 67 30 66 22 64 M75 34 C86 23 92 14 107 12 C120 10 130 17 141 25 M75 38 C89 34 97 32 110 37 C123 42 130 50 142 53 M75 40 C88 45 92 55 103 62 C111 67 120 66 128 64" fill="none" stroke="#81969A" strokeWidth="3.2" strokeLinecap="round"/>
         <Path d="M75 9 C63 9 55 18 55 29 C55 41 64 48 75 48 C86 48 95 41 95 29 C95 18 87 9 75 9Z" fill="#F8FAF8" stroke="#81969A" strokeWidth="1.4"/>
         <Circle cx="68" cy="28" r="2" fill="#344B52"/><Circle cx="82" cy="28" r="2" fill="#344B52"/>
@@ -534,14 +533,14 @@ const styles = StyleSheet.create({
   lucyIdle: { alignSelf: "center", alignItems: "center", justifyContent: "center", width: 174, height: 174, borderRadius: 90, backgroundColor: "rgba(255,255,255,0.52)", borderWidth: 1, borderColor: "rgba(255,255,255,0.95)", marginVertical: 12, shadowColor: "#71838A", shadowOpacity: 0.12, shadowRadius: 24, elevation: 3 },
   octopusMark: { width: 150, height: 72, alignItems: "center", justifyContent: "center" },
   lucyCallCaption: { color: "#65777D", fontSize: 8, letterSpacing: 1.8, fontWeight: "700", marginTop: 2 },
-  callStage: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 10, gap: 5, borderTopWidth: 1, borderBottomWidth: 1, borderColor: "rgba(105,124,130,0.16)", backgroundColor: "rgba(255,255,255,0.24)" },
-  callRail: { flex: 1, alignItems: "center", justifyContent: "center", gap: 13 },
-  callAction: { alignItems: "center", justifyContent: "center", width: 62, minHeight: 58, borderRadius: 15, backgroundColor: "rgba(255,255,255,0.62)", borderWidth: 1, borderColor: "rgba(255,255,255,0.9)" },
+  callStage: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 10, gap: 3, borderTopWidth: 1, borderBottomWidth: 1, borderColor: "rgba(105,124,130,0.16)", backgroundColor: "rgba(255,255,255,0.24)" },
+  callRail: { flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: 4 },
+  callAction: { alignItems: "center", justifyContent: "center", width: 48, minHeight: 50, borderRadius: 13, backgroundColor: "rgba(255,255,255,0.62)", borderWidth: 1, borderColor: "rgba(255,255,255,0.9)" },
   callActionOn: { backgroundColor: "rgba(143,103,111,0.14)", borderColor: "rgba(143,103,111,0.35)" },
   callDisabled: { opacity: 0.42 },
   callActionGlyph: { color: "#667A80", fontSize: 19 },
-  callActionText: { color: "#66777D", fontSize: 7, letterSpacing: 0.7, marginTop: 5, fontWeight: "700" },
-  lucyCall: { alignItems: "center", justifyContent: "center", width: 130, height: 150, borderRadius: 65, backgroundColor: "rgba(255,255,255,0.66)", borderWidth: 1, borderColor: "#FFFFFF" },
+  callActionText: { color: "#66777D", fontSize: 6, letterSpacing: 0.35, marginTop: 4, fontWeight: "700" },
+  lucyCall: { alignItems: "center", justifyContent: "center", width: 86, height: 96, borderRadius: 48, backgroundColor: "rgba(255,255,255,0.66)", borderWidth: 1, borderColor: "#FFFFFF" },
   panel: { paddingTop: 8 },
   chatTopRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 22 },
   avatarButton: { flexDirection: "row", alignItems: "center", gap: 10 },
