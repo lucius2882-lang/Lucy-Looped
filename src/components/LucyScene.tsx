@@ -1,0 +1,66 @@
+import { useEffect, useRef, useState, type ComponentType, type Ref } from "react";
+import { Image, StyleSheet, View } from "react-native";
+import { Asset } from "expo-asset";
+import { File } from "expo-file-system";
+import { WebView as NativeWebView } from "react-native-webview";
+import type { IOSWebViewProps } from "react-native-webview/lib/WebViewTypes";
+import type { CompanionState } from "../scene/types";
+
+const pageAsset = require("../../assets/lucy-scene.html");
+const still = require("../../assets/lucy-companions.png");
+type SceneWebViewHandle = Pick<NativeWebView, "injectJavaScript">;
+// The SDK's WebView declaration intersects conflicting platform props.
+const WebView = NativeWebView as unknown as ComponentType<IOSWebViewProps & { ref?: Ref<SceneWebViewHandle> }>;
+
+export default function LucyScene({ speaking, boundary, reducedMotion }: CompanionState) {
+  const [page, setPage] = useState<string>();
+  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const webView = useRef<SceneWebViewHandle>(null);
+  const previousBoundary = useRef(boundary);
+
+  useEffect(() => {
+    let active = true;
+    void Asset.fromModule(pageAsset).downloadAsync().then(asset => {
+      if (!asset.localUri) throw Error("Missing bundled avatar scene");
+      return new File(asset.localUri).text();
+    }).then(html => { if (active) setPage(html); })
+      .catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    const data = JSON.stringify({ speaking, reducedMotion, word: previousBoundary.current !== boundary });
+    previousBoundary.current = boundary;
+    webView.current?.injectJavaScript(`window.setLucyMotion?.(${data}); true;`);
+  }, [ready, speaking, boundary, reducedMotion]);
+
+  return (
+    <View style={styles.scene} accessible accessibilityLabel="Lucy and her orange starfish companion">
+      {!ready && <Image source={still} style={styles.still} resizeMode="contain" accessible={false} />}
+      {!failed && page && (
+        <WebView
+          ref={webView}
+          style={StyleSheet.absoluteFill}
+          containerStyle={styles.webView}
+          source={{ html: page }}
+          scrollEnabled={false}
+          bounces={false}
+          onShouldStartLoadWithRequest={request => request.url === "about:blank"}
+          onError={() => { setReady(false); setFailed(true); }}
+          onMessage={({ nativeEvent }) => {
+            if (nativeEvent.data === "ready") setReady(true);
+            if (nativeEvent.data === "fallback") { setReady(false); setFailed(true); }
+          }}
+        />
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  scene: { width: "100%", maxWidth: 292, aspectRatio: 1.56, alignSelf: "center", overflow: "hidden" },
+  still: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
+  webView: { ...StyleSheet.absoluteFill, backgroundColor: "transparent" },
+});

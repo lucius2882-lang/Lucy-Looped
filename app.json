@@ -4,7 +4,7 @@
     "slug": "lucy-looped",
     "version": "1.0.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.lucylooped.app",
@@ -21,7 +21,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#E4E6E9"
+          "backgroundColor": "#101820"
         }
       ],
       [

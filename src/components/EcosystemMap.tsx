@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
+import { GaramondText as Text } from "../typography";
 import type { Concept, Region } from "../data/ecosystem";
 
 type Props = {
@@ -18,8 +19,8 @@ type Edge = { from: Position; to: Node };
 const WIDTH = 360;
 const HEIGHT = 392;
 const CENTER = { x: 180, y: 173 };
-const SILVER_FRACTAL = require("../../assets/silver-fractal.png");
-const SPECTRUM = ["#973F53", "#526B83", "#746454", "#556F63"];
+const FRACTAL = require("../../assets/atlas-mandelbulb.png");
+const SPECTRUM = ["#E5909F", "#92D1E6", "#ECD0A4", "#91CDB1"];
 
 function layoutGraph(children: Concept[], showLeaves: boolean) {
   const nodes: Node[] = [];
@@ -84,7 +85,7 @@ function AtlasNode({ node, onPress }: { node: Node; onPress: () => void }) {
       {({ pressed }) => (
         <>
           <View style={[styles.nodeHalo, primary && styles.branchHalo, { backgroundColor: `${node.color}28` }]}>
-            <View style={[styles.nodeGem, primary && styles.branchGem, { borderColor: node.color, backgroundColor: pressed ? node.color : "#F6F7F9" }]}>
+            <View style={[styles.nodeGem, primary && styles.branchGem, { borderColor: node.color, backgroundColor: pressed ? node.color : "#14212A" }]}>
               <View style={[styles.nodeLight, { backgroundColor: pressed ? "#FFFFFF" : node.color }]} />
             </View>
           </View>
@@ -125,7 +126,7 @@ export function EcosystemMap({ region, rootLabel, children, depth, onSelect }: P
       </Svg>
       <View style={[styles.centerpiece, isLeaf && styles.leafCenterpiece]} pointerEvents="none">
         <View style={[styles.contactShadow, { backgroundColor: region.color }]} />
-        <Image source={SILVER_FRACTAL} style={styles.fractal} resizeMode="contain" accessible={false} />
+        <Image source={FRACTAL} style={styles.fractal} resizeMode="contain" accessible={false} />
       </View>
 
       <View style={[styles.root, isLeaf && styles.leafRoot]} pointerEvents="none">
@@ -153,7 +154,7 @@ const styles = StyleSheet.create({
   leafRoot: { top: "76%" },
   rootLabel: {
     paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10, overflow: "hidden",
-    color: "#252932", fontSize: 12, fontWeight: "700", textAlign: "center",
+    color: "#F2F6FA", fontSize: 16, fontWeight: "700", textAlign: "center",
   },
   node: { position: "absolute", minHeight: 44, alignItems: "center", paddingHorizontal: 1, marginTop: -12 },
   nodeHalo: { width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center" },
@@ -162,8 +163,8 @@ const styles = StyleSheet.create({
   branchGem: { width: 16, height: 16, borderRadius: 8 },
   nodeLight: { width: 4, height: 4, borderRadius: 2 },
   nodeLabel: {
-    color: "#303641", fontSize: 10, lineHeight: 12, fontWeight: "600", textAlign: "center",
+    color: "#E9F0F6", fontSize: 13, lineHeight: 14, fontWeight: "600", textAlign: "center",
     paddingHorizontal: 4, paddingVertical: 2,
   },
-  branchLabel: { color: "#232831", fontSize: 12, lineHeight: 14, fontWeight: "700" },
+  branchLabel: { color: "#F3F8FC", fontSize: 15, lineHeight: 17, fontWeight: "700" },
 });
