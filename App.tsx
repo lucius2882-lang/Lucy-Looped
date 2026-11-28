@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AccessibilityInfo, Alert, Animated, AppState, Keyboard, ScrollView, View, Text, Pressable, TextInput,
-  Image, StyleSheet, Switch, Platform, KeyboardAvoidingView,
+  StyleSheet, Switch, Platform, KeyboardAvoidingView, type TextStyle,
 } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { SafeAreaProvider, SafeAreaView, initialWindowMetrics } from "react-native-safe-area-context";
@@ -16,8 +16,6 @@ type Message = { id: number; text: string; time: string };
 type Room = { id: string; name: string; verbs: string; description: string };
 
 const LUCY_AVATAR = require("./assets/lucy-red-metal.png");
-const LIQUID_SILVER = require("./assets/liquid-silver.jpg");
-const PHONE_ICON = "M6 3 L9 6 L7.5 8.5 C8.4 10.3 9.7 11.6 11.5 12.5 L14 11 L17 14 L15.5 16.5 C14 18 10 16 7 13 C4 10 2 6 3.5 4.5 Z";
 
 const TAB_ICONS: Record<Tab, string> = {
   Ecosystem: "M10 2 L12 8 L18 10 L12 12 L10 18 L8 12 L2 10 L8 8 Z",
@@ -102,7 +100,30 @@ export default function App() {
   );
 }
 
+const chromeText = {
+  color: "transparent",
+  backgroundImage: "linear-gradient(180deg, #606970 4%, #323940 35%, #68727a 45%, #22292f 57%, #343d45 85%, #566068 100%)",
+  backgroundClip: "text",
+  WebkitBackgroundClip: "text",
+  filter: "drop-shadow(0 1px 0.5px rgba(255,255,255,0.85)) drop-shadow(0 2px 1px rgba(42,53,62,0.18))",
+  textShadowColor: "transparent",
+} as TextStyle;
+
+function useVisibleHeight() {
+  const [height, setHeight] = useState<number>();
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof window === "undefined" || !window.visualViewport) return;
+    const viewport = window.visualViewport;
+    const resize = () => setHeight(viewport.scale === 1 ? Math.round(viewport.height) : undefined);
+    resize();
+    viewport.addEventListener("resize", resize);
+    return () => viewport.removeEventListener("resize", resize);
+  }, []);
+  return height;
+}
+
 function LucyInterface() {
+  const visibleHeight = useVisibleHeight();
   const [tab, setTab] = useState<Tab>("Chat");
   const [regionId, setRegionId] = useState("mind");
   const [conceptId, setConceptId] = useState<string | null>(null);
@@ -179,7 +200,7 @@ function LucyInterface() {
   }, [recorder]);
 
   useEffect(() => {
-    if (tab !== "Chat" || (messages.length === 0 && !callActive)) return;
+    if (tab !== "Chat" || messages.length === 0 || callActive) return;
     const frame = requestAnimationFrame(() => chatScroll.current?.scrollToEnd({ animated: false }));
     return () => cancelAnimationFrame(frame);
   }, [tab, messages, callActive]);
@@ -262,6 +283,7 @@ function LucyInterface() {
   const openCall = () => {
     setTab("Chat");
     setCallActive(true);
+    requestAnimationFrame(() => chatScroll.current?.scrollTo({ y: 0, animated: false }));
   };
 
   const closeCall = () => {
@@ -293,14 +315,16 @@ function LucyInterface() {
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={[styles.safe, visibleHeight !== undefined && { flex: 0, height: visibleHeight }]}>
       <StatusBar style="dark" />
-      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        <Image source={LIQUID_SILVER} style={styles.metal} resizeMode="cover" accessible={false} />
-        <View style={styles.metalLight} />
-      </View>
+      <View pointerEvents="none" style={styles.metal} />
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Open Lucy call preview"
+        <View style={styles.tabGroup} accessibilityRole="tablist">
+          <TabButton label="Ecosystem" selected={tab === "Ecosystem"} onPress={() => setTab("Ecosystem")} />
+          <TabButton label="Chat" selected={tab === "Chat"} onPress={() => setTab("Chat")} />
+        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Call Lucy"
+          accessibilityState={{ expanded: tab === "Chat" && callActive }}
           onPress={openCall} style={({ pressed }) => [styles.identity, pressed && styles.pressed]}>
           <View style={styles.avatarBubble}>
             <Animated.View
@@ -325,25 +349,12 @@ function LucyInterface() {
             />
             <View style={styles.bubbleGlint} />
           </View>
-          <Text numberOfLines={1} style={styles.brand}>Lucy</Text>
+          <Text numberOfLines={1} style={[styles.brand, Platform.OS === "web" && chromeText]}>Lucy</Text>
         </Pressable>
-        {tab === "Chat" && callActive ? (
-          <CallAction label="End call" disabled={cameraPending} onPress={closeCall} />
-        ) : (
-          <Pressable accessibilityRole="button" accessibilityLabel="Start call preview" onPress={openCall}
-            style={({ pressed }) => [styles.phoneButton, pressed && styles.pressed]}>
-            <Svg accessible={false} width={16} height={16} viewBox="0 0 20 20">
-              <Path d={PHONE_ICON} fill="none" stroke={colors.accent} strokeWidth={1.55} strokeLinecap="round" strokeLinejoin="round" />
-            </Svg>
-            <Text style={styles.phoneLabel}>Call</Text>
-          </Pressable>
-        )}
-      </View>
-
-      <View style={styles.tabs} accessibilityRole="tablist">
-        {(["Ecosystem", "Chat", "Presence", "Controls"] as Tab[]).map(item => (
-          <TabButton key={item} label={item} selected={tab === item} onPress={() => setTab(item)} />
-        ))}
+        <View style={styles.tabGroup} accessibilityRole="tablist">
+          <TabButton label="Presence" selected={tab === "Presence"} onPress={() => setTab("Presence")} />
+          <TabButton label="Controls" selected={tab === "Controls"} onPress={() => setTab("Controls")} />
+        </View>
       </View>
 
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
@@ -352,37 +363,16 @@ function LucyInterface() {
             <ScrollView
               ref={chatScroll}
               style={styles.chatWindow}
-              contentContainerStyle={[styles.chatContent, messages.length === 0 && !callActive && styles.chatEmpty]}
-              onContentSizeChange={() => { if (messages.length > 0 || callActive) chatScroll.current?.scrollToEnd({ animated: false }); }}
-              onLayout={() => { if (messages.length > 0 || callActive) chatScroll.current?.scrollToEnd({ animated: false }); }}
+              contentContainerStyle={[styles.chatContent, messages.length === 0 && !callActive && styles.chatEmpty, callActive && styles.chatCalling]}
+              onContentSizeChange={() => { if (messages.length > 0 && !callActive) chatScroll.current?.scrollToEnd({ animated: false }); }}
               keyboardShouldPersistTaps="handled"
             >
-              {messages.length === 0 && !callActive && (
-                <View style={styles.chatWelcome}>
-                  <Text accessibilityRole="header" style={styles.welcomeTitle}>Start a conversation</Text>
-                  <Text style={styles.introText}>Messages stay on this device.</Text>
-                </View>
-              )}
-              {messages.map(message => (
-                <View key={message.id} style={styles.messageWrap}>
-                  <Text style={styles.messageTime}>{message.time}</Text>
-                  <View style={styles.messageBubble}><Text style={styles.messageText}>{message.text}</Text></View>
-                </View>
-              ))}
               {callActive && (
                 <View style={styles.callStage}>
-                  <View>
-                    <Text accessibilityRole="header" style={styles.callTitle}>Call preview</Text>
-                    <Text style={styles.settingSub}>Camera stays on this device. Call controls are for preview.</Text>
+                  <View style={styles.callHeader}>
+                    <Text accessibilityRole="header" style={[styles.callTitle, Platform.OS === "web" && chromeText]}>Call preview</Text>
+                    <CallAction label="End call" disabled={cameraPending} onPress={closeCall} />
                   </View>
-                  {callFacing && (
-                    <CameraView
-                      key={callFacing}
-                      style={styles.cameraPreview}
-                      facing={callFacing}
-                      onMountError={({ message }) => { setCallFacing(null); Alert.alert("Camera unavailable", message); }}
-                    />
-                  )}
                   <View style={styles.callActions}>
                     <CallAction label="Front camera" disabled={cameraPending} selected={callFacing === "front"}
                       onPress={() => callFacing === "front" ? setCallFacing(null) : void enableCamera(() => setCallFacing("front"))} />
@@ -394,8 +384,29 @@ function LucyInterface() {
                       onPress={() => setCallRecording(value => !value)} />
                     <CallAction label="Silence" selected={callSilenced} onPress={() => setCallSilenced(value => !value)} />
                   </View>
+                  <Text style={styles.callNote}>Camera stays on this device.</Text>
+                  {callFacing && (
+                    <CameraView
+                      key={callFacing}
+                      style={styles.cameraPreview}
+                      facing={callFacing}
+                      onMountError={({ message }) => { setCallFacing(null); Alert.alert("Camera unavailable", message); }}
+                    />
+                  )}
                 </View>
               )}
+              {messages.length === 0 && !callActive && (
+                <View style={styles.chatWelcome}>
+                  <Text accessibilityRole="header" style={[styles.welcomeTitle, Platform.OS === "web" && chromeText]}>Start a conversation</Text>
+                  <Text style={styles.introText}>Messages stay on this device.</Text>
+                </View>
+              )}
+              {messages.map(message => (
+                <View key={message.id} style={styles.messageWrap}>
+                  <Text style={styles.messageTime}>{message.time}</Text>
+                  <View style={styles.messageBubble}><Text style={styles.messageText}>{message.text}</Text></View>
+                </View>
+              ))}
             </ScrollView>
             <View style={styles.chatComposer}>
               <TextInput accessibilityLabel="Write a local preview message" value={chatDraft} onChangeText={setChatDraft}
@@ -413,7 +424,7 @@ function LucyInterface() {
             {tab === "Ecosystem" && <>
               <View style={styles.card}>
                 <View style={styles.cardHeading}>
-                  <Text accessibilityRole="header" style={styles.sectionTitle}>Living Atlas</Text>
+                  <Text accessibilityRole="header" style={[styles.sectionTitle, Platform.OS === "web" && chromeText]}>Living Atlas</Text>
                   <View style={styles.depthControl}>
                     <Text style={styles.depthLabel}>Depth</Text>
                     <Pressable accessibilityRole="button" accessibilityLabel="Decrease map depth" accessibilityState={{ disabled: depth === 1 }} disabled={depth === 1} onPress={() => setDepth(value => Math.max(1, value - 1))} style={[styles.depthButton, depth === 1 && styles.depthButtonDisabled]}><Text style={styles.depthButtonText}>−</Text></Pressable>
@@ -502,7 +513,7 @@ function LucyInterface() {
 
             {tab === "Presence" && <View style={styles.flex}>
               <View style={styles.screenIntro}>
-                <Text accessibilityRole="header" style={styles.heroTitle}>Presence</Text>
+                <Text accessibilityRole="header" style={[styles.heroTitle, Platform.OS === "web" && chromeText]}>Presence</Text>
                 <Text style={styles.introText}>{silent ? "Silent mode on" : "Silent mode off"}</Text>
                 <View style={styles.presenceAction}>
                   <CallAction label={presenceActive ? "Deactivate presence preview" : "Activate presence preview"}
@@ -549,13 +560,13 @@ function LucyInterface() {
 
             {tab === "Controls" && <View style={styles.flex}>
               <View style={styles.screenIntro}>
-                <Text accessibilityRole="header" style={styles.heroTitle}>Rooms</Text>
+                <Text accessibilityRole="header" style={[styles.heroTitle, Platform.OS === "web" && chromeText]}>Rooms</Text>
                 <Text style={styles.introText}>Tap a room to see what it’s for.</Text>
               </View>
               <View style={styles.roomsCard}>
-                {ROOMS.map((room, index) => {
+                {ROOMS.map(room => {
                   const open = expandedRoom === room.id;
-                  return <View key={room.id} style={[styles.roomBlock, index === ROOMS.length - 1 && styles.roomBlockLast]}>
+                  return <View key={room.id} style={styles.roomBlock}>
                     <Pressable accessibilityRole="button" accessibilityLabel={`${open ? "Collapse" : "Expand"} ${room.name} room details`} accessibilityHint="Shows the purpose of this standalone room placeholder." accessibilityState={{ expanded: open }} onPress={() => setExpandedRoom(open ? null : room.id)} style={styles.roomRow}>
                       <View style={styles.roomEmblem}>
                         <Svg accessible={false} width={20} height={20} viewBox="0 0 20 20">
@@ -582,23 +593,34 @@ function LucyInterface() {
 const inputTrackColor = { false: "#BFC3C9", true: "#9D344B" };
 
 const colors = {
-  surface: "#E4E6E9",
+  surface: "#DCE0E4",
   line: "rgba(36,41,50,0.15)",
-  text: "#20232A",
-  muted: "#515862",
+  text: "#20272D",
+  muted: "#3F4851",
   accent: "#942E45",
 };
+
+const raisedType = {
+  color: colors.text,
+  fontWeight: "700",
+  textShadowColor: "#FFFFFF",
+  textShadowOffset: { width: 0, height: 1 },
+  textShadowRadius: 1,
+} as const;
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.surface },
   flex: { flex: 1 },
-  metal: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
-  metalLight: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(251,252,255,0.15)" },
-  header: {
-    alignSelf: "center", width: "100%", maxWidth: 600, paddingHorizontal: 17, paddingVertical: 9,
-    flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8,
+  metal: {
+    ...StyleSheet.absoluteFill,
+    backgroundImage: "linear-gradient(165deg, #F8F9F9 0%, #E9ECEE 30%, #CBD1D7 67%, #E5E8EB 100%)",
   },
-  identity: { flexDirection: "row", alignItems: "center", gap: 11, minHeight: 50, flexShrink: 1 },
+  header: {
+    alignSelf: "center", width: "100%", maxWidth: 600, paddingHorizontal: 10, paddingTop: 11, paddingBottom: 10,
+    flexDirection: "row", alignItems: "center", justifyContent: "center",
+  },
+  tabGroup: { flex: 1, flexDirection: "row", alignItems: "center" },
+  identity: { width: 66, alignItems: "center", gap: 4, justifyContent: "center" },
   avatarBubble: {
     width: 52, height: 52, borderRadius: 26, overflow: "hidden", alignItems: "center", justifyContent: "center",
     backgroundColor: "rgba(239,250,252,0.76)", borderWidth: 1, borderColor: "rgba(112,150,168,0.40)",
@@ -614,29 +636,20 @@ const styles = StyleSheet.create({
     borderTopWidth: 1.5, borderTopColor: "rgba(255,255,255,0.95)", transform: [{ rotate: "-30deg" }],
   },
   avatar: { width: 40, height: 40 },
-  brand: { color: colors.text, fontSize: 21, fontWeight: "700", letterSpacing: -0.55, flexShrink: 1 },
-  phoneButton: {
-    minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7,
-    paddingHorizontal: 10,
-  },
-  phoneLabel: { color: colors.accent, fontSize: 14, fontWeight: "700" },
-  tabs: {
-    flexDirection: "row", alignSelf: "center", width: "94%", maxWidth: 568,
-    paddingBottom: 3, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line,
-  },
+  brand: { ...raisedType, fontSize: 14, letterSpacing: 0.15 },
   tab: {
     flex: 1, alignItems: "center", justifyContent: "center", gap: 4,
     minHeight: 47, paddingHorizontal: 2, paddingVertical: 5,
   },
-  tabText: { color: colors.muted, fontSize: 11, fontWeight: "600", textAlign: "center" },
+  tabText: { color: colors.muted, fontSize: 10, fontWeight: "600", textAlign: "center" },
   tabTextSelected: { color: colors.accent },
   pressed: { opacity: 0.72 },
   content: { width: "100%", maxWidth: 600, alignSelf: "center", paddingHorizontal: 17, paddingTop: 12, paddingBottom: 26 },
-  heroTitle: { color: colors.text, fontSize: 28, letterSpacing: -0.7, fontWeight: "700", flexShrink: 1 },
+  heroTitle: { ...raisedType, fontSize: 34, letterSpacing: -1.15, flexShrink: 1 },
   card: { paddingVertical: 4 },
   cardHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 4 },
   sectionEyebrow: { color: colors.accent, fontSize: 11, letterSpacing: 1.3, fontWeight: "700" },
-  sectionTitle: { color: colors.text, fontSize: 25, flexShrink: 1, marginRight: 6, letterSpacing: -0.7, fontWeight: "700" },
+  sectionTitle: { ...raisedType, fontSize: 30, flexShrink: 1, marginRight: 6, letterSpacing: -0.95 },
   depthControl: { flexDirection: "row", alignItems: "center", gap: 2, flexShrink: 0 },
   depthLabel: { color: colors.muted, fontSize: 11, fontWeight: "600", marginRight: 3 },
   depthButton: { width: 40, height: 44, alignItems: "center", justifyContent: "center" },
@@ -691,8 +704,10 @@ const styles = StyleSheet.create({
   },
   callActionSelected: { backgroundColor: "rgba(148,46,69,0.09)", borderRadius: 20 },
   callActionLabel: { color: colors.accent, fontSize: 12, fontWeight: "600" },
-  callStage: { gap: 9, paddingVertical: 12 },
-  callTitle: { color: colors.text, fontSize: 20, fontWeight: "700", letterSpacing: -0.35 },
+  callStage: { gap: 3, paddingHorizontal: 8, paddingBottom: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
+  callHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  callNote: { color: colors.muted, fontSize: 12, lineHeight: 17, marginTop: 2 },
+  callTitle: { ...raisedType, fontSize: 22, letterSpacing: -0.55 },
   callActions: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   presenceAction: { alignSelf: "flex-start", marginTop: 8 },
   cameraPreview: { width: "100%", height: 200, borderRadius: 14, overflow: "hidden", marginTop: 8 },
@@ -700,9 +715,10 @@ const styles = StyleSheet.create({
   chatWindow: { flex: 1, marginBottom: 10 },
   chatContent: { flexGrow: 1, justifyContent: "flex-end", paddingVertical: 4 },
   chatEmpty: { justifyContent: "center", paddingBottom: 24 },
+  chatCalling: { justifyContent: "flex-start" },
   chatWelcome: { alignItems: "center", padding: 16 },
   welcomeTitle: {
-    color: colors.text, fontSize: 27, fontWeight: "700", letterSpacing: -0.6, textAlign: "center",
+    ...raisedType, fontSize: 30, letterSpacing: -0.9, textAlign: "center",
   },
   introText: { color: colors.muted, fontSize: 14, lineHeight: 21, marginTop: 3 },
   screenIntro: { paddingHorizontal: 4, paddingVertical: 11, marginBottom: 8 },
@@ -736,12 +752,11 @@ const styles = StyleSheet.create({
   settingSub: { color: colors.muted, fontSize: 13, lineHeight: 18, marginTop: 2 },
   privacyCard: { marginTop: 16, paddingHorizontal: 4 },
   privacyTitle: { color: colors.accent, fontSize: 14, fontWeight: "700" },
-  roomsCard: { paddingHorizontal: 4 },
-  roomBlock: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
-  roomBlockLast: { borderBottomWidth: 0 },
-  roomRow: { flexDirection: "row", alignItems: "center", paddingVertical: 9, gap: 10 },
+  roomsCard: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", paddingHorizontal: 4, rowGap: 4 },
+  roomBlock: { width: "48%", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
+  roomRow: { flexDirection: "row", alignItems: "center", paddingVertical: 9, gap: 4 },
   roomEmblem: {
-    width: 28, height: 41, alignItems: "center", justifyContent: "center",
+    width: 22, height: 41, alignItems: "center", justifyContent: "center",
   },
   roomCopy: { flex: 1 },
   roomChevron: { color: colors.accent, fontSize: 20, paddingHorizontal: 5 },
