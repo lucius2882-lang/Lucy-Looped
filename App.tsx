@@ -8,6 +8,7 @@ import { Alert } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from "expo-audio";
 import { EcosystemMap } from "./src/components/EcosystemMap";
+import Svg, { Path, Circle } from "react-native-svg";
 import { allConcepts, findConcept, findConceptTrail, REGIONS, type Concept, type Region } from "./src/data/ecosystem";
 
 type Tab = "Ecosystem" | "Chat" | "Presence" | "Controls";
@@ -64,7 +65,11 @@ function TabButton({ label, selected, onPress }: { label: Tab; selected: boolean
   );
 }
 
-export default function App() {
+
+function OctopusMark() {
+  return <View style={styles.octopusMark}><Svg width={112} height={112} viewBox="0 0 112 112"><Circle cx="56" cy="43" r="21" fill="#F7F8F7" stroke="#87979B" strokeWidth="1.5"/><Circle cx="49" cy="40" r="2.5" fill="#43545A"/><Circle cx="63" cy="40" r="2.5" fill="#43545A"/><Path d="M48 51 Q56 56 64 51 M39 59 C24 64 22 82 13 87 M45 63 C37 76 43 89 34 99 M52 65 C49 81 58 88 54 103 M60 64 C68 78 65 91 77 99 M67 60 C84 65 87 80 99 84 M36 55 C20 51 15 61 8 65 M76 54 C91 49 96 57 104 61" fill="none" stroke="#87979B" strokeWidth="5" strokeLinecap="round"/><Path d="M48 51 Q56 56 64 51" fill="none" stroke="#A77D86" strokeWidth="1.4"/></Svg></View>;
+}
+\nexport default function App() {
   const [tab, setTab] = useState<Tab>("Ecosystem");
   const [regionId, setRegionId] = useState("mind");
   const [conceptId, setConceptId] = useState<string | null>(null);
@@ -79,6 +84,10 @@ export default function App() {
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const [silent, setSilent] = useState(true);
   const [presenceActive, setPresenceActive] = useState(false);
+  const [callActive, setCallActive] = useState(false);
+  const [callMuted, setCallMuted] = useState(false);
+  const [callRecording, setCallRecording] = useState(false);
+  const [callSilenced, setCallSilenced] = useState(false);
   const [expandedRoom, setExpandedRoom] = useState<string | null>(null);
   const [palette, setPalette] = useState<Palette>(() => getPalette());
   const [depth, setDepth] = useState(2);
@@ -202,7 +211,35 @@ export default function App() {
       </View>
 
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView key={tab} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        {tab === "Chat" ? <View style={styles.chatPage}>{/* Chat owns the available height; the composer stays above the keyboard. */}\n                  {false && tab === "Chat" && <View style={styles.chatLayout}>
+            <ScrollView style={styles.chatMessages} contentContainerStyle={styles.chatMessagesContent} keyboardShouldPersistTaps="handled">
+              {messages.length === 0 && <Text style={styles.chatQuiet}>YOUR SPACE</Text>}
+              {messages.map(message => <View key={message.id} style={styles.messageWrap}><Text style={styles.messageTime}>{message.time}</Text><View style={styles.messageBubble}><Text style={styles.messageText}>{message.text}</Text></View></View>)}
+            </ScrollView>
+            {callActive && <View style={styles.callStage}>
+              <View style={styles.callRail}>
+                <Pressable onPress={() => toggleCamera(true)} style={styles.callAction}><Text style={styles.callActionGlyph}>◉</Text><Text style={styles.callActionText}>FRONT</Text></Pressable>
+                <Pressable onPress={() => toggleCamera(true)} style={styles.callAction}><Text style={styles.callActionGlyph}>◎</Text><Text style={styles.callActionText}>BACK</Text></Pressable>
+                <Pressable disabled style={[styles.callAction, styles.callDisabled]}><Text style={styles.callActionGlyph}>▣</Text><Text style={styles.callActionText}>SHARE</Text></Pressable>
+              </View>
+              <Pressable accessibilityRole="button" accessibilityLabel="End Lucy call" onPress={() => setCallActive(false)} style={styles.lucyCall}>
+                <OctopusMark />
+                <Text style={styles.lucyCallCaption}>LUCY · TAP TO END</Text>
+              </Pressable>
+              <View style={styles.callRail}>
+                <Pressable onPress={() => setCallMuted(v => !v)} style={[styles.callAction, callMuted && styles.callActionOn]}><Text style={styles.callActionGlyph}>⌁</Text><Text style={styles.callActionText}>{callMuted ? "UNMUTE" : "MUTE"}</Text></Pressable>
+                <Pressable onPress={() => setCallRecording(v => !v)} style={[styles.callAction, callRecording && styles.callActionOn]}><Text style={styles.callActionGlyph}>●</Text><Text style={styles.callActionText}>{callRecording ? "STOP" : "RECORD"}</Text></Pressable>
+                <Pressable onPress={() => setCallSilenced(v => !v)} style={[styles.callAction, callSilenced && styles.callActionOn]}><Text style={styles.callActionGlyph}>◌</Text><Text style={styles.callActionText}>SILENCE</Text></Pressable>
+              </View>
+            </View>}
+            {!callActive && <Pressable accessibilityRole="button" accessibilityLabel="Activate Lucy call" onPress={() => setCallActive(true)} style={styles.lucyIdle}>
+              <OctopusMark /><Text style={styles.lucyCallCaption}>TAP LUCY</Text>
+            </Pressable>}
+            <View style={styles.chatComposer}>
+              <TextInput accessibilityLabel="Write a message" value={chatDraft} onChangeText={setChatDraft} maxLength={4000} placeholder="Message Lucy…" placeholderTextColor="#879398" style={styles.chatInput} multiline textAlignVertical="center" />
+              <Pressable accessibilityRole="button" accessibilityLabel="Send message" disabled={!chatDraft.trim()} onPress={sendMessage} style={[styles.sendButton, !chatDraft.trim() && styles.sendButtonDisabled]}><Text style={styles.sendText}>↑</Text></Pressable>
+            </View>
+          </View>}\n      </View> : <ScrollView key={tab} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           {tab === "Ecosystem" && <>
             <View style={styles.hero}>
               <Text style={styles.heroKicker}>THE LIVING ATLAS</Text>
@@ -300,30 +337,34 @@ export default function App() {
             </View>
           </>}
 
-          {tab === "Chat" && <View style={styles.panel}>
-            <View style={styles.chatTopRow}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Open Lucy presence" onPress={() => setTab("Presence")} style={styles.avatarButton}>
-                <View style={styles.avatarPlaceholder}><Text style={styles.avatarLetter}>L</Text></View>
-                <View><Text style={styles.avatarName}>Lucy</Text><Text style={styles.avatarStatus}>STANDALONE PREVIEW</Text></View>
+          {tab === "Chat" && <View style={styles.chatLayout}>
+            <ScrollView style={styles.chatMessages} contentContainerStyle={styles.chatMessagesContent} keyboardShouldPersistTaps="handled">
+              {messages.length === 0 && <Text style={styles.chatQuiet}>YOUR SPACE</Text>}
+              {messages.map(message => <View key={message.id} style={styles.messageWrap}><Text style={styles.messageTime}>{message.time}</Text><View style={styles.messageBubble}><Text style={styles.messageText}>{message.text}</Text></View></View>)}
+            </ScrollView>
+            {callActive && <View style={styles.callStage}>
+              <View style={styles.callRail}>
+                <Pressable onPress={() => toggleCamera(true)} style={styles.callAction}><Text style={styles.callActionGlyph}>◉</Text><Text style={styles.callActionText}>FRONT</Text></Pressable>
+                <Pressable onPress={() => toggleCamera(true)} style={styles.callAction}><Text style={styles.callActionGlyph}>◎</Text><Text style={styles.callActionText}>BACK</Text></Pressable>
+                <Pressable disabled style={[styles.callAction, styles.callDisabled]}><Text style={styles.callActionGlyph}>▣</Text><Text style={styles.callActionText}>SHARE</Text></Pressable>
+              </View>
+              <Pressable accessibilityRole="button" accessibilityLabel="End Lucy call" onPress={() => setCallActive(false)} style={styles.lucyCall}>
+                <OctopusMark />
+                <Text style={styles.lucyCallCaption}>LUCY · TAP TO END</Text>
               </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel="Open call setup preview" onPress={() => { setPresenceActive(true); setTab("Presence"); }} style={styles.callButton}>
-                <Text style={styles.callButtonGlyph}>☎</Text><Text style={styles.callButtonText}>Call</Text>
-              </Pressable>
-            </View>
-            <SectionLabel>Conversation space</SectionLabel>
-            <Text style={styles.heroTitle}>A clear space{"\n"}to think together.</Text>
-            <Text style={styles.heroSub}>A local interface preview. Messages remain on this screen and are not sent to Lucy or any server.</Text>
-            <View style={styles.localNotice}><View style={styles.localNoticeDot} /><Text style={styles.localNoticeText}>LOCAL ONLY · NO BACKEND CONNECTION</Text></View>
-            <View style={[styles.chatWindow, messages.length === 0 && styles.chatWindowEmpty]}>
-              {messages.length === 0 ? <View style={styles.emptyState}><Text style={styles.emptyGlyph}>◌</Text><Text style={styles.detailTitle}>Nothing here yet.</Text><Text style={styles.detailBody}>Use this space to test the conversation layout.</Text></View> : messages.map(message => (
-                <View key={message.id} style={styles.messageWrap}><Text style={styles.messageTime}>{message.time}</Text><View style={styles.messageBubble}><Text style={styles.messageText}>{message.text}</Text></View></View>
-              ))}
-            </View>
+              <View style={styles.callRail}>
+                <Pressable onPress={() => setCallMuted(v => !v)} style={[styles.callAction, callMuted && styles.callActionOn]}><Text style={styles.callActionGlyph}>⌁</Text><Text style={styles.callActionText}>{callMuted ? "UNMUTE" : "MUTE"}</Text></Pressable>
+                <Pressable onPress={() => setCallRecording(v => !v)} style={[styles.callAction, callRecording && styles.callActionOn]}><Text style={styles.callActionGlyph}>●</Text><Text style={styles.callActionText}>{callRecording ? "STOP" : "RECORD"}</Text></Pressable>
+                <Pressable onPress={() => setCallSilenced(v => !v)} style={[styles.callAction, callSilenced && styles.callActionOn]}><Text style={styles.callActionGlyph}>◌</Text><Text style={styles.callActionText}>SILENCE</Text></Pressable>
+              </View>
+            </View>}
+            {!callActive && <Pressable accessibilityRole="button" accessibilityLabel="Activate Lucy call" onPress={() => setCallActive(true)} style={styles.lucyIdle}>
+              <OctopusMark /><Text style={styles.lucyCallCaption}>TAP LUCY</Text>
+            </Pressable>}
             <View style={styles.chatComposer}>
-              <TextInput accessibilityLabel="Write a local preview message" value={chatDraft} onChangeText={setChatDraft} maxLength={4000} placeholder="Write a message…" placeholderTextColor="#89959C" style={styles.chatInput} multiline textAlignVertical="top" returnKeyType="default" />
-              <Pressable accessibilityRole="button" accessibilityLabel="Add local message" accessibilityState={{ disabled: !chatDraft.trim() }} disabled={!chatDraft.trim()} onPress={sendMessage} style={[styles.sendButton, !chatDraft.trim() && styles.sendButtonDisabled]}><Text style={styles.sendText}>↑</Text></Pressable>
+              <TextInput accessibilityLabel="Write a message" value={chatDraft} onChangeText={setChatDraft} maxLength={4000} placeholder="Message Lucy…" placeholderTextColor="#879398" style={styles.chatInput} multiline textAlignVertical="center" />
+              <Pressable accessibilityRole="button" accessibilityLabel="Send message" disabled={!chatDraft.trim()} onPress={sendMessage} style={[styles.sendButton, !chatDraft.trim() && styles.sendButtonDisabled]}><Text style={styles.sendText}>↑</Text></Pressable>
             </View>
-            <Text style={styles.footnote}>This is intentionally not an AI connection. A future integration will require a separately designed and explicitly authorized interface.</Text>
           </View>}
 
           {tab === "Presence" && <View style={styles.panel}>
@@ -368,8 +409,7 @@ export default function App() {
           </View>}
 
           <Text style={styles.footer}>LUCY LOOPED  ·  INTERFACE PREVIEW  ·  {Platform.OS.toUpperCase()}</Text>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </ScrollView>}\n      </KeyboardAvoidingView>
 
       <View style={styles.bottomBar}><Text style={styles.bottomLabel}>L</Text><Text style={styles.bottomCaption}>A private space to explore.</Text><View style={styles.bottomIndicator} /></View>
     </SafeAreaView>
@@ -454,6 +494,23 @@ const styles = StyleSheet.create({
   resultMeta: { color: "#8A969D", fontSize: 9, lineHeight: 13, marginTop: 3 },
   noResults: { color: "#89969C", fontSize: 10, paddingVertical: 12 },
   arrow: { color: "#78909C", fontSize: 17 },
+
+  chatPage: { flex: 1, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8 },
+  chatLayout: { flex: 1, minHeight: 0 },
+  chatMessages: { flex: 1 },
+  chatMessagesContent: { flexGrow: 1, justifyContent: "flex-end", paddingVertical: 12 },
+  chatQuiet: { color: "#879398", fontSize: 9, letterSpacing: 2, textAlign: "center", marginBottom: 18 },
+  lucyIdle: { alignSelf: "center", alignItems: "center", justifyContent: "center", width: 174, height: 174, borderRadius: 90, backgroundColor: "rgba(255,255,255,0.52)", borderWidth: 1, borderColor: "rgba(255,255,255,0.95)", marginVertical: 12, shadowColor: "#71838A", shadowOpacity: 0.12, shadowRadius: 24, elevation: 3 },
+  octopusMark: { width: 116, height: 116, alignItems: "center", justifyContent: "center" },
+  lucyCallCaption: { color: "#65777D", fontSize: 8, letterSpacing: 1.8, fontWeight: "700", marginTop: 2 },
+  callStage: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 10, gap: 5, borderTopWidth: 1, borderBottomWidth: 1, borderColor: "rgba(105,124,130,0.16)", backgroundColor: "rgba(255,255,255,0.24)" },
+  callRail: { flex: 1, alignItems: "center", justifyContent: "center", gap: 13 },
+  callAction: { alignItems: "center", justifyContent: "center", width: 62, minHeight: 58, borderRadius: 15, backgroundColor: "rgba(255,255,255,0.62)", borderWidth: 1, borderColor: "rgba(255,255,255,0.9)" },
+  callActionOn: { backgroundColor: "rgba(143,103,111,0.14)", borderColor: "rgba(143,103,111,0.35)" },
+  callDisabled: { opacity: 0.42 },
+  callActionGlyph: { color: "#667A80", fontSize: 19 },
+  callActionText: { color: "#66777D", fontSize: 7, letterSpacing: 0.7, marginTop: 5, fontWeight: "700" },
+  lucyCall: { alignItems: "center", justifyContent: "center", width: 130, height: 150, borderRadius: 65, backgroundColor: "rgba(255,255,255,0.66)", borderWidth: 1, borderColor: "#FFFFFF" },
   panel: { paddingTop: 8 },
   chatTopRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 22 },
   avatarButton: { flexDirection: "row", alignItems: "center", gap: 10 },
