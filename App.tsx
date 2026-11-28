@@ -106,7 +106,7 @@ export default function App() {
     GaramondSemibold: EBGaramond_600SemiBold,
     GaramondBold: EBGaramond_700Bold,
   });
-  if (!fontsLoaded && !fontError) return <View style={styles.safe} />;
+  if (!fontsLoaded && !fontError) return <View style={[styles.safe, styles.flex]} />;
   return (
     <SafeAreaProvider initialMetrics={initialWindowMetrics}>
       <LucyInterface />
@@ -361,7 +361,7 @@ function LucyInterface() {
   };
 
   return (
-    <SafeAreaView style={[styles.safe, visibleHeight !== undefined && { flex: 0, height: visibleHeight }]}>
+    <SafeAreaView style={[styles.safe, visibleHeight === undefined ? styles.flex : { height: visibleHeight, flexShrink: 0 }]}>
       <StatusBar style="light" />
       <View pointerEvents="none" style={styles.metal}>
         <Image accessibilityIgnoresInvertColors source={REFLECTED_STEEL} resizeMode="cover" accessible={false} style={styles.metalImage} />
@@ -667,7 +667,7 @@ const raisedType = {
 } as const;
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.surface },
+  safe: { backgroundColor: colors.surface },
   flex: { flex: 1 },
   metal: { ...StyleSheet.absoluteFill, backgroundColor: colors.surface },
   metalImage: { ...StyleSheet.absoluteFill, width: "100%", height: "100%", opacity: 0.82 },
