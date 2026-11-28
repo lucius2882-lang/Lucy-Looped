@@ -69,12 +69,16 @@ function TabButton({ label, selected, onPress }: { label: Tab; selected: boolean
 function OctopusMark() {
   return (
     <View style={styles.octopusMark}>
-      <Svg width={150} height={72} viewBox="0 0 150 72">
-        <Path d="M75 34 C64 23 58 14 43 12 C30 10 20 17 9 25 M75 38 C61 34 53 32 40 37 C27 42 20 50 8 53 M75 40 C62 45 58 55 47 62 C39 67 30 66 22 64 M75 34 C86 23 92 14 107 12 C120 10 130 17 141 25 M75 38 C89 34 97 32 110 37 C123 42 130 50 142 53 M75 40 C88 45 92 55 103 62 C111 67 120 66 128 64" fill="none" stroke="#81969A" strokeWidth="3.2" strokeLinecap="round"/>
-        <Path d="M75 9 C63 9 55 18 55 29 C55 41 64 48 75 48 C86 48 95 41 95 29 C95 18 87 9 75 9Z" fill="#F8FAF8" stroke="#81969A" strokeWidth="1.4"/>
-        <Circle cx="68" cy="28" r="2" fill="#344B52"/><Circle cx="82" cy="28" r="2" fill="#344B52"/>
-        <Path d="M68 36 Q75 41 82 36" fill="none" stroke="#B8878D" strokeWidth="1.5" strokeLinecap="round"/>
-        <Path d="M59 16 Q75 4 91 16" fill="none" stroke="#FFFFFF" strokeWidth="1" opacity=".9"/>
+      <Svg width={190} height={92} viewBox="0 0 190 92">
+        <Path d="M95 45 C76 36 65 18 42 19 C27 20 19 29 7 38 M95 48 C73 45 58 43 39 51 C26 57 19 66 8 73 M95 51 C77 59 70 72 54 82 C43 88 31 87 21 85 M95 43 C79 29 76 13 61 7 M95 43 C111 29 114 13 129 7 M95 45 C114 36 125 18 148 19 C163 20 171 29 183 38 M95 48 C117 45 132 43 151 51 C164 57 171 66 182 73 M95 51 C113 59 120 72 136 82 C147 88 159 87 169 85" fill="none" stroke="#416E70" strokeWidth="7" strokeLinecap="round" opacity=".18"/>
+        <Path d="M95 45 C76 36 65 18 42 19 C27 20 19 29 7 38 M95 48 C73 45 58 43 39 51 C26 57 19 66 8 73 M95 51 C77 59 70 72 54 82 C43 88 31 87 21 85 M95 43 C79 29 76 13 61 7 M95 43 C111 29 114 13 129 7 M95 45 C114 36 125 18 148 19 C163 20 171 29 183 38 M95 48 C117 45 132 43 151 51 C164 57 171 66 182 73 M95 51 C113 59 120 72 136 82 C147 88 159 87 169 85" fill="none" stroke="#789D99" strokeWidth="3.4" strokeLinecap="round"/>
+        {[[42,19],[39,51],[54,82],[61,7],[129,7],[148,19],[151,51],[136,82]].map(([cx,cy],i)=><Circle key={i} cx={cx} cy={cy} r="2.1" fill="#D8B49A"/>)}
+        <Path d="M95 6 C78 6 66 18 66 34 C66 50 78 59 95 59 C112 59 124 50 124 34 C124 18 112 6 95 6Z" fill="#DCE8E2" stroke="#527B79" strokeWidth="1.8"/>
+        <Path d="M73 21 Q95 8 117 21" fill="none" stroke="#FFFFFF" strokeWidth="2" opacity=".9"/>
+        <Path d="M80 37 L87 34 M103 34 L110 37" fill="none" stroke="#29484C" strokeWidth="2.7" strokeLinecap="round"/>
+        <Path d="M85 47 Q95 51 105 47" fill="none" stroke="#A66F69" strokeWidth="2" strokeLinecap="round"/>
+        <Path d="M73 57 Q95 67 117 57" fill="none" stroke="#FFFFFF" strokeWidth="1.2" opacity=".7"/>
+        {Array.from({length:5},(_,i)=><Circle key={i+8} cx={78+i*8.5} cy={64+(i%2)*3} r="1.2" fill="#D8B49A" opacity=".9"/>)}
       </Svg>
     </View>
   );
@@ -218,6 +222,11 @@ export default function App() {
           {[[138,470],[148,496],[292,374],[45,375],[225,354],[61,588],[229,602],[246,263],[405,427],[24,300],[285,300],[18,658],[270,680],[307,194],[360,488]].map(([cx,cy],i)=><Circle key={i} cx={cx} cy={cy} r={i%3===0?3:1.8} fill={i%2===0?"#F7E8DC":"#557F7D"} opacity=".72"/>)}
           <Path d="M-10 150 C70 190 102 240 154 270 S248 315 310 270 S378 188 410 154" fill="none" stroke="#FFFFFF" strokeWidth=".8" opacity=".38"/>
           <Path d="M-10 170 C70 210 102 260 154 290 S248 335 310 290 S378 208 410 174" fill="none" stroke="#A97965" strokeWidth=".8" opacity=".24"/>
+          <Path d="M-15 95 H38 Q54 95 54 111 V151 H92 Q108 151 108 167 V208 M405 88 H354 Q338 88 338 104 V142 H300 Q284 142 284 158 V192 M-12 520 H35 Q51 520 51 504 V472 H88 Q104 472 104 456 V425 M405 560 H355 Q339 560 339 544 V512 H301 Q285 512 285 496 V468" fill="none" stroke="#315F63" strokeWidth="5" opacity=".08" strokeLinecap="round" strokeLinejoin="round"/>
+          <Path d="M-15 95 H38 Q54 95 54 111 V151 H92 Q108 151 108 167 V208 M405 88 H354 Q338 88 338 104 V142 H300 Q284 142 284 158 V192 M-12 520 H35 Q51 520 51 504 V472 H88 Q104 472 104 456 V425 M405 560 H355 Q339 560 339 544 V512 H301 Q285 512 285 496 V468" fill="none" stroke="#E8D0BD" strokeWidth="1.3" opacity=".8" strokeLinecap="round" strokeLinejoin="round"/>
+          {[[54,111],[108,167],[338,104],[284,158],[51,504],[104,456],[339,544],[285,496]].map(([cx,cy],i)=><><Circle key={i} cx={cx} cy={cy} r="5" fill="#E9D4C2" opacity=".7"/><Circle key={i+20} cx={cx} cy={cy} r="2" fill="#477D7B"/></>)}
+          <Path d="M0 745 C80 700 120 710 184 665 S300 626 390 680 M0 760 C80 715 120 725 184 680 S300 641 390 695" fill="none" stroke="#FFFFFF" strokeWidth="1.1" opacity=".45"/>
+
         </Svg>
       </View>
       {tab !== "Chat" && <View style={styles.header}>
@@ -532,7 +541,7 @@ const styles = StyleSheet.create({
   noResults: { color: "#89969C", fontSize: 10, paddingVertical: 12 },
   arrow: { color: "#78909C", fontSize: 17 },
 
-  chatPage: { flex: 1, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8 },
+  chatPage: { flex: 1, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8, backgroundColor: "rgba(210,226,218,0.10)" },
   chatIdentity: { alignItems: "center", justifyContent: "center", paddingTop: 1, paddingBottom: 3 },
   chatIdentityLabel: { color: "#788C91", fontSize: 7, letterSpacing: 3, fontWeight: "700" },
   chatIdentitySub: { color: "#8A999A", fontSize: 6, letterSpacing: 1.7, marginTop: -1 },
@@ -541,7 +550,7 @@ const styles = StyleSheet.create({
   chatMessagesContent: { flexGrow: 1, justifyContent: "flex-end", paddingVertical: 12 },
   chatQuiet: { color: "#879398", fontSize: 9, letterSpacing: 2, textAlign: "center", marginBottom: 18 },
   lucyIdle: { alignSelf: "center", alignItems: "center", justifyContent: "center", minWidth: 190, minHeight: 112, paddingHorizontal: 24, paddingVertical: 15, borderRadius: 60, backgroundColor: "rgba(238,246,242,0.22)", borderWidth: 1, borderColor: "rgba(255,255,255,0.55)", marginVertical: 12, shadowColor: "#365F60", shadowOpacity: 0.2, shadowRadius: 30, elevation: 3 },
-  octopusMark: { width: 150, height: 72, alignItems: "center", justifyContent: "center" },
+  octopusMark: { width: 190, height: 92, alignItems: "center", justifyContent: "center" },
   lucyCallCaption: { color: "#65777D", fontSize: 8, letterSpacing: 1.8, fontWeight: "700", marginTop: 2 },
   callStage: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 10, gap: 3, borderTopWidth: 1, borderBottomWidth: 1, borderColor: "rgba(105,124,130,0.16)", backgroundColor: "rgba(255,255,255,0.24)" },
   callRail: { flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: 4 },
