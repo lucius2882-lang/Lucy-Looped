@@ -44,7 +44,7 @@ Lucy-Looped is a private, standalone, mobile-first interface shell. This reposit
 - `App.tsx`: navigation state and screen composition.
 - `src/data/ecosystem.ts`: typed region and concept content, traversal helpers, and cross-region relationships.
 - `src/components/FractalRegion.tsx`: deterministic procedural branching and region-specific SVG silhouettes.
-- `src/components/LucyScene.tsx`: her avatar in the pinned bubble — the approved master still (`assets/lucy-master-still.webp`) as the resting face, with the living loop (`assets/lucy-living-loop.mp4`) rendered from that same still as her motion; the still returns under reduced-motion or if the loop cannot play.
+- `src/components/LucyScene.tsx`: her avatar in the pinned bubble — the approved master still (`assets/lucy-master-still.webp`, keyed to an alpha channel so only the bubble renders, no black box) as the resting face, with the living loop rendered from that same still as her motion; the loop (`assets/lucy-living-loop.mp4`) is seamless — its tail crossfades into its head so the end frame meets the start frame — and fills the circular glass, which masks it on native; on web it plays as a VP9 video with a real alpha channel (`assets/lucy-living-loop.webm`) with the mp4 as fallback. The still returns under reduced-motion or if the loop cannot play. While Lucy is speaking (expo-speech), the bubble leans in with a gentle code-only pulse.
 - `docs/ARCHITECTURE.md`: implementation notes, boundaries, and next-stage work.
 
 ## Run locally
