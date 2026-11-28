@@ -1,16 +1,27 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AppState, Keyboard, SafeAreaView, ScrollView, View, Text, Pressable, TextInput,
-  StyleSheet, Switch, Platform, KeyboardAvoidingView,
+  Image, ImageBackground, StyleSheet, Switch, Platform, KeyboardAvoidingView,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { EcosystemMap } from "./src/components/EcosystemMap";
 import { allConcepts, findConcept, findConceptTrail, REGIONS, type Concept, type Region } from "./src/data/ecosystem";
 
 type Tab = "Ecosystem" | "Chat" | "Presence" | "Controls";
-type Palette = { greeting: string; sky: string; glow: string; note: string };
+type Palette = { greeting: string; sky: string; glow: string };
 type Message = { id: number; text: string; time: string };
 type Room = { id: string; name: string; verbs: string; description: string };
+
+const LUCY_ART = require("./assets/lucy.jpg");
+const PALACE_ART = require("./assets/palace.jpg");
+const ROOM_ART: Partial<Record<string, number>> = {
+  library: require("./assets/library.jpg"),
+  gym: require("./assets/gym.jpg"),
+};
+
+const TAB_SYMBOLS: Record<Tab, string> = {
+  Ecosystem: "✧", Chat: "◈", Presence: "◉", Controls: "⌘",
+};
 
 const ROOMS: Room[] = [
   { id: "library", name: "Library", verbs: "Collect · connect · retrieve", description: "A quiet architecture for references, ideas, source material, and the threads that join them." },
@@ -23,10 +34,10 @@ const ROOMS: Room[] = [
 
 function getPalette(date = new Date()): Palette {
   const hour = date.getHours();
-  if (hour >= 5 && hour < 10) return { greeting: "Morning light", sky: "#E8ECEB", glow: "#F4E8DA", note: "Cool daylight moving across the silver." };
-  if (hour >= 10 && hour < 16) return { greeting: "Daylight", sky: "#EDF1F1", glow: "#FFFFFF", note: "Clear light. Open horizons." };
-  if (hour >= 16 && hour < 20) return { greeting: "Golden hour", sky: "#EAE2DE", glow: "#F3D9C6", note: "Warm reflections over the city." };
-  return { greeting: "After dark", sky: "#DCE2E7", glow: "#CBD6E2", note: "Quiet silver, with the city beyond." };
+  if (hour >= 5 && hour < 10) return { greeting: "Morning light", sky: "#13101D", glow: "#5F2F55" };
+  if (hour >= 10 && hour < 16) return { greeting: "Daylight", sky: "#0C1020", glow: "#283B6C" };
+  if (hour >= 16 && hour < 20) return { greeting: "Golden hour", sky: "#150D19", glow: "#653A40" };
+  return { greeting: "After dark", sky: "#0A0815", glow: "#392567" };
 }
 
 function parentOf(region: Region, childId: string): Concept | null {
@@ -55,7 +66,8 @@ function ActionPill({ label, onPress, active = false }: { label: string; onPress
 
 function TabButton({ label, selected, onPress }: { label: Tab; selected: boolean; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="tab" accessibilityState={{ selected }} onPress={onPress} style={[styles.tab, selected && styles.tabSelected]}>
+    <Pressable accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected }} onPress={onPress} style={[styles.tab, selected && styles.tabSelected]}>
+      <Text accessible={false} style={[styles.tabSymbol, selected && styles.tabTextSelected]}>{TAB_SYMBOLS[label]}</Text>
       <Text style={[styles.tabText, selected && styles.tabTextSelected]}>{label}</Text>
     </Pressable>
   );
@@ -137,12 +149,15 @@ export default function App() {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.sky }]}>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
       <View pointerEvents="none" style={[styles.ambient, { backgroundColor: palette.glow }]} />
       <View style={styles.header}>
-        <View>
-          <Text style={styles.eyebrow}>L U C Y  /  L O O P E D</Text>
-          <Text style={styles.brand}>A quieter kind of interface.</Text>
+        <View style={styles.identity}>
+          <Image source={LUCY_ART} style={styles.avatar} accessible={false} />
+          <View>
+            <Text style={styles.brand}>LUCY LOOPED</Text>
+            <Text style={styles.eyebrow}>{palette.greeting}</Text>
+          </View>
         </View>
         <View style={styles.status}><View style={styles.statusDot} /><Text style={styles.statusText}>STANDALONE</Text></View>
       </View>
@@ -156,19 +171,9 @@ export default function App() {
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView key={tab} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           {tab === "Ecosystem" && <>
-            <View style={styles.hero}>
-              <Text style={styles.heroKicker}>THE LIVING ATLAS</Text>
-              <Text style={styles.heroTitle}>Explore the shape{"\n"}of what connects.</Text>
-              <Text style={styles.heroSub}>A navigable universe of ideas. Follow a thread, unfold a region, and discover what sits beneath it.</Text>
-              <View style={styles.timeLine}>
-                <Text style={styles.timeLabel}>{palette.greeting.toUpperCase()}</Text>
-                <Text style={styles.timeNote}>{palette.note}</Text>
-              </View>
-            </View>
-
             <View style={styles.card}>
               <View style={styles.cardHeading}>
-                <View><SectionLabel>Fractal field</SectionLabel><Text style={styles.sectionTitle}>The ecosystem</Text></View>
+                <Text accessibilityRole="header" style={styles.sectionTitle}>Living Atlas</Text>
                 <View style={styles.depthControl}>
                   <Text style={styles.depthLabel}>MAP DEPTH</Text>
                   <Pressable accessibilityRole="button" accessibilityLabel="Decrease map depth" accessibilityState={{ disabled: depth === 1 }} disabled={depth === 1} onPress={() => setDepth(value => Math.max(1, value - 1))} hitSlop={8} style={[styles.depthButton, depth === 1 && styles.depthButtonDisabled]}><Text style={styles.depthButtonText}>−</Text></Pressable>
@@ -176,7 +181,6 @@ export default function App() {
                   <Pressable accessibilityRole="button" accessibilityLabel="Increase map depth" accessibilityState={{ disabled: depth === 2 }} disabled={depth === 2} onPress={() => setDepth(value => Math.min(2, value + 1))} hitSlop={8} style={[styles.depthButton, depth === 2 && styles.depthButtonDisabled]}><Text style={styles.depthButtonText}>+</Text></Pressable>
                 </View>
               </View>
-              <Text style={styles.mapIntro}>Choose a region, then select a node to follow its actual connections.</Text>
               <EcosystemMap region={region} rootLabel={selectedConcept?.label ?? region.label} children={selectedConcept?.children ?? region.concepts} depth={depth} onSelect={id => chooseConcept(id)} />
               <View style={styles.regionTabs} accessibilityRole="tablist">
                 {REGIONS.map(item => (
@@ -235,7 +239,7 @@ export default function App() {
               <SectionLabel>Find a thread</SectionLabel>
               <View style={styles.searchRow}>
                 <Text style={styles.searchGlyph}>⌕</Text>
-                <TextInput accessibilityLabel="Search concepts across the atlas" value={search} onChangeText={setSearch} autoCapitalize="none" autoCorrect={false} placeholder="Search concepts across the atlas…" placeholderTextColor="#89959C" style={styles.searchInput} returnKeyType="search" onSubmitEditing={() => Keyboard.dismiss()} />
+                <TextInput accessibilityLabel="Search concepts across the atlas" value={search} onChangeText={setSearch} autoCapitalize="none" autoCorrect={false} placeholder="Search concepts across the atlas…" placeholderTextColor="#A796B8" style={styles.searchInput} returnKeyType="search" onSubmitEditing={() => Keyboard.dismiss()} />
                 {!!search && <Pressable accessibilityRole="button" accessibilityLabel="Clear atlas search" hitSlop={8} onPress={() => setSearch("")} style={styles.clearSearch}><Text style={styles.clearSearchText}>×</Text></Pressable>}
               </View>
               {search.trim().length > 0 && <View style={styles.results}>
@@ -253,44 +257,43 @@ export default function App() {
           </>}
 
           {tab === "Chat" && <View style={styles.panel}>
-            <SectionLabel>Conversation space</SectionLabel>
-            <Text style={styles.heroTitle}>A clear space{"\n"}to think together.</Text>
-            <Text style={styles.heroSub}>A local interface preview. Messages remain on this screen and are not sent to Lucy or any server.</Text>
-            <View style={styles.localNotice}><View style={styles.localNoticeDot} /><Text style={styles.localNoticeText}>LOCAL ONLY · NO BACKEND CONNECTION</Text></View>
+            <View style={styles.screenHeading}>
+              <Text accessibilityRole="header" style={styles.heroTitle}>Lucy Chat</Text>
+              <Text style={styles.localNoticeText}>LOCAL PREVIEW</Text>
+            </View>
             <View style={[styles.chatWindow, messages.length === 0 && styles.chatWindowEmpty]}>
-              {messages.length === 0 ? <View style={styles.emptyState}><Text style={styles.emptyGlyph}>◌</Text><Text style={styles.detailTitle}>Nothing here yet.</Text><Text style={styles.detailBody}>Use this space to test the conversation layout.</Text></View> : messages.map(message => (
+              {messages.length === 0 ? <View style={styles.emptyState}><Image source={LUCY_ART} style={styles.chatPortrait} accessibilityLabel="Lucy, a diamond-crowned iridescent octopus" /><Text style={styles.detailTitle}>Start a conversation</Text><Text style={styles.detailBody}>Messages stay in this preview.</Text></View> : messages.map(message => (
                 <View key={message.id} style={styles.messageWrap}><Text style={styles.messageTime}>{message.time}</Text><View style={styles.messageBubble}><Text style={styles.messageText}>{message.text}</Text></View></View>
               ))}
             </View>
             <View style={styles.chatComposer}>
-              <TextInput accessibilityLabel="Write a local preview message" value={chatDraft} onChangeText={setChatDraft} maxLength={4000} placeholder="Write a message…" placeholderTextColor="#89959C" style={styles.chatInput} multiline textAlignVertical="top" returnKeyType="default" />
+              <TextInput accessibilityLabel="Write a local preview message" value={chatDraft} onChangeText={setChatDraft} maxLength={4000} placeholder="Write a message…" placeholderTextColor="#A796B8" style={styles.chatInput} multiline textAlignVertical="top" returnKeyType="default" />
               <Pressable accessibilityRole="button" accessibilityLabel="Add local message" accessibilityState={{ disabled: !chatDraft.trim() }} disabled={!chatDraft.trim()} onPress={sendMessage} style={[styles.sendButton, !chatDraft.trim() && styles.sendButtonDisabled]}><Text style={styles.sendText}>↑</Text></Pressable>
             </View>
-            <Text style={styles.footnote}>This is intentionally not an AI connection. A future integration will require a separately designed and explicitly authorized interface.</Text>
           </View>}
 
           {tab === "Presence" && <View style={styles.panel}>
-            <SectionLabel>Presence / inputs</SectionLabel>
-            <Text style={styles.heroTitle}>Here, without{"\n"}interrupting.</Text>
-            <Text style={styles.heroSub}>Presence is silent by default. Each input is independent and stays off until you choose it.</Text>
+            <Text accessibilityRole="header" style={styles.heroTitle}>Presence</Text>
             <View style={styles.presenceVisual}>
-              <View style={styles.presenceRing}><View style={styles.presenceCore}><Text style={styles.presenceGlyph}>L</Text></View></View>
+              <Image source={LUCY_ART} style={styles.presencePortrait} accessibilityLabel="Lucy's crowned octopus portrait" />
               <Text style={styles.presenceCaption}>{silent ? "SILENT PRESENCE" : "PRESENCE SETTINGS"}</Text>
             </View>
             <View style={styles.settingsCard}>
-              <View style={styles.settingRow}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Microphone</Text><Text style={styles.settingSub}>Audio input · currently local toggle only</Text></View><Switch accessibilityLabel="Microphone input, interface preview only" accessibilityHint="This switch does not activate the microphone." value={mic} onValueChange={setMic} trackColor={{ false: "#C7D0D4", true: "#8197A5" }} /></View>
-              <View style={styles.settingRow}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Camera</Text><Text style={styles.settingSub}>Visual input · no camera access requested</Text></View><Switch accessibilityLabel="Camera input, interface preview only" accessibilityHint="This switch does not access the camera." value={camera} onValueChange={setCamera} trackColor={{ false: "#C7D0D4", true: "#8197A5" }} /></View>
-              <View style={styles.settingRow}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Screen</Text><Text style={styles.settingSub}>Display input · no screen capture</Text></View><Switch accessibilityLabel="Screen input, interface preview only" accessibilityHint="This switch does not capture the screen." value={screen} onValueChange={setScreen} trackColor={{ false: "#C7D0D4", true: "#8197A5" }} /></View>
-              <View style={[styles.settingRow, styles.settingLast]}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Silent presence</Text><Text style={styles.settingSub}>Never initiates speech</Text></View><Switch accessibilityLabel="Silent presence preference" accessibilityHint="This is a local interface preference only." value={silent} onValueChange={setSilent} trackColor={{ false: "#C7D0D4", true: "#8197A5" }} /></View>
+              <View style={styles.settingRow}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Microphone</Text><Text style={styles.settingSub}>Audio input · currently local toggle only</Text></View><Switch accessibilityLabel="Microphone input, interface preview only" accessibilityHint="This switch does not activate the microphone." value={mic} onValueChange={setMic} trackColor={{ false: "#4B405D", true: "#8A54CB" }} /></View>
+              <View style={styles.settingRow}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Camera</Text><Text style={styles.settingSub}>Visual input · no camera access requested</Text></View><Switch accessibilityLabel="Camera input, interface preview only" accessibilityHint="This switch does not access the camera." value={camera} onValueChange={setCamera} trackColor={{ false: "#4B405D", true: "#8A54CB" }} /></View>
+              <View style={styles.settingRow}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Screen</Text><Text style={styles.settingSub}>Display input · no screen capture</Text></View><Switch accessibilityLabel="Screen input, interface preview only" accessibilityHint="This switch does not capture the screen." value={screen} onValueChange={setScreen} trackColor={{ false: "#4B405D", true: "#8A54CB" }} /></View>
+              <View style={[styles.settingRow, styles.settingLast]}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Silent presence</Text><Text style={styles.settingSub}>Never initiates speech</Text></View><Switch accessibilityLabel="Silent presence preference" accessibilityHint="This is a local interface preference only." value={silent} onValueChange={setSilent} trackColor={{ false: "#4B405D", true: "#8A54CB" }} /></View>
             </View>
             <View style={styles.privacyCard}><Text style={styles.privacyTitle}>Nothing is listening.</Text><Text style={styles.detailBody}>These are interface-state controls only. They do not request permissions, activate sensors, or transmit data.</Text></View>
           </View>}
 
           {tab === "Controls" && <View style={styles.panel}>
-            <SectionLabel>Rooms / environment</SectionLabel>
-            <Text style={styles.heroTitle}>The room{"\n"}around the mind.</Text>
-            <Text style={styles.heroSub}>A modular map of Lucy's spaces. Each room is a distinct future capability, not a live connection.</Text>
-            <View style={styles.roomIntro}><Text style={styles.roomIntroTitle}>THE SIX ROOMS</Text><Text style={styles.roomIntroSub}>Select a room to inspect its purpose.</Text></View>
+            <ImageBackground source={PALACE_ART} style={styles.roomHero} imageStyle={styles.roomHeroImage}>
+              <View style={styles.roomHeroShade}>
+                <Text accessibilityRole="header" style={styles.heroTitle}>Lucy’s Rooms</Text>
+                <Text style={styles.detailBody}>Select a room to explore its purpose.</Text>
+              </View>
+            </ImageBackground>
             <View style={styles.roomsCard}>
               {ROOMS.map((room, index) => {
                 const open = expandedRoom === room.id;
@@ -300,147 +303,133 @@ export default function App() {
                     <View style={styles.roomCopy}><Text style={styles.settingTitle}>{room.name}</Text><Text style={styles.settingSub}>{room.verbs}</Text></View>
                     <Text style={styles.roomChevron}>{open ? "−" : "+"}</Text>
                   </Pressable>
-                  {open && <View style={styles.roomDetail}><Text style={styles.roomDescription}>{room.description}</Text><Text style={styles.roomState}>STANDALONE PLACEHOLDER · NOT CONNECTED</Text></View>}
+                  {open && <View style={styles.roomDetail}>{ROOM_ART[room.id] && <Image source={ROOM_ART[room.id]} style={styles.roomArtwork} accessible={false} />}<Text style={styles.roomDescription}>{room.description}</Text><Text style={styles.roomState}>STANDALONE PLACEHOLDER · NOT CONNECTED</Text></View>}
                 </View>;
               })}
             </View>
             <View style={styles.privacyCard}><Text style={styles.privacyTitle}>Independent by design</Text><Text style={styles.detailBody}>No runtime connection, network requests, analytics, advertising, or telemetry are included in this interface shell.</Text></View>
           </View>}
 
-          <Text style={styles.footer}>LUCY LOOPED  ·  INTERFACE PREVIEW  ·  {Platform.OS.toUpperCase()}</Text>
         </ScrollView>
       </KeyboardAvoidingView>
 
-      <View style={styles.bottomBar}><Text style={styles.bottomLabel}>L</Text><Text style={styles.bottomCaption}>A private space to explore.</Text><View style={styles.bottomIndicator} /></View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
+  identity: { flexDirection: "row", alignItems: "center", gap: 10, flexShrink: 1 },
+  avatar: { width: 42, height: 42, borderRadius: 21, borderWidth: 1, borderColor: "#D2A4EB" },
+  tabSymbol: { color: "#C39AE7", fontSize: 17, marginBottom: 2 },
+  screenHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  chatPortrait: { width: 180, height: 180, borderRadius: 90, borderWidth: 1, borderColor: "#A16ED3", marginBottom: 12 },
+  presencePortrait: { width: 200, height: 200, borderRadius: 100, borderWidth: 1, borderColor: "#B992E1" },
+  roomHero: { minHeight: 210, justifyContent: "flex-end", marginBottom: 14, backgroundColor: "#171024", borderRadius: 18, overflow: "hidden" },
+  roomHeroImage: { opacity: 0.82 },
+  roomHeroShade: { padding: 16, backgroundColor: "rgba(13,8,23,0.85)" },
+  roomArtwork: { width: "100%", height: 134, borderRadius: 12, marginBottom: 9 },
   flex: { flex: 1 },
   ambient: { position: "absolute", top: -115, right: -95, width: 330, height: 330, borderRadius: 180, opacity: 0.58 },
   header: { paddingHorizontal: 22, paddingTop: 9, paddingBottom: 15, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  eyebrow: { color: "#71808A", fontSize: 9, letterSpacing: 2.2, fontWeight: "700" },
-  brand: { color: "#25313B", fontSize: 16, fontWeight: "500", marginTop: 5, letterSpacing: -0.3 },
-  status: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "rgba(255,255,255,0.58)", borderRadius: 20, paddingHorizontal: 10, paddingVertical: 7, borderWidth: 1, borderColor: "rgba(75,91,103,0.13)" },
+  eyebrow: { color: "#CEBDE0", fontSize: 11, letterSpacing: 2.2, fontWeight: "700" },
+  brand: { color: "#FAF2FF", fontSize: 18, fontWeight: "700", letterSpacing: 2 },
+  status: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#191326", borderRadius: 20, paddingHorizontal: 10, paddingVertical: 7, borderWidth: 1, borderColor: "#382A50" },
   statusDot: { width: 6, height: 6, borderRadius: 4, backgroundColor: "#8A9F92" },
-  statusText: { color: "#64737C", fontSize: 8, letterSpacing: 1.1, fontWeight: "700" },
-  tabs: { flexDirection: "row", marginHorizontal: 17, padding: 4, borderRadius: 16, backgroundColor: "rgba(255,255,255,0.44)", borderWidth: 1, borderColor: "rgba(255,255,255,0.72)" },
+  statusText: { color: "#CEBDE0", fontSize: 10, letterSpacing: 1.1, fontWeight: "700" },
+  tabs: { flexDirection: "row", marginHorizontal: 17, padding: 4, borderRadius: 16, backgroundColor: "#191326", borderWidth: 1, borderColor: "#33264C" },
   tab: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 10, borderRadius: 12 },
-  tabSelected: { backgroundColor: "rgba(255,255,255,0.91)", shadowColor: "#6B7A82", shadowOpacity: 0.08, shadowRadius: 8, elevation: 1 },
-  tabText: { color: "#77858D", fontSize: 10, fontWeight: "600" },
-  tabTextSelected: { color: "#25313B" },
-  content: { paddingHorizontal: 18, paddingTop: 18, paddingBottom: 32 },
-  hero: { paddingHorizontal: 5, paddingTop: 7, paddingBottom: 17 },
-  heroKicker: { color: "#81919A", fontSize: 9, letterSpacing: 2.1, fontWeight: "700", marginBottom: 12 },
-  heroTitle: { color: "#25313B", fontSize: 33, lineHeight: 38, letterSpacing: -1.25, fontWeight: "400", marginTop: 9 },
-  heroSub: { color: "#687983", fontSize: 13, lineHeight: 20, marginTop: 12, maxWidth: 340 },
-  timeLine: { marginTop: 17, borderLeftWidth: 1.5, borderLeftColor: "#9AABB4", paddingLeft: 11 },
-  timeLabel: { color: "#6D7D86", fontSize: 8, letterSpacing: 1.6, fontWeight: "700" },
-  timeNote: { color: "#819099", fontSize: 11, marginTop: 4 },
-  card: { backgroundColor: "rgba(255,255,255,0.67)", borderRadius: 24, borderWidth: 1, borderColor: "rgba(255,255,255,0.94)", padding: 15, shadowColor: "#687985", shadowOpacity: 0.07, shadowRadius: 18, elevation: 2 },
+  tabSelected: { backgroundColor: "#3B2655", shadowColor: "#6B7A82", shadowOpacity: 0.08, shadowRadius: 8, elevation: 1 },
+  tabText: { color: "#CEBDE0", fontSize: 10, fontWeight: "600" },
+  tabTextSelected: { color: "#FFDCAD" },
+  content: { width: "100%", maxWidth: 720, alignSelf: "center", paddingHorizontal: 14, paddingTop: 14, paddingBottom: 28 },
+  heroTitle: { color: "#FAF2FF", fontSize: 33, lineHeight: 38, letterSpacing: -1.25, fontWeight: "400", marginTop: 9 },
+  card: { backgroundColor: "#191326", borderRadius: 20, borderWidth: 1, borderColor: "#533B6B", padding: 11, shadowColor: "#687985", shadowOpacity: 0.07, shadowRadius: 18, elevation: 2 },
   cardHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 7 },
-  sectionEyebrow: { color: "#84939B", fontSize: 8, letterSpacing: 1.8, fontWeight: "700" },
-  sectionTitle: { color: "#25313B", fontSize: 19, marginTop: 4, letterSpacing: -0.4 },
-  mapIntro: { color: "#839099", fontSize: 10, lineHeight: 15, marginTop: 7, marginBottom: 4 },
+  sectionEyebrow: { color: "#CEBDE0", fontSize: 10, letterSpacing: 1.8, fontWeight: "700" },
+  sectionTitle: { color: "#FAF2FF", fontSize: 25, flexShrink: 1, marginRight: 8, letterSpacing: -0.7, fontWeight: "600" },
   depthControl: { flexDirection: "row", alignItems: "center", gap: 7 },
-  depthLabel: { color: "#8B989E", fontSize: 7, letterSpacing: 1.2, fontWeight: "700", marginRight: 2 },
-  depthButton: { width: 28, height: 28, borderRadius: 14, backgroundColor: "rgba(226,232,235,0.8)", alignItems: "center", justifyContent: "center" },
-  depthButtonText: { color: "#5C717D", fontSize: 16, lineHeight: 19 },
+  depthLabel: { color: "#CEBDE0", fontSize: 10, letterSpacing: 1.2, fontWeight: "700", marginRight: 2 },
+  depthButton: { width: 32, height: 32, borderRadius: 14, backgroundColor: "#382956", alignItems: "center", justifyContent: "center" },
+  depthButtonText: { color: "#CEBDE0", fontSize: 16, lineHeight: 19 },
   depthButtonDisabled: { opacity: 0.35 },
-  depthValue: { color: "#536A77", fontSize: 11, fontWeight: "700", minWidth: 9, textAlign: "center" },
+  depthValue: { color: "#CEBDE0", fontSize: 11, fontWeight: "700", minWidth: 9, textAlign: "center" },
   regionTabs: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 4 },
-  regionTab: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 8, paddingVertical: 7, borderRadius: 12, borderWidth: 1, borderColor: "rgba(100,120,130,0.1)", backgroundColor: "rgba(255,255,255,0.32)" },
-  regionTabSelected: { backgroundColor: "rgba(255,255,255,0.82)", borderColor: "rgba(100,120,130,0.22)" },
+  regionTab: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 9, borderRadius: 9, borderWidth: 1, borderColor: "#382A50", backgroundColor: "#191326" },
+  regionTabSelected: { backgroundColor: "#33264C", borderColor: "#382A50" },
   regionDot: { width: 6, height: 6, borderRadius: 4 },
-  regionTabText: { color: "#7D8B92", fontSize: 9 },
-  regionTabTextSelected: { color: "#405966", fontWeight: "700" },
+  regionTabText: { color: "#CEBDE0", fontSize: 9 },
+  regionTabTextSelected: { color: "#CEBDE0", fontWeight: "700" },
   legendRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, paddingTop: 12, paddingBottom: 2 },
   legendDot: { width: 5, height: 5, borderRadius: 4 },
-  legendText: { color: "#89969C", fontSize: 9 },
-  detailCard: { marginTop: 12, backgroundColor: "rgba(255,255,255,0.54)", borderRadius: 22, borderWidth: 1, borderColor: "rgba(255,255,255,0.8)", padding: 17 },
+  legendText: { color: "#CEBDE0", fontSize: 9 },
+  detailCard: { marginTop: 12, backgroundColor: "#191326", borderRadius: 22, borderWidth: 1, borderColor: "#33264C", padding: 17 },
   detailTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  detailTitle: { color: "#25313B", fontSize: 21, letterSpacing: -0.5, marginTop: 7, fontWeight: "500" },
-  detailSubtitle: { color: "#536B78", fontSize: 12, lineHeight: 18, marginTop: 7 },
+  detailTitle: { color: "#FAF2FF", fontSize: 21, letterSpacing: -0.5, marginTop: 7, fontWeight: "500" },
+  detailSubtitle: { color: "#CEBDE0", fontSize: 12, lineHeight: 18, marginTop: 7 },
   breadcrumbs: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6, marginTop: 10 },
-  breadcrumbText: { color: "#718894", fontSize: 9, textDecorationLine: "underline" },
-  breadcrumbSeparator: { color: "#A0ACB1", fontSize: 10 },
-  breadcrumbCurrent: { color: "#526A76", fontSize: 9, fontWeight: "600", maxWidth: 150 },
-  detailBody: { color: "#71808A", fontSize: 11, lineHeight: 17, marginTop: 7 },
-  backButton: { borderWidth: 1, borderColor: "rgba(100,120,130,0.18)", borderRadius: 14, paddingHorizontal: 9, paddingVertical: 7 },
-  backButtonText: { color: "#637A86", fontSize: 9, fontWeight: "600" },
+  breadcrumbText: { color: "#CEBDE0", fontSize: 11, textDecorationLine: "underline" },
+  breadcrumbSeparator: { color: "#CEBDE0", fontSize: 10 },
+  breadcrumbCurrent: { color: "#CEBDE0", fontSize: 11, fontWeight: "600", maxWidth: 150 },
+  detailBody: { color: "#CEBDE0", fontSize: 13, lineHeight: 19, marginTop: 7 },
+  backButton: { borderWidth: 1, borderColor: "#382A50", borderRadius: 14, paddingHorizontal: 9, paddingVertical: 7 },
+  backButtonText: { color: "#CEBDE0", fontSize: 11, fontWeight: "600" },
   branchHeader: { flexDirection: "row", justifyContent: "space-between", marginTop: 17, marginBottom: 9 },
-  branchHeading: { color: "#87959C", fontSize: 8, letterSpacing: 1.4, fontWeight: "700" },
-  branchCount: { color: "#A0AAAF", fontSize: 8, letterSpacing: 1 },
+  branchHeading: { color: "#CEBDE0", fontSize: 10, letterSpacing: 1.4, fontWeight: "700" },
+  branchCount: { color: "#CEBDE0", fontSize: 10, letterSpacing: 1 },
   branchWrap: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
-  pill: { borderRadius: 18, borderWidth: 1, borderColor: "rgba(110,130,142,0.18)", paddingHorizontal: 10, paddingVertical: 7, backgroundColor: "rgba(255,255,255,0.55)" },
-  pillActive: { backgroundColor: "rgba(128,151,164,0.16)", borderColor: "rgba(110,130,142,0.3)" },
-  pillText: { color: "#74838C", fontSize: 10 },
-  pillTextActive: { color: "#4D6573", fontWeight: "600" },
-  leafNote: { color: "#87959C", fontSize: 10, lineHeight: 15, marginTop: 11 },
-  connectionArea: { borderTopWidth: 1, borderTopColor: "rgba(75,91,103,0.12)", marginTop: 17, paddingTop: 13 },
-  searchCard: { marginTop: 12, padding: 15, backgroundColor: "rgba(255,255,255,0.49)", borderRadius: 20, borderWidth: 1, borderColor: "rgba(255,255,255,0.76)" },
-  searchRow: { flexDirection: "row", alignItems: "center", marginTop: 10, backgroundColor: "rgba(255,255,255,0.82)", borderRadius: 14, paddingHorizontal: 12, minHeight: 45, borderWidth: 1, borderColor: "rgba(110,130,142,0.13)" },
-  searchGlyph: { color: "#81919A", fontSize: 22, marginRight: 8 },
-  searchInput: { flex: 1, color: "#25313B", fontSize: 12, paddingVertical: 10 },
+  pill: { borderRadius: 18, borderWidth: 1, borderColor: "#382A50", paddingHorizontal: 10, paddingVertical: 7, backgroundColor: "#191326" },
+  pillActive: { backgroundColor: "#382956", borderColor: "#382A50" },
+  pillText: { color: "#CEBDE0", fontSize: 10 },
+  pillTextActive: { color: "#CEBDE0", fontWeight: "600" },
+  leafNote: { color: "#CEBDE0", fontSize: 10, lineHeight: 15, marginTop: 11 },
+  connectionArea: { borderTopWidth: 1, borderTopColor: "#382A50", marginTop: 17, paddingTop: 13 },
+  searchCard: { marginTop: 12, padding: 15, backgroundColor: "#191326", borderRadius: 20, borderWidth: 1, borderColor: "#33264C" },
+  searchRow: { flexDirection: "row", alignItems: "center", marginTop: 10, backgroundColor: "#33264C", borderRadius: 14, paddingHorizontal: 12, minHeight: 45, borderWidth: 1, borderColor: "#382A50" },
+  searchGlyph: { color: "#CEBDE0", fontSize: 22, marginRight: 8 },
+  searchInput: { flex: 1, color: "#FAF2FF", fontSize: 12, paddingVertical: 10 },
   clearSearch: { paddingHorizontal: 6, paddingVertical: 3 },
-  clearSearchText: { color: "#81919A", fontSize: 20 },
+  clearSearchText: { color: "#CEBDE0", fontSize: 20 },
   results: { marginTop: 7 },
-  resultSummary: { color: "#82919A", fontSize: 9, paddingVertical: 7 },
-  resultRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: "rgba(75,91,103,0.09)" },
+  resultSummary: { color: "#CEBDE0", fontSize: 11, paddingVertical: 7 },
+  resultRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: "#382A50" },
   resultMark: { width: 6, height: 28, borderRadius: 4 },
-  resultTitle: { color: "#425965", fontSize: 11, fontWeight: "600" },
-  resultMeta: { color: "#8A969D", fontSize: 9, lineHeight: 13, marginTop: 3 },
-  noResults: { color: "#89969C", fontSize: 10, paddingVertical: 12 },
-  arrow: { color: "#78909C", fontSize: 17 },
+  resultTitle: { color: "#CEBDE0", fontSize: 11, fontWeight: "600" },
+  resultMeta: { color: "#CEBDE0", fontSize: 11, lineHeight: 13, marginTop: 3 },
+  noResults: { color: "#CEBDE0", fontSize: 10, paddingVertical: 12 },
+  arrow: { color: "#CEBDE0", fontSize: 17 },
   panel: { paddingTop: 8 },
-  localNotice: { flexDirection: "row", alignItems: "center", gap: 7, marginTop: 16, alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 7, borderRadius: 15, backgroundColor: "rgba(255,255,255,0.55)" },
-  localNoticeDot: { width: 5, height: 5, borderRadius: 4, backgroundColor: "#91A596" },
-  localNoticeText: { color: "#73848D", fontSize: 7, letterSpacing: 1.1, fontWeight: "700" },
-  chatWindow: { minHeight: 250, marginTop: 17, marginBottom: 10, padding: 14, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.52)", borderWidth: 1, borderColor: "rgba(255,255,255,0.84)" },
+  localNoticeText: { color: "#CEBDE0", fontSize: 10, letterSpacing: 1.1, fontWeight: "700" },
+  chatWindow: { minHeight: 250, marginTop: 17, marginBottom: 10, padding: 14, borderRadius: 22, backgroundColor: "#191326", borderWidth: 1, borderColor: "#33264C" },
   chatWindowEmpty: { justifyContent: "center" },
   emptyState: { alignItems: "center", padding: 18 },
-  emptyGlyph: { fontSize: 34, color: "#94A5AD", marginBottom: 7 },
   messageWrap: { alignItems: "flex-end", marginVertical: 5 },
-  messageTime: { color: "#9AA5AA", fontSize: 8, marginBottom: 4, marginRight: 4 },
-  messageBubble: { maxWidth: "88%", backgroundColor: "rgba(128,151,164,0.18)", paddingHorizontal: 13, paddingVertical: 10, borderRadius: 16 },
-  messageText: { color: "#25313B", fontSize: 13, lineHeight: 19 },
-  chatComposer: { flexDirection: "row", alignItems: "flex-end", backgroundColor: "rgba(255,255,255,0.78)", borderRadius: 17, padding: 7, borderWidth: 1, borderColor: "rgba(110,130,142,0.14)" },
-  chatInput: { flex: 1, color: "#25313B", fontSize: 12, minHeight: 38, maxHeight: 110, paddingHorizontal: 8, paddingTop: 9, paddingBottom: 8 },
-  sendButton: { width: 34, height: 34, borderRadius: 17, backgroundColor: "#718B9A", alignItems: "center", justifyContent: "center", marginLeft: 7 },
+  messageTime: { color: "#CEBDE0", fontSize: 10, marginBottom: 4, marginRight: 4 },
+  messageBubble: { maxWidth: "88%", backgroundColor: "#332650", paddingHorizontal: 13, paddingVertical: 10, borderRadius: 16 },
+  messageText: { color: "#FAF2FF", fontSize: 13, lineHeight: 19 },
+  chatComposer: { flexDirection: "row", alignItems: "flex-end", backgroundColor: "#33264C", borderRadius: 17, padding: 7, borderWidth: 1, borderColor: "#382A50" },
+  chatInput: { flex: 1, color: "#FAF2FF", fontSize: 12, minHeight: 38, maxHeight: 110, paddingHorizontal: 8, paddingTop: 9, paddingBottom: 8 },
+  sendButton: { width: 34, height: 34, borderRadius: 17, backgroundColor: "#6745A0", alignItems: "center", justifyContent: "center", marginLeft: 7 },
   sendButtonDisabled: { opacity: 0.45 },
   sendText: { color: "#FFFFFF", fontSize: 19, fontWeight: "600", marginTop: -2 },
-  footnote: { color: "#89969C", fontSize: 9, lineHeight: 15, marginTop: 12 },
-  presenceVisual: { height: 190, alignItems: "center", justifyContent: "center" },
-  presenceRing: { width: 138, height: 138, borderRadius: 70, borderWidth: 1, borderColor: "rgba(255,255,255,0.85)", backgroundColor: "rgba(255,255,255,0.2)", alignItems: "center", justifyContent: "center" },
-  presenceCore: { width: 104, height: 104, borderRadius: 54, backgroundColor: "rgba(255,255,255,0.72)", borderWidth: 1, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center", shadowColor: "#7B8E98", shadowOpacity: 0.15, shadowRadius: 24, elevation: 2 },
-  presenceGlyph: { color: "#8196A1", fontSize: 36, fontWeight: "300" },
-  presenceCaption: { color: "#82919A", fontSize: 7, letterSpacing: 1.8, marginTop: 10 },
-  settingsCard: { backgroundColor: "rgba(255,255,255,0.52)", borderRadius: 20, paddingHorizontal: 15, borderWidth: 1, borderColor: "rgba(255,255,255,0.82)" },
-  settingRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "rgba(75,91,103,0.11)" },
+  presenceVisual: { height: 254, alignItems: "center", justifyContent: "center" },
+  presenceCaption: { color: "#CEBDE0", fontSize: 10, letterSpacing: 1.8, marginTop: 10 },
+  settingsCard: { backgroundColor: "#191326", borderRadius: 20, paddingHorizontal: 15, borderWidth: 1, borderColor: "#33264C" },
+  settingRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#382A50" },
   settingLast: { borderBottomWidth: 0 },
   settingCopy: { flex: 1, paddingRight: 12 },
-  settingTitle: { color: "#25313B", fontSize: 12, fontWeight: "500" },
-  settingSub: { color: "#87949B", fontSize: 9, lineHeight: 14, marginTop: 4 },
-  privacyCard: { marginTop: 16, padding: 16, borderRadius: 18, backgroundColor: "rgba(255,255,255,0.52)", borderWidth: 1, borderColor: "rgba(255,255,255,0.76)" },
-  privacyTitle: { color: "#405965", fontSize: 12, fontWeight: "600" },
-  roomIntro: { marginTop: 23, marginBottom: 9, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  roomIntroTitle: { color: "#819099", fontSize: 8, letterSpacing: 1.5, fontWeight: "700" },
-  roomIntroSub: { color: "#9AA5AA", fontSize: 9 },
-  roomsCard: { paddingHorizontal: 15, backgroundColor: "rgba(255,255,255,0.54)", borderRadius: 20, borderWidth: 1, borderColor: "rgba(255,255,255,0.83)" },
-  roomBlock: { borderBottomWidth: 1, borderBottomColor: "rgba(75,91,103,0.11)" },
+  settingTitle: { color: "#FAF2FF", fontSize: 12, fontWeight: "500" },
+  settingSub: { color: "#CEBDE0", fontSize: 11, lineHeight: 14, marginTop: 4 },
+  privacyCard: { marginTop: 16, padding: 16, borderRadius: 18, backgroundColor: "#191326", borderWidth: 1, borderColor: "#33264C" },
+  privacyTitle: { color: "#CEBDE0", fontSize: 12, fontWeight: "600" },
+  roomsCard: { paddingHorizontal: 15, backgroundColor: "#191326", borderRadius: 20, borderWidth: 1, borderColor: "#33264C" },
+  roomBlock: { borderBottomWidth: 1, borderBottomColor: "#382A50" },
   roomBlockLast: { borderBottomWidth: 0 },
   roomRow: { flexDirection: "row", alignItems: "center", paddingVertical: 14, gap: 12 },
   roomMark: { width: 7, height: 35, borderRadius: 5, opacity: 0.85 },
   roomCopy: { flex: 1 },
-  roomChevron: { color: "#78909C", fontSize: 19, paddingHorizontal: 5 },
+  roomChevron: { color: "#CEBDE0", fontSize: 19, paddingHorizontal: 5 },
   roomDetail: { paddingLeft: 19, paddingRight: 8, paddingBottom: 14 },
-  roomDescription: { color: "#71808A", fontSize: 10, lineHeight: 16 },
-  roomState: { color: "#9AA5AA", fontSize: 7, letterSpacing: 1.1, marginTop: 9 },
-  footer: { color: "#98A3A8", fontSize: 8, letterSpacing: 1.3, textAlign: "center", marginTop: 24, marginBottom: 7 },
-  bottomBar: { height: 43, paddingHorizontal: 22, flexDirection: "row", alignItems: "center", borderTopWidth: 1, borderTopColor: "rgba(100,120,130,0.12)", backgroundColor: "rgba(255,255,255,0.25)" },
-  bottomLabel: { color: "#748A96", fontSize: 16, fontWeight: "300" },
-  bottomCaption: { color: "#8A969D", fontSize: 9, marginLeft: 9, letterSpacing: 0.4, flex: 1 },
-  bottomIndicator: { width: 34, height: 3, borderRadius: 3, backgroundColor: "rgba(116,138,150,0.38)" },
+  roomDescription: { color: "#CEBDE0", fontSize: 10, lineHeight: 16 },
+  roomState: { color: "#CEBDE0", fontSize: 10, letterSpacing: 1.1, marginTop: 9 },
 });
