@@ -4,7 +4,7 @@ import {
   StyleSheet, Switch, Platform, KeyboardAvoidingView,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
-import { FractalRegion } from "./src/components/FractalRegion";
+import { EcosystemMap } from "./src/components/EcosystemMap";
 import { allConcepts, findConcept, findConceptTrail, REGIONS, type Concept, type Region } from "./src/data/ecosystem";
 
 type Tab = "Ecosystem" | "Chat" | "Presence" | "Controls";
@@ -173,11 +173,11 @@ export default function App() {
                   <Text style={styles.depthLabel}>DEPTH</Text>
                   <Pressable accessibilityRole="button" accessibilityLabel="Decrease fractal depth" accessibilityState={{ disabled: depth === 1 }} disabled={depth === 1} onPress={() => setDepth(value => Math.max(1, value - 1))} hitSlop={8} style={[styles.depthButton, depth === 1 && styles.depthButtonDisabled]}><Text style={styles.depthButtonText}>−</Text></Pressable>
                   <Text style={styles.depthValue}>{depth}</Text>
-                  <Pressable accessibilityRole="button" accessibilityLabel="Increase fractal depth" accessibilityState={{ disabled: depth === 4 }} disabled={depth === 4} onPress={() => setDepth(value => Math.min(4, value + 1))} hitSlop={8} style={[styles.depthButton, depth === 4 && styles.depthButtonDisabled]}><Text style={styles.depthButtonText}>+</Text></Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Increase fractal depth" accessibilityState={{ disabled: depth === 2 }} disabled={depth === 4} onPress={() => setDepth(value => Math.min(2, value + 1))} hitSlop={8} style={[styles.depthButton, depth === 4 && styles.depthButtonDisabled]}><Text style={styles.depthButtonText}>+</Text></Pressable>
                 </View>
               </View>
               <Text style={styles.mapIntro}>Choose a region. Its structure changes with the subject.</Text>
-              <FractalRegion region={region} selected depth={depth} onPress={() => setConceptId(null)} />
+              <EcosystemMap region={region} rootLabel={selectedConcept?.label ?? region.label} children={selectedConcept?.children ?? region.concepts} depth={depth} onSelect={id => chooseConcept(id)} />
               <View style={styles.regionTabs} accessibilityRole="tablist">
                 {REGIONS.map(item => (
                   <Pressable key={item.id} accessibilityRole="tab" accessibilityLabel={`Show ${item.label} region`} accessibilityState={{ selected: regionId === item.id }} onPress={() => chooseRegion(item.id)} style={[styles.regionTab, regionId === item.id && styles.regionTabSelected]}>
@@ -186,7 +186,7 @@ export default function App() {
                   </Pressable>
                 ))}
               </View>
-              <View style={styles.legendRow}><View style={[styles.legendDot, { backgroundColor: region.color }]} /><Text style={styles.legendText}>Procedural branching · {depth} visible growth levels</Text></View>
+              <View style={styles.legendRow}><View style={[styles.legendDot, { backgroundColor: region.color }]} /><Text style={styles.legendText}>Relationship map · {depth} visible concept levels</Text></View>
             </View>
 
             <View style={styles.detailCard}>
