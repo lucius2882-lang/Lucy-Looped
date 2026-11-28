@@ -9,13 +9,13 @@ import { CameraView, useCameraPermissions, type CameraType } from "expo-camera";
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from "expo-audio";
 import { StatusBar } from "expo-status-bar";
 import * as Speech from "expo-speech";
-import LucyScene from "./src/components/LucyScene";
+import { ConversationDrawer } from "./src/components/ConversationDrawer";
+import { useConversations } from "./src/data/conversations";
 import { LucyBubble } from "./src/components/LucyBubble";
 import { EcosystemMap } from "./src/components/EcosystemMap";
 import { allConcepts, findConcept, findConceptTrail, REGIONS } from "./src/data/ecosystem";
 
 type Tab = "Ecosystem" | "Chat" | "Presence" | "Controls";
-type Message = { id: number; text: string; time: string };
 type Room = { id: string; name: string; verbs: string; description: string };
 
 const LUCY_AVATAR = require("./assets/lucy-companions.png");
@@ -127,12 +127,13 @@ function LucyInterface() {
   const [atlasFocused, setAtlasFocused] = useState(false);
   const [conceptId, setConceptId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
-  const [chatDraft, setChatDraft] = useState("");
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [atlasSeed] = useState(() => Math.random());
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const chat = useConversations();
+  const { messages, draft: chatDraft, setDraft: setChatDraft } = chat;
   const [speaking, setSpeaking] = useState(false);
   const [wordBoundary, setWordBoundary] = useState(0);
   const speechRun = useRef(0);
-  const messageSequence = useRef(0);
   const chatScroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const screenScroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
@@ -339,21 +340,22 @@ function LucyInterface() {
     setTab(next);
   };
 
-  const sendMessage = () => {
-    const value = chatDraft.trim();
-    if (!value) return;
-    const id = ++messageSequence.current;
-    setMessages(current => [...current.slice(-99), { id, text: value, time: new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) }]);
-    setChatDraft("");
+  const openHistory = () => {
+    Keyboard.dismiss();
+    setHistoryOpen(true);
+  };
+
+  const changeConversation = (id?: string) => {
+    setHistoryOpen(false);
+    stopSpeech();
+    closeCall();
+    if (id) chat.select(id);
+    else chat.start();
   };
 
   return (
     <SafeAreaView style={[styles.safe, visibleHeight === undefined ? styles.flex : { height: visibleHeight, flexShrink: 0 }]}>
       <StatusBar style="light" />
-      <View pointerEvents="none" style={styles.metal} importantForAccessibility="no-hide-descendants">
-        <LucyScene variant="metal" speaking={false} boundary={0} reducedMotion={reduceMotion} />
-        <View style={styles.surfaceShade} />
-      </View>
       {tab !== "Chat" && <View style={styles.header}>
         <Pressable accessibilityRole="button" accessibilityLabel="Call Lucy"
           onPress={openCall} style={({ pressed }) => [styles.identity, pressed && styles.pressed]}>
@@ -387,6 +389,28 @@ function LucyInterface() {
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         {tab === "Chat" ? (
           <View style={styles.chatScreen}>
+            <View style={styles.chatHeader}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Open conversation history"
+                onPress={openHistory} style={styles.chatIcon}>
+                <Svg width={22} height={22} viewBox="0 0 22 22" accessible={false}>
+                  <Path d="M4 6H18M4 11H14M4 16H18" stroke="#E9E9EB" strokeWidth={1.65} strokeLinecap="round" />
+                </Svg>
+              </Pressable>
+              <View style={styles.chatHeaderTitle}>
+                <Text accessibilityRole="header" numberOfLines={1} style={styles.callTitle}>
+                  {callActive ? "Call preview" : chat.active?.title ?? "Chat"}
+                </Text>
+                <Text numberOfLines={1} style={styles.statusText}>{chat.storageFailed ? "History could not be saved" : "On this device"}</Text>
+              </View>
+              {callActive ? <CallAction label="End call" disabled={cameraPending} onPress={closeCall} /> : (
+                <Pressable accessibilityRole="button" accessibilityLabel="Start a new chat"
+                  onPress={() => changeConversation()} style={styles.chatIcon}>
+                  <Svg width={21} height={21} viewBox="0 0 20 20" accessible={false}>
+                    <Path d="M5 10H15M10 5V15" stroke="#F0F0F3" strokeWidth={1.8} strokeLinecap="round" />
+                  </Svg>
+                </Pressable>
+              )}
+            </View>
             <ScrollView
               ref={chatScroll}
               style={styles.chatWindow}
@@ -395,15 +419,6 @@ function LucyInterface() {
               keyboardShouldPersistTaps="handled"
             >
               <View style={styles.callDock}>
-                <View style={styles.callHeader}>
-                  <Text accessibilityRole="header" style={styles.callTitle}>{callActive ? "Call preview" : "Chat"}</Text>
-                  {callActive ? <CallAction label="End call" disabled={cameraPending} onPress={closeCall} /> : (
-                    <View style={styles.localStatus}>
-                      <View style={styles.statusDot} />
-                      <Text style={styles.statusText}>On this device</Text>
-                    </View>
-                  )}
-                </View>
                 <View style={styles.bubbleRow}>
                   <View style={styles.callColumn}>
                     {callActive && <>
@@ -464,8 +479,8 @@ function LucyInterface() {
                 maxLength={4000} placeholder="Write a message…" placeholderTextColor={colors.muted} style={styles.chatInput}
                 multiline textAlignVertical="top" keyboardAppearance="dark" />
               <Pressable accessibilityRole="button" accessibilityLabel="Add local message"
-                accessibilityState={{ disabled: !chatDraft.trim() }} disabled={!chatDraft.trim()}
-                onPress={sendMessage} style={({ pressed }) => [styles.sendButton, !chatDraft.trim() && styles.sendButtonDisabled, pressed && styles.pressed]}>
+                accessibilityState={{ disabled: !chat.ready || !chatDraft.trim() }} disabled={!chat.ready || !chatDraft.trim()}
+                onPress={chat.send} style={({ pressed }) => [styles.sendButton, (!chat.ready || !chatDraft.trim()) && styles.sendButtonDisabled, pressed && styles.pressed]}>
                 <Text style={styles.sendText}>↑</Text>
               </Pressable>
             </View>
@@ -508,29 +523,21 @@ function LucyInterface() {
                     ))}
                   </View>
                 )}
-                {atlasFocused ? (
-                  <EcosystemMap region={region} rootLabel={selectedConcept?.label ?? region.label}
-                    children={branches} depth={depth} reducedMotion={reduceMotion}
-                    zoom={1 + Math.min(selectedTrail.length, 2) * 0.36} onSelect={chooseConcept} />
-                ) : (
-                  <View style={styles.atlasOverview}>
-                    <View style={styles.atlasGlobe}>
-                      <EcosystemMap region={region} rootLabel="" children={[]} depth={1} overview
-                        reducedMotion={reduceMotion} onSelect={chooseConcept} />
-                    </View>
-                    <View style={styles.atlasTiles}>
-                      {REGIONS.map(item => (
-                        <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`Explore ${item.label}`}
-                          onPress={() => chooseRegion(item.id)}
-                          style={({ pressed }) => [styles.atlasTile, pressed && styles.pressed]}>
-                          <View style={[styles.regionDot, { backgroundColor: item.color, boxShadow: `0 0 9px ${item.color}` }]} />
-                          <Text numberOfLines={1} style={[styles.atlasTileLabel, { textShadowColor: item.color }]}>{REGION_NAMES[item.id] ?? item.label}</Text>
-                          <Svg width={12} height={12} viewBox="0 0 12 12" accessible={false}>
-                            <Path d="M3 9L9 3M4 3H9V8" fill="none" stroke="#B8E4EF" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" />
-                          </Svg>
-                        </Pressable>
-                      ))}
-                    </View>
+                <EcosystemMap region={region} rootLabel={selectedConcept?.label ?? region.label}
+                  children={atlasFocused ? branches : []} depth={depth} overview={!atlasFocused}
+                  seed={atlasSeed} reducedMotion={reduceMotion}
+                  zoom={atlasFocused ? 1 + Math.min(selectedTrail.length, 2) * 0.36 : 0}
+                  onSelect={chooseConcept} />
+                {!atlasFocused && (
+                  <View style={styles.atlasTiles}>
+                    {REGIONS.map(item => (
+                      <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`Explore ${item.label}`}
+                        onPress={() => chooseRegion(item.id)}
+                        style={({ pressed }) => [styles.atlasTile, pressed && styles.pressed]}>
+                        <View style={[styles.regionDot, { backgroundColor: item.color, boxShadow: `0 0 7px ${item.color}` }]} />
+                        <Text numberOfLines={1} style={styles.atlasTileLabel}>{REGION_NAMES[item.id] ?? item.label}</Text>
+                      </Pressable>
+                    ))}
                   </View>
                 )}
               </View>
@@ -666,41 +673,41 @@ function LucyInterface() {
         <TabButton label="Presence" selected={tab === "Presence"} onPress={() => switchTab("Presence")} />
         <TabButton label="Controls" selected={tab === "Controls"} onPress={() => switchTab("Controls")} />
       </View>
+      {tab === "Chat" && historyOpen && <ConversationDrawer
+        threads={chat.threads} active={chat.active?.id} reducedMotion={reduceMotion}
+        onClose={() => setHistoryOpen(false)} onCreate={() => changeConversation()} onSelect={changeConversation} />}
     </SafeAreaView>
   );
 }
 
-const inputTrackColor = { false: "#424C54", true: "#80C1D9" };
+const inputTrackColor = { false: "#424242", true: "#7B858C" };
 
 const colors = {
-  surface: "#0C1216",
-  line: "rgba(176,206,225,0.23)",
-  text: "#F0F6FA",
-  muted: "#C5D2DC",
-  accent: "#FFC38E",
+  surface: "#0C0C0D",
+  line: "rgba(237,240,245,0.12)",
+  text: "#F3F3F5",
+  muted: "#B8B9BF",
+  accent: "#F5F6FA",
 };
 
 const raisedType = {
   color: colors.text,
   fontWeight: "700",
-  textShadowColor: "rgba(0,0,0,0.30)",
-  textShadowOffset: { width: 0, height: 1 },
-  textShadowRadius: 1,
+  textShadowColor: "rgba(236,244,255,0.42)",
+  textShadowOffset: { width: 0, height: 0 },
+  textShadowRadius: 6,
 } as const;
 
 const styles = StyleSheet.create({
   safe: { backgroundColor: colors.surface },
   flex: { flex: 1 },
-  metal: { ...StyleSheet.absoluteFill, backgroundColor: colors.surface },
-  surfaceShade: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(4,10,14,0.20)" },
   header: {
     alignSelf: "center", width: "100%", maxWidth: 680, paddingHorizontal: 16, paddingVertical: 8,
-    flexDirection: "row", alignItems: "center", backgroundColor: "rgba(5,13,18,0.78)",
-    borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line,
+    flexDirection: "row", alignItems: "center", backgroundColor: colors.surface,
   },
   tabGroup: {
     alignSelf: "center", width: "100%", maxWidth: 680, flexDirection: "row", alignItems: "center",
-    backgroundColor: "#0E181D", borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line,
+    backgroundColor: colors.surface,
     paddingHorizontal: 6, paddingTop: 2, paddingBottom: 3,
   },
   identity: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 10 },
@@ -732,22 +739,12 @@ const styles = StyleSheet.create({
   heroTitle: { ...raisedType, fontSize: 32, letterSpacing: -0.6, flexShrink: 1 },
   card: { paddingVertical: 4 },
   cardHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 4 },
-  atlasMasthead: {
-    borderRadius: 13, paddingHorizontal: 11, paddingVertical: 8, marginBottom: 12,
-    backgroundColor: "rgba(6,17,23,0.74)",
-  },
+  atlasMasthead: { paddingHorizontal: 2, marginBottom: 1 },
   metricLabel: { color: colors.muted, fontSize: 13, fontWeight: "500", marginBottom: 3 },
   overviewBack: { alignSelf: "flex-start", minHeight: 40, justifyContent: "center" },
-  atlasOverview: { flexDirection: "row", alignItems: "flex-start", gap: 8, marginBottom: 7 },
-  atlasGlobe: { flex: 1.22, overflow: "hidden", borderRadius: 16 },
-  atlasTiles: { flex: 1, gap: 6 },
-  atlasTile: {
-    minHeight: 44, alignItems: "center", flexDirection: "row", gap: 6, paddingHorizontal: 9,
-    borderRadius: 10, borderColor: "rgba(217,242,255,0.30)", borderWidth: StyleSheet.hairlineWidth,
-    backgroundColor: "rgba(10,27,34,0.78)",
-    boxShadow: "inset 0 1px 0 rgba(222,251,255,0.16), 0 3px 10px rgba(0,8,12,0.25)",
-  },
-  atlasTileLabel: { color: "#F4FBFD", fontSize: 14, fontWeight: "600", flex: 1, textShadowRadius: 5, textShadowOffset: { width: 0, height: 0 } },
+  atlasTiles: { flexDirection: "row", gap: 2 },
+  atlasTile: { flex: 1, minWidth: 0, minHeight: 44, alignItems: "center", justifyContent: "center", gap: 5 },
+  atlasTileLabel: { color: colors.text, fontSize: 11, fontWeight: "600" },
   sectionEyebrow: { color: colors.accent, fontSize: 14, letterSpacing: 1.3, fontWeight: "700" },
   sectionTitle: { ...raisedType, fontSize: 27, flexShrink: 1, marginRight: 6, letterSpacing: -0.55 },
   depthControl: { flexDirection: "row", alignItems: "center", gap: 2, flexShrink: 0 },
@@ -759,9 +756,9 @@ const styles = StyleSheet.create({
   depthButtonDisabled: { opacity: 0.38 },
   depthValue: { color: colors.text, fontSize: 16, fontWeight: "700", minWidth: 10, textAlign: "center" },
   regionDot: { width: 5, height: 5, borderRadius: 3 },
-  detailCard: { marginTop: 15, padding: 12, borderRadius: 13, backgroundColor: "rgba(6,17,23,0.74)" },
+  detailCard: { marginTop: 17, paddingHorizontal: 3, paddingVertical: 10 },
   detailTitle: { color: colors.text, fontSize: 28, letterSpacing: -0.25, marginTop: 5, fontWeight: "700" },
-  breadcrumbs: { backgroundColor: "rgba(6,17,23,0.74)", borderRadius: 9, flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: 6, paddingHorizontal: 3, paddingBottom: 6 },
+  breadcrumbs: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: 6, paddingHorizontal: 3, paddingBottom: 6 },
   breadcrumbLink: { minHeight: 44, justifyContent: "center", paddingHorizontal: 5 },
   breadcrumbText: { color: colors.muted, fontSize: 13 },
   detailBody: { color: colors.muted, fontSize: 18, lineHeight: 24, marginTop: 6 },
@@ -775,7 +772,7 @@ const styles = StyleSheet.create({
   pillText: { color: colors.accent, fontSize: 19, fontWeight: "600" },
   leafNote: { color: colors.muted, fontSize: 16, marginTop: 11 },
   connectionArea: { borderTopWidth: 1, borderTopColor: colors.line, marginTop: 14 },
-  searchCard: { marginTop: 10, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingHorizontal: 9, borderRadius: 12, backgroundColor: "rgba(6,17,23,0.81)" },
+  searchCard: { marginTop: 10, paddingHorizontal: 9, borderRadius: 16, backgroundColor: "#181819" },
   searchRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 2, minHeight: 48 },
   searchGlyph: { color: colors.accent, fontSize: 22, marginRight: 8 },
   searchInput: { flex: 1, color: colors.text, fontSize: 18, paddingVertical: 10 },
@@ -797,20 +794,18 @@ const styles = StyleSheet.create({
   },
   callButton: {
     minHeight: 44, paddingHorizontal: 4, paddingVertical: 3,
-    backgroundColor: "rgba(30,47,56,0.79)", borderColor: colors.line, borderWidth: StyleSheet.hairlineWidth, borderRadius: 10,
+    borderRadius: 18,
   },
   callButtonLabel: { color: colors.text, fontSize: 13, textAlign: "center" },
-  callActionSelected: { backgroundColor: "rgba(255,178,128,0.20)", borderRadius: 10, borderColor: colors.accent },
+  callActionSelected: { backgroundColor: "#242426", borderRadius: 18 },
   callActionLabel: { color: colors.accent, fontSize: 15, fontWeight: "600" },
-  callStage: { gap: 3, marginTop: 8, paddingHorizontal: 8, paddingBottom: 10, borderRadius: 9, backgroundColor: "rgba(6,17,23,0.70)" },
-  callHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  callNote: { color: colors.muted, fontSize: 15, lineHeight: 17, marginTop: 2 },
-  callTitle: { ...raisedType, fontSize: 22, letterSpacing: -0.36, paddingVertical: 8 },
-  callDock: {
-    borderRadius: 18, paddingHorizontal: 9, paddingBottom: 9,
-    backgroundColor: "rgba(6,17,23,0.78)",
-    borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line,
-  },
+  callStage: { gap: 3, marginTop: 8, paddingHorizontal: 8, paddingBottom: 10 },
+  chatHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 6, minHeight: 50 },
+  chatIcon: { width: 44, height: 44, justifyContent: "center", alignItems: "center" },
+  chatHeaderTitle: { flex: 1, minWidth: 0, alignItems: "center" },
+  callNote: { color: colors.muted, fontSize: 13, lineHeight: 17, textAlign: "center" },
+  callTitle: { ...raisedType, fontSize: 18, letterSpacing: -0.26 },
+  callDock: { paddingTop: 4, paddingBottom: 8 },
   bubbleRow: { flexDirection: "row", alignItems: "center", gap: 9, justifyContent: "space-between" },
   callColumn: { flex: 1, gap: 4 },
   bubbleButton: { alignItems: "center", justifyContent: "center" },
@@ -819,25 +814,23 @@ const styles = StyleSheet.create({
   chatScreen: { flex: 1, width: "100%", maxWidth: 680, alignSelf: "center", paddingHorizontal: 17, paddingVertical: 12 },
   chatWindow: { flex: 1, marginBottom: 10 },
   chatContent: { flexGrow: 1, paddingBottom: 4 },
-  localStatus: { flexDirection: "row", alignItems: "center", gap: 6 },
-  statusDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#8AE3C9" },
   statusText: { color: colors.muted, fontSize: 12, fontWeight: "600" },
   readButton: { minHeight: 44, justifyContent: "center", paddingHorizontal: 8 },
   readLabel: { color: colors.accent, fontSize: 16, fontWeight: "600" },
-  chatWelcome: { alignSelf: "flex-start", marginTop: 11, paddingVertical: 8, paddingHorizontal: 11, borderRadius: 9, backgroundColor: "rgba(6,17,23,0.81)" },
+  chatWelcome: { alignSelf: "center", marginTop: 12, paddingVertical: 8, paddingHorizontal: 11 },
   welcomeTitle: {
     color: colors.muted, fontWeight: "500", fontSize: 16, letterSpacing: 0,
   },
   introText: { color: colors.muted, fontSize: 18, lineHeight: 24, marginTop: 3 },
-  screenIntro: { paddingHorizontal: 11, paddingVertical: 11, marginBottom: 8, borderRadius: 13, backgroundColor: "rgba(6,17,23,0.78)" },
+  screenIntro: { paddingHorizontal: 4, paddingVertical: 11, marginBottom: 8 },
   messageWrap: { alignItems: "flex-end", paddingHorizontal: 4, marginVertical: 5 },
   messageTime: { color: colors.muted, fontSize: 14, marginBottom: 4, marginRight: 3 },
-  messageBubble: { maxWidth: "88%", backgroundColor: "rgba(21,36,49,0.88)", paddingHorizontal: 12, paddingVertical: 9, borderRadius: 18 },
+  messageBubble: { maxWidth: "88%", backgroundColor: "#212122", paddingHorizontal: 12, paddingVertical: 9, borderRadius: 18 },
   messageText: { color: colors.text, fontSize: 19, lineHeight: 25 },
   chatComposer: {
     flexDirection: "row", alignItems: "flex-end", gap: 4, padding: 5,
-    borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, backgroundColor: "#17242B",
-    boxShadow: "inset 0 1px 0 rgba(219,244,255,0.18), 0 5px 20px rgba(0,0,0,0.40)",
+    borderRadius: 22, backgroundColor: "#1B1B1D",
+    boxShadow: "inset 0 1px 0 rgba(255,255,255,0.08)",
   },
   chatInput: {
     flex: 1, color: colors.text, fontSize: 19, minHeight: 44, maxHeight: 110,
@@ -849,7 +842,7 @@ const styles = StyleSheet.create({
   },
   sendButtonDisabled: { opacity: 0.42 },
   sendText: { color: "#27212B", fontSize: 23, fontWeight: "700" },
-  settingsCard: { paddingHorizontal: 14, backgroundColor: "rgba(23,37,42,0.82)", borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
+  settingsCard: { paddingHorizontal: 4 },
   settingRow: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 12,
     borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line,
@@ -858,9 +851,9 @@ const styles = StyleSheet.create({
   settingCopy: { flex: 1, paddingRight: 12 },
   settingTitle: { color: colors.text, fontSize: 19, fontWeight: "600" },
   settingSub: { color: colors.muted, fontSize: 16, lineHeight: 21, marginTop: 2 },
-  privacyCard: { marginTop: 16, padding: 10, borderRadius: 11, backgroundColor: "rgba(6,17,23,0.78)" },
+  privacyCard: { marginTop: 16, paddingHorizontal: 4, paddingVertical: 10 },
   privacyTitle: { color: colors.accent, fontSize: 14, fontWeight: "700" },
-  roomsCard: { backgroundColor: "rgba(6,17,23,0.78)", borderRadius: 13, flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", paddingHorizontal: 4, rowGap: 4 },
+  roomsCard: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", paddingHorizontal: 4, rowGap: 4 },
   roomBlock: { width: "100%", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
   roomRow: { flexDirection: "row", alignItems: "center", paddingVertical: 9, gap: 12 },
   roomEmblem: {

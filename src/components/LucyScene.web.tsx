@@ -2,24 +2,24 @@ import { useEffect, useRef, useState } from "react";
 import { Asset } from "expo-asset";
 import { Image, StyleSheet, View } from "react-native";
 import { startFractal } from "../scene/fractal";
-import { startMetal } from "../scene/metal";
 import { startCompanions, type CompanionMotion } from "../scene/companions";
 import { FractalFallback } from "./FractalFallback";
 import type { CompanionState } from "../scene/types";
 
 const still = require("../../assets/lucy-companions.png");
-const metalStill = require("../../assets/liquid-silver.jpg");
 
-export default function LucyScene({ variant = "characters", zoom = 0, speaking, boundary, reducedMotion }: CompanionState) {
+export default function LucyScene({ variant = "characters", zoom = 0, seed = .5, angle = 0, speaking, boundary, reducedMotion }: CompanionState) {
   const host = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
-  const motion = useRef<CompanionMotion>({ speaking, reducedMotion, zoom, lastBoundary: 0 });
+  const motion = useRef<CompanionMotion>({ speaking, reducedMotion, zoom, seed, angle, lastBoundary: 0 });
 
   useEffect(() => {
     motion.current.speaking = speaking;
     motion.current.reducedMotion = reducedMotion;
     motion.current.zoom = zoom;
-  }, [speaking, reducedMotion, zoom]);
+    motion.current.seed = seed;
+    motion.current.angle = angle;
+  }, [speaking, reducedMotion, zoom, seed, angle]);
 
   useEffect(() => {
     motion.current.lastBoundary = boundary ? performance.now() : 0;
@@ -28,7 +28,7 @@ export default function LucyScene({ variant = "characters", zoom = 0, speaking, 
   useEffect(() => {
     if (!host.current) return;
     try {
-      const starts = { fractal: startFractal, metal: startMetal, characters: startCompanions };
+      const starts = { fractal: startFractal, characters: startCompanions };
       const start = starts[variant];
       const scene = start(host.current, {
         image: Asset.fromModule(still).uri,
@@ -44,12 +44,11 @@ export default function LucyScene({ variant = "characters", zoom = 0, speaking, 
   }, [variant]);
 
   return (
-    <View style={variant === "characters" ? styles.scene : styles.fractal} accessible={variant !== "metal"}
+    <View style={variant === "characters" ? styles.scene : styles.fractal} accessible
       accessibilityLabel={variant === "fractal" ? "Three-dimensional fractal" :
-        variant === "characters" ? "Lucy and her orange starfish companion" : undefined}>
+        "Lucy and her orange starfish companion"}>
       {!ready && (variant === "fractal" ? <FractalFallback /> :
-        <Image source={variant === "metal" ? metalStill : still} style={styles.still}
-          resizeMode={variant === "metal" ? "cover" : "contain"} accessible={false} />)}
+        <Image source={still} style={styles.still} resizeMode="contain" accessible={false} />)}
       <div aria-hidden="true" ref={host} style={{ position: "absolute", inset: 0, pointerEvents: "none" }} />
     </View>
   );

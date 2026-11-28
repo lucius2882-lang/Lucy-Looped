@@ -9,12 +9,11 @@ import type { CompanionState } from "../scene/types";
 
 const pageAsset = require("../../assets/lucy-scene.html");
 const still = require("../../assets/lucy-companions.png");
-const metalStill = require("../../assets/liquid-silver.jpg");
 type SceneWebViewHandle = Pick<NativeWebView, "injectJavaScript">;
 // The SDK's WebView declaration intersects conflicting platform props.
 const WebView = NativeWebView as unknown as ComponentType<IOSWebViewProps & { ref?: Ref<SceneWebViewHandle> }>;
 
-export default function LucyScene({ variant = "characters", zoom = 0, speaking, boundary, reducedMotion }: CompanionState) {
+export default function LucyScene({ variant = "characters", zoom = 0, seed = .5, angle = 0, speaking, boundary, reducedMotion }: CompanionState) {
   const [page, setPage] = useState<string>();
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -33,18 +32,17 @@ export default function LucyScene({ variant = "characters", zoom = 0, speaking, 
 
   useEffect(() => {
     if (!ready) return;
-    const data = JSON.stringify({ speaking, reducedMotion, zoom, word: previousBoundary.current !== boundary });
+    const data = JSON.stringify({ speaking, reducedMotion, zoom, seed, angle, word: previousBoundary.current !== boundary });
     previousBoundary.current = boundary;
     webView.current?.injectJavaScript(`window.setLucyMotion?.(${data}); true;`);
-  }, [ready, speaking, boundary, reducedMotion, zoom]);
+  }, [ready, speaking, boundary, reducedMotion, zoom, seed, angle]);
 
   return (
-    <View style={variant === "characters" ? styles.scene : styles.fractal} accessible={variant !== "metal"}
+    <View style={variant === "characters" ? styles.scene : styles.fractal} accessible
       accessibilityLabel={variant === "fractal" ? "Three-dimensional fractal" :
-        variant === "characters" ? "Lucy and her orange starfish companion" : undefined}>
+        "Lucy and her orange starfish companion"}>
       {!ready && (variant === "fractal" ? <FractalFallback /> :
-        <Image source={variant === "metal" ? metalStill : still} style={styles.still}
-          resizeMode={variant === "metal" ? "cover" : "contain"} accessible={false} />)}
+        <Image source={still} style={styles.still} resizeMode="contain" accessible={false} />)}
       {!failed && page && (
         <WebView
           ref={webView}
