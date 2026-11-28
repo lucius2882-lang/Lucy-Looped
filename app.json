@@ -7,7 +7,11 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.lucylooped.app"
+      "bundleIdentifier": "com.lucylooped.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Lucy Looped uses the camera only when you turn Camera on in Presence.",
+        "NSMicrophoneUsageDescription": "Lucy Looped uses the microphone only when you turn Microphone on in Presence."
+      }
     },
     "android": {
       "package": "com.lucylooped.app"
@@ -18,6 +22,21 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#E9EDF0"
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Lucy Looped uses the camera only when you turn Camera on in Presence.",
+          "microphonePermission": "Lucy Looped uses the microphone only when you turn Microphone on in Presence.",
+          "recordAudioAndroid": true
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Lucy Looped uses the microphone only when you turn Microphone on in Presence.",
+          "enableBackgroundRecording": false
         }
       ]
     ]
