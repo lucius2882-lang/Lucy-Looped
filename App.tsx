@@ -69,7 +69,8 @@ function TabButton({ label, selected, onPress }: { label: Tab; selected: boolean
 function OctopusMark() {
   return <View style={styles.octopusMark}><Svg width={112} height={112} viewBox="0 0 112 112"><Circle cx="56" cy="43" r="21" fill="#F7F8F7" stroke="#87979B" strokeWidth="1.5"/><Circle cx="49" cy="40" r="2.5" fill="#43545A"/><Circle cx="63" cy="40" r="2.5" fill="#43545A"/><Path d="M48 51 Q56 56 64 51 M39 59 C24 64 22 82 13 87 M45 63 C37 76 43 89 34 99 M52 65 C49 81 58 88 54 103 M60 64 C68 78 65 91 77 99 M67 60 C84 65 87 80 99 84 M36 55 C20 51 15 61 8 65 M76 54 C91 49 96 57 104 61" fill="none" stroke="#87979B" strokeWidth="5" strokeLinecap="round"/><Path d="M48 51 Q56 56 64 51" fill="none" stroke="#A77D86" strokeWidth="1.4"/></Svg></View>;
 }
-\nexport default function App() {
+
+export default function App() {
   const [tab, setTab] = useState<Tab>("Ecosystem");
   const [regionId, setRegionId] = useState("mind");
   const [conceptId, setConceptId] = useState<string | null>(null);
@@ -211,7 +212,8 @@ function OctopusMark() {
       </View>
 
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        {tab === "Chat" ? <View style={styles.chatPage}>{/* Chat owns the available height; the composer stays above the keyboard. */}\n                  <View style={styles.chatLayout}>
+        {tab === "Chat" ? <View style={styles.chatPage}>{/* Chat owns the available height; the composer stays above the keyboard. */}
+                  <View style={styles.chatLayout}>
             <ScrollView style={styles.chatMessages} contentContainerStyle={styles.chatMessagesContent} keyboardShouldPersistTaps="handled">
               {messages.length === 0 && <Text style={styles.chatQuiet}>YOUR SPACE</Text>}
               {messages.map(message => <View key={message.id} style={styles.messageWrap}><Text style={styles.messageTime}>{message.time}</Text><View style={styles.messageBubble}><Text style={styles.messageText}>{message.text}</Text></View></View>)}
@@ -239,7 +241,8 @@ function OctopusMark() {
               <TextInput accessibilityLabel="Write a message" value={chatDraft} onChangeText={setChatDraft} maxLength={4000} placeholder="Message Lucy…" placeholderTextColor="#879398" style={styles.chatInput} multiline textAlignVertical="center" />
               <Pressable accessibilityRole="button" accessibilityLabel="Send message" disabled={!chatDraft.trim()} onPress={sendMessage} style={[styles.sendButton, !chatDraft.trim() && styles.sendButtonDisabled]}><Text style={styles.sendText}>↑</Text></Pressable>
             </View>
-          </View>\n      </View> : <ScrollView key={tab} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+          </View>
+      </View> : <ScrollView key={tab} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           {tab === "Ecosystem" && <>
             <View style={styles.hero}>
               <Text style={styles.heroKicker}>THE LIVING ATLAS</Text>
@@ -409,7 +412,8 @@ function OctopusMark() {
           </View>}
 
           <Text style={styles.footer}>LUCY LOOPED  ·  INTERFACE PREVIEW  ·  {Platform.OS.toUpperCase()}</Text>
-        </ScrollView>}\n      </KeyboardAvoidingView>
+        </ScrollView>}
+      </KeyboardAvoidingView>
 
       {tab !== "Chat" && <View style={styles.bottomBar}><Text style={styles.bottomLabel}>L</Text><Text style={styles.bottomCaption}>A private space to explore.</Text><View style={styles.bottomIndicator} /></View>
     </SafeAreaView>
