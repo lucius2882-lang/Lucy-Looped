@@ -16,6 +16,7 @@ Defines the five top-level regions and recursive concept trees. A concept has a 
 
 Traversal helpers:
 - `findConcept` locates a concept within a region.
+- `findConceptTrail` returns the ordered ancestry path used for tappable breadcrumbs.
 - `allConcepts` produces a flat search index while preserving region identity.
 
 The content model is independent of the renderer. Future persistence or data-source work should preserve that separation.
@@ -37,7 +38,9 @@ The current visual is a first procedural layer, not a finished spatial knowledge
 - Selecting a concept reveals its children.
 - “Up one level” follows the concept tree's parent relationship.
 - Connected regions are navigable links, not duplicated concept data.
-- Search indexes concept labels and descriptions across all regions and returns direct navigation targets.
+- Search indexes concept labels and descriptions across all regions, ranks exact and label matches ahead of description matches, and returns direct navigation targets.
+- Breadcrumbs let the user jump directly to any ancestor or back to the region root.
+- The time-of-day palette refreshes once per minute and immediately when the app returns to the foreground.
 - The local chat preview retains at most 100 recent messages per app session.
 - Fractal depth is capped to keep rendering predictable.
 
