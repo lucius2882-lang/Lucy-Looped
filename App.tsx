@@ -27,10 +27,10 @@ const ROOMS: Room[] = [
 
 function getPalette(date = new Date()): Palette {
   const hour = date.getHours();
-  if (hour >= 5 && hour < 10) return { greeting: "Morning light", sky: "#E8E5E0", glow: "#F2DCCB", haze: "#D6E3E2", reflect: "#E9D9D1", note: "Cool daylight moving across the silver." };
-  if (hour >= 10 && hour < 16) return { greeting: "Daylight", sky: "#E8ECE9", glow: "#F7E8D9", haze: "#CBDDDC", reflect: "#E7D8D0", note: "Clear light. Open horizons." };
-  if (hour >= 16 && hour < 20) return { greeting: "Golden hour", sky: "#E8DCD5", glow: "#EFC6A9", haze: "#C9D8D7", reflect: "#D9B9AD", note: "Warm reflections over the city." };
-  return { greeting: "After dark", sky: "#D8E0E5", glow: "#BFCBD9", haze: "#C7D5D3", reflect: "#D7C5C6", note: "Quiet silver, with the city beyond." };
+  if (hour >= 5 && hour < 10) return { greeting: "Morning light", sky: "#C4D0CC", glow: "#E6C9B7", haze: "#91B2AE", reflect: "#D6B7A8", note: "Cool daylight moving across the silver." };
+  if (hour >= 10 && hour < 16) return { greeting: "Daylight", sky: "#B9CBC7", glow: "#E8D8C8", haze: "#85AAA5", reflect: "#C8B6A9", note: "Clear light. Open horizons." };
+  if (hour >= 16 && hour < 20) return { greeting: "Golden hour", sky: "#BFAFA7", glow: "#DDAA8C", haze: "#789D9A", reflect: "#C58D79", note: "Warm reflections over the city." };
+  return { greeting: "After dark", sky: "#9EAFB5", glow: "#A9B8C9", haze: "#6F9291", reflect: "#B18D8A", note: "Quiet silver, with the city beyond." };
 }
 
 function parentOf(region: Region, childId: string): Concept | null {
@@ -210,6 +210,15 @@ export default function App() {
         <View style={[styles.ambient, { backgroundColor: palette.glow }]} />
         <View style={[styles.ambientOrb, styles.ambientOrbLeft, { backgroundColor: palette.haze }]} />
         <View style={[styles.ambientOrb, styles.ambientOrbLower, { backgroundColor: palette.reflect }]} />
+        <Svg width="100%" height="100%" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" style={styles.fractalAtmosphere}>
+          <Path d="M-30 680 C55 610 74 520 138 470 C204 419 244 442 292 374 C333 315 330 235 425 178" fill="none" stroke="#557F7D" strokeWidth="1.4" opacity=".34"/>
+          <Path d="M-20 700 C62 632 88 548 148 496 C210 443 258 468 306 397 C352 329 344 260 420 208" fill="none" stroke="#F4E8DC" strokeWidth="2" opacity=".62"/>
+          <Path d="M138 470 C112 419 91 394 45 375 M138 470 C164 419 185 386 225 354 M148 496 C117 514 82 542 61 588 M148 496 C183 516 211 552 229 602 M292 374 C259 336 245 303 246 263 M292 374 C333 371 359 389 405 427 M306 397 C280 438 274 474 286 521" fill="none" stroke="#A97965" strokeWidth="1.1" opacity=".42"/>
+          <Path d="M45 375 C29 351 20 329 24 300 M45 375 C12 383 -2 401 -16 428 M225 354 C238 326 260 309 285 300 M225 354 C210 326 190 308 166 294 M61 588 C35 603 22 630 18 658 M61 588 C74 618 73 642 61 673 M229 602 C254 618 269 647 270 680 M229 602 C212 630 208 655 215 684 M246 263 C224 236 219 211 225 185 M246 263 C276 245 297 222 307 194 M405 427 C423 448 430 472 428 499 M405 427 C380 440 366 461 360 488" fill="none" stroke="#6D9995" strokeWidth="1" opacity=".5"/>
+          {[[138,470],[148,496],[292,374],[45,375],[225,354],[61,588],[229,602],[246,263],[405,427],[24,300],[285,300],[18,658],[270,680],[307,194],[360,488]].map(([cx,cy],i)=><Circle key={i} cx={cx} cy={cy} r={i%3===0?3:1.8} fill={i%2===0?"#F7E8DC":"#557F7D"} opacity=".72"/>)}
+          <Path d="M-10 150 C70 190 102 240 154 270 S248 315 310 270 S378 188 410 154" fill="none" stroke="#FFFFFF" strokeWidth=".8" opacity=".38"/>
+          <Path d="M-10 170 C70 210 102 260 154 290 S248 335 310 290 S378 208 410 174" fill="none" stroke="#A97965" strokeWidth=".8" opacity=".24"/>
+        </Svg>
       </View>
       {tab !== "Chat" && <View style={styles.header}>
         <View>
@@ -443,10 +452,11 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   flex: { flex: 1 },
   ambientField: { ...StyleSheet.absoluteFillObject, overflow: "hidden" },
-  ambient: { position: "absolute", top: -145, right: -110, width: 390, height: 390, borderRadius: 200, opacity: 0.66 },
-  ambientOrb: { position: "absolute", width: 300, height: 300, borderRadius: 160, opacity: 0.34 },
-  ambientOrbLeft: { top: 260, left: -205 },
-  ambientOrbLower: { bottom: -220, right: -105, width: 420, height: 420, opacity: 0.28 },
+  fractalAtmosphere: { ...StyleSheet.absoluteFillObject, opacity: 1 },
+  ambient: { position: "absolute", top: -175, right: -130, width: 480, height: 480, borderRadius: 250, opacity: 0.52 },
+  ambientOrb: { position: "absolute", width: 390, height: 390, borderRadius: 200, opacity: 0.42 },
+  ambientOrbLeft: { top: 220, left: -255 },
+  ambientOrbLower: { bottom: -245, right: -135, width: 500, height: 500, opacity: 0.42 },
   header: { paddingHorizontal: 22, paddingTop: 9, paddingBottom: 15, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   eyebrow: { color: "#71808A", fontSize: 9, letterSpacing: 2.2, fontWeight: "700" },
   brand: { color: "#25313B", fontSize: 16, fontWeight: "500", marginTop: 5, letterSpacing: -0.3 },
@@ -530,7 +540,7 @@ const styles = StyleSheet.create({
   chatMessages: { flex: 1 },
   chatMessagesContent: { flexGrow: 1, justifyContent: "flex-end", paddingVertical: 12 },
   chatQuiet: { color: "#879398", fontSize: 9, letterSpacing: 2, textAlign: "center", marginBottom: 18 },
-  lucyIdle: { alignSelf: "center", alignItems: "center", justifyContent: "center", width: 174, height: 174, borderRadius: 90, backgroundColor: "rgba(255,255,255,0.52)", borderWidth: 1, borderColor: "rgba(255,255,255,0.95)", marginVertical: 12, shadowColor: "#71838A", shadowOpacity: 0.12, shadowRadius: 24, elevation: 3 },
+  lucyIdle: { alignSelf: "center", alignItems: "center", justifyContent: "center", minWidth: 190, minHeight: 112, paddingHorizontal: 24, paddingVertical: 15, borderRadius: 60, backgroundColor: "rgba(238,246,242,0.22)", borderWidth: 1, borderColor: "rgba(255,255,255,0.55)", marginVertical: 12, shadowColor: "#365F60", shadowOpacity: 0.2, shadowRadius: 30, elevation: 3 },
   octopusMark: { width: 150, height: 72, alignItems: "center", justifyContent: "center" },
   lucyCallCaption: { color: "#65777D", fontSize: 8, letterSpacing: 1.8, fontWeight: "700", marginTop: 2 },
   callStage: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 10, gap: 3, borderTopWidth: 1, borderBottomWidth: 1, borderColor: "rgba(105,124,130,0.16)", backgroundColor: "rgba(255,255,255,0.24)" },
