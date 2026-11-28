@@ -23,7 +23,7 @@ The content model is independent of the renderer. Future persistence or data-sou
 
 ### Visual renderer — `src/components/FractalRegion.tsx`
 
-Uses a data-driven relationship map in `EcosystemMap.tsx`. Nodes and edges are generated from the selected concept's actual parent-child structure; selecting a node navigates to that concept, and the depth control reveals one or two semantic levels. The older silhouette renderer remains in the source as an isolated visual experiment, but is no longer mounted by the app.
+Uses a data-driven relationship map in `EcosystemMap.tsx`. Nodes and edges are generated from the selected concept's actual parent-child structure; selecting a node navigates to that concept, and the map renders two semantic levels. The silhouette renderer in `FractalRegion.tsx` is mounted above the map as the region hero in the fractal field card, and the fractal depth control (1 to 4) drives its branching growth.
 
 The current visual is a first procedural layer, not a finished spatial knowledge engine. The next iteration should separate:
 1. Semantic graph layout.
@@ -40,9 +40,9 @@ The current visual is a first procedural layer, not a finished spatial knowledge
 - Connected regions are navigable links, not duplicated concept data.
 - Search indexes concept labels and descriptions across all regions, ranks exact and label matches ahead of description matches, and returns direct navigation targets.
 - Breadcrumbs let the user jump directly to any ancestor or back to the region root.
-- The time-of-day palette refreshes once per minute and immediately when the app returns to the foreground.
-- The local chat preview retains at most 100 recent messages per app session.
-- Fractal depth is capped to keep rendering predictable.
+- The time-of-day palette refreshes once per minute and immediately when the app returns to the foreground. All four phases are dark Night Garden variants; the phase changes the garden's hue and glow, never its darkness.
+- The local chat preview retains at most 100 recent messages per app session. Its composer is pinned below the message list, and the list scrolls to the newest message on arrival.
+- Fractal depth runs from 1 to 4 to keep rendering predictable.
 
 ## Privacy and safety requirements
 
@@ -71,4 +71,4 @@ The current visual is a first procedural layer, not a finished spatial knowledge
 - Chat does not communicate with an AI service.
 - Presence switches do not access device sensors.
 - Room controls are informational only.
-- The daylight palette uses local device time, not live weather, geolocation, or real window/city data.
+- The Night Garden palette uses local device time, not live weather, geolocation, or real window/city data.

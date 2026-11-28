@@ -115,7 +115,7 @@ export function FractalRegion({ region, selected, depth, onPress }: Props) {
 
 const REGION_SEEDS: Record<string, number> = { mind: 1, world: 2, creation: 3, identity: 4, knowledge: 5 };
 const styles = StyleSheet.create({
-  touch: { width: "100%", height: 232, borderRadius: 22, overflow: "hidden", borderWidth: 1, borderColor: "transparent", backgroundColor: "rgba(255,255,255,0.16)", alignItems: "center", justifyContent: "center" },
-  selected: { borderColor: "rgba(255,255,255,0.92)", backgroundColor: "rgba(255,255,255,0.28)" },
+  touch: { width: "100%", height: 232, borderRadius: 22, overflow: "hidden", borderWidth: 1, borderColor: "transparent", backgroundColor: "rgba(255,255,255,0.05)", alignItems: "center", justifyContent: "center" },
+  selected: { borderColor: "rgba(255,255,255,0.55)", backgroundColor: "rgba(255,255,255,0.09)" },
   index: { position: "absolute", bottom: 11, width: 5, height: 5, borderRadius: 4, opacity: 0.8 },
 });

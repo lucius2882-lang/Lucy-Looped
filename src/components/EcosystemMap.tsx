@@ -76,7 +76,7 @@ export function EcosystemMap({ region, rootLabel, children, depth, onSelect }: P
         })}
         <Circle cx={CENTER.x} cy={CENTER.y} r="27" fill={region.color} fillOpacity="0.12" stroke={region.color} strokeOpacity="0.72" strokeWidth="1.5" />
         <Circle cx={CENTER.x} cy={CENTER.y} r="4" fill={region.color} />
-        <SvgText x={CENTER.x} y={CENTER.y + 43} fontSize="10" fill="#53616A" textAnchor="middle">{shortLabel(rootLabel)}</SvgText>
+        <SvgText x={CENTER.x} y={CENTER.y + 43} fontSize="10" fill="#9DB4A6" textAnchor="middle">{shortLabel(rootLabel)}</SvgText>
         {graph.points.map(point => (
           <React.Fragment key={point.id}>
             <Circle
@@ -96,7 +96,7 @@ export function EcosystemMap({ region, rootLabel, children, depth, onSelect }: P
               y={point.y + (point.y < CENTER.y ? -14 : 21)}
               fontSize={point.level === 1 ? 9.5 : 8}
               fontWeight={point.level === 1 ? "600" : "400"}
-              fill="#46545D"
+              fill="#C2D2C6"
               textAnchor="middle"
               onPress={() => onSelect(point.id)}
             >
@@ -115,6 +115,6 @@ const styles = StyleSheet.create({
     height: 280,
     borderRadius: 22,
     overflow: "hidden",
-    backgroundColor: "rgba(255,255,255,0.18)",
+    backgroundColor: "rgba(255,255,255,0.04)",
   },
 });

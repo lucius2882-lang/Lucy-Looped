@@ -24,7 +24,7 @@ export const REGIONS: Region[] = [
   {
     id: "mind", label: "Mind & cognition", subtitle: "The architecture of thought",
     description: "Attention, memory, reasoning, learning, and the processes that let ideas become understanding.",
-    form: "mind", color: "#8199A6", connections: ["knowledge", "identity", "creation"],
+    form: "mind", color: "#9CC5E5", connections: ["knowledge", "identity", "creation"],
     concepts: [
       concept("attention", "Attention", "Selection, focus, salience, and the movement of awareness.", [
         concept("selective-attention", "Selective attention", "How a mind prioritizes one signal among many."),
@@ -50,7 +50,7 @@ export const REGIONS: Region[] = [
   {
     id: "world", label: "World systems", subtitle: "Patterns across the living world",
     description: "Places, societies, natural systems, infrastructure, events, and the forces connecting them.",
-    form: "world", color: "#A9A58F", connections: ["knowledge", "identity", "creation"],
+    form: "world", color: "#B9CC7E", connections: ["knowledge", "identity", "creation"],
     concepts: [
       concept("geography", "Geography", "Places, terrain, climate, and spatial relationships.", [
         concept("urban-systems", "Urban systems", "The layers and rhythms of cities."),
@@ -73,7 +73,7 @@ export const REGIONS: Region[] = [
   {
     id: "creation", label: "Creation", subtitle: "From possibility to form",
     description: "Ideas becoming language, designs, tools, experiments, and things that can be experienced.",
-    form: "creation", color: "#A58F9D", connections: ["mind", "knowledge", "world"],
+    form: "creation", color: "#E3A7C3", connections: ["mind", "knowledge", "world"],
     concepts: [
       concept("design", "Design", "Form, function, systems, and experience.", [
         concept("interaction", "Interaction design", "How people and systems respond to one another."),
@@ -96,7 +96,7 @@ export const REGIONS: Region[] = [
   {
     id: "identity", label: "Identity & continuity", subtitle: "Principles through change",
     description: "Values, intentions, long-term goals, preferences, and the threads that maintain continuity.",
-    form: "identity", color: "#879D91", connections: ["mind", "world", "knowledge"],
+    form: "identity", color: "#8FD6AE", connections: ["mind", "world", "knowledge"],
     concepts: [
       concept("principles", "Principles", "Values and rules used to guide decisions.", [
         concept("boundaries", "Boundaries", "What should remain protected or separate."),
@@ -119,7 +119,7 @@ export const REGIONS: Region[] = [
   {
     id: "knowledge", label: "Knowledge", subtitle: "Evidence and connected meaning",
     description: "Concepts, evidence, sources, explanations, uncertainty, and the relationships between them.",
-    form: "knowledge", color: "#999CB0", connections: ["mind", "world", "creation", "identity"],
+    form: "knowledge", color: "#C0AEEB", connections: ["mind", "world", "creation", "identity"],
     concepts: [
       concept("science", "Science", "Methods for explaining and testing the natural world.", [
         concept("observation", "Observation", "Careful description of what is present."),

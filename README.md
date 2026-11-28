@@ -8,9 +8,9 @@ Lucy-Looped is a private, standalone, mobile-first interface shell. This reposit
 - A subject-organized knowledge atlas with five top-level regions.
 - Procedurally drawn branching forms layered with distinct region silhouettes.
 - Expandable concept trees, tappable ancestry breadcrumbs, cross-region links, and ranked local concept search.
-- Adjustable fractal growth depth.
-- Time-of-day palette that refreshes while the app remains open.
-- Local-only chat preview.
+- Adjustable fractal growth depth, from 1 to 4, driving the region silhouettes.
+- A dark Night Garden palette that shifts with the time of day and refreshes while the app remains open.
+- Local-only chat preview with a pinned composer and auto-scroll.
 - Explicitly nonfunctional presence toggles and room placeholders.
 
 ## Important boundaries
