@@ -67,7 +67,8 @@ export default function App() {
   const [conceptId, setConceptId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [chatDraft, setChatDraft] = useState("");
-  const [messages, setMessages] = useState<Message[]>([]);\n  const messageSequence = useRef(0);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const messageSequence = useRef(0);
   const [mic, setMic] = useState(false);
   const [camera, setCamera] = useState(false);
   const [screen, setScreen] = useState(false);
