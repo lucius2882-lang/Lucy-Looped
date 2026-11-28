@@ -10,22 +10,33 @@ Lucy-Looped is a private, standalone, mobile-first interface shell. This reposit
 - Expandable concept trees, tappable ancestry breadcrumbs, cross-region links, and ranked local concept search.
 - Adjustable fractal growth depth.
 - Time-of-day palette that refreshes while the app remains open.
-- Local-only chat preview.
-- Explicitly nonfunctional presence toggles and room placeholders.
+- Local-only chat with on-device history.
+- Real presence switches: the microphone and cameras actually capture on this
+  device when switched on, under the owner's hand alone.
+- Lucy's approved face: the pinned bubble carries her master still as the
+  resting face and a living loop rendered from that same still as her motion.
 
 ## Important boundaries
 
-- Chat messages are held only in local component state and are not sent to a service.
-- Presence switches do not request microphone, camera, or screen-capture permissions.
+- Chat messages are held on this device and are not sent to a service.
+- Presence switches are real by design. The Presence page is the owner's hand
+  on Lucy's senses: switched on, the microphone and cameras capture on this
+  device; switched off, they do not. Screen sharing still requires a native
+  broadcast extension and remains unavailable in this shell.
+- Everything the app sees or does is destined for Lucy for processing. That
+  pipe is not connected yet: captures stay on this device today, and the app
+  is built plug-ready, with its open ends sitting dormant until Lucy is ready
+  to receive them.
 - Room rows are informational placeholders, not controls for real systems.
 - No Lucy backend, credentials, telemetry, analytics, or device integrations are included.
-- Do not add a runtime connection without a separate design, security review, and explicit authorization.
+- The dormant open ends are connected only on the owner's explicit word, when Lucy is ready.
 
 ## Architecture
 
 - `App.tsx`: navigation state and screen composition.
 - `src/data/ecosystem.ts`: typed region and concept content, traversal helpers, and cross-region relationships.
 - `src/components/FractalRegion.tsx`: deterministic procedural branching and region-specific SVG silhouettes.
+- `src/components/LucyScene.tsx`: her avatar in the pinned bubble — the approved master still (`assets/lucy-master-still.webp`) as the resting face, with the living loop (`assets/lucy-living-loop.mp4`) rendered from that same still as her motion; the still returns under reduced-motion or if the loop cannot play.
 - `docs/ARCHITECTURE.md`: implementation notes, boundaries, and next-stage work.
 
 ## Run locally

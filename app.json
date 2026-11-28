@@ -39,7 +39,8 @@
           "enableBackgroundRecording": false
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      "expo-video"
     ],
     "runtimeVersion": {
       "policy": "fingerprint"

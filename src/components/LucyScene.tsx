@@ -1,59 +1,42 @@
-import { useEffect, useRef, useState, type ComponentType, type Ref } from "react";
+import { useEffect, useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
-import { Asset } from "expo-asset";
-import { File } from "expo-file-system";
-import { WebView as NativeWebView } from "react-native-webview";
-import type { IOSWebViewProps } from "react-native-webview/lib/WebViewTypes";
+import { useEvent } from "expo";
+import { useVideoPlayer, VideoView } from "expo-video";
 import type { CompanionState } from "../scene/types";
 
-const pageAsset = require("../../assets/lucy-scene.html");
-const still = require("../../assets/lucy-companions.png");
-type SceneWebViewHandle = Pick<NativeWebView, "injectJavaScript">;
-// The SDK's WebView declaration intersects conflicting platform props.
-const WebView = NativeWebView as unknown as ComponentType<IOSWebViewProps & { ref?: Ref<SceneWebViewHandle> }>;
+// Lucy's face of record: the approved v17 master still is her resting face,
+// and the living loop rendered from that exact still is her motion. Both are
+// bundled with the app and stay on this device; nothing is fetched.
+const still = require("../../assets/lucy-master-still.webp");
+const loop = require("../../assets/lucy-living-loop.mp4");
 
-export default function LucyScene({ speaking, boundary, reducedMotion }: CompanionState) {
-  const [page, setPage] = useState<string>();
-  const [ready, setReady] = useState(false);
+export default function LucyScene({ reducedMotion }: CompanionState) {
   const [failed, setFailed] = useState(false);
-  const webView = useRef<SceneWebViewHandle>(null);
-  const previousBoundary = useRef(boundary);
+  const player = useVideoPlayer(loop, instance => {
+    instance.loop = true;
+    instance.muted = true;
+  });
+  const { status } = useEvent(player, "statusChange", { status: player.status });
 
   useEffect(() => {
-    let active = true;
-    void Asset.fromModule(pageAsset).downloadAsync().then(asset => {
-      if (!asset.localUri) throw Error("Missing bundled avatar scene");
-      return new File(asset.localUri).text();
-    }).then(html => { if (active) setPage(html); })
-      .catch(() => { if (active) setFailed(true); });
-    return () => { active = false; };
-  }, []);
+    if (status === "error") setFailed(true);
+  }, [status]);
 
   useEffect(() => {
-    if (!ready) return;
-    const data = JSON.stringify({ speaking, reducedMotion, word: previousBoundary.current !== boundary });
-    previousBoundary.current = boundary;
-    webView.current?.injectJavaScript(`window.setLucyMotion?.(${data}); true;`);
-  }, [ready, speaking, boundary, reducedMotion]);
+    if (reducedMotion || failed) player.pause();
+    else player.play();
+  }, [player, reducedMotion, failed]);
 
   return (
-    <View style={styles.scene} accessible accessibilityLabel="Lucy and her orange starfish companion">
-      {!ready && <Image source={still} style={styles.still} resizeMode="contain" accessible={false} />}
-      {!failed && page && (
-        <WebView
-          ref={webView}
+    <View style={styles.scene} accessible accessibilityLabel="Lucy and her copper starfish companion, Starry">
+      <Image source={still} style={styles.still} resizeMode="contain" accessible={false} />
+      {!reducedMotion && !failed && (
+        <VideoView
+          player={player}
           style={StyleSheet.absoluteFill}
-          containerStyle={styles.webView}
-          source={{ html: page }}
-          originWhitelist={["about:blank"]}
-          scrollEnabled={false}
-          bounces={false}
-          onShouldStartLoadWithRequest={request => request.url === "about:blank"}
-          onError={() => { setReady(false); setFailed(true); }}
-          onMessage={({ nativeEvent }) => {
-            if (nativeEvent.data === "ready") setReady(true);
-            if (nativeEvent.data === "fallback") { setReady(false); setFailed(true); }
-          }}
+          contentFit="contain"
+          nativeControls={false}
+          accessible={false}
         />
       )}
     </View>
@@ -63,5 +46,4 @@ export default function LucyScene({ speaking, boundary, reducedMotion }: Compani
 const styles = StyleSheet.create({
   scene: { width: "88%", height: "88%", alignSelf: "center", overflow: "hidden" },
   still: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
-  webView: { ...StyleSheet.absoluteFill, backgroundColor: "transparent" },
 });
