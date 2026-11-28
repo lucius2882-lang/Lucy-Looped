@@ -24,4 +24,4 @@ jobs:
       - name: Check ecosystem graph integrity
         run: npm run check:ecosystem
       - name: Check Expo configuration
-        run: npx expo-doctor
+        run: npx --yes expo-doctor
