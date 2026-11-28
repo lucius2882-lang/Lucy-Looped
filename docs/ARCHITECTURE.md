@@ -37,7 +37,8 @@ The current visual is a first procedural layer, not a finished spatial knowledge
 - Selecting a concept reveals its children.
 - “Up one level” follows the concept tree's parent relationship.
 - Connected regions are navigable links, not duplicated concept data.
-- Search indexes concept labels and descriptions across all regions.
+- Search indexes concept labels and descriptions across all regions and returns direct navigation targets.
+- The local chat preview retains at most 100 recent messages per app session.
 - Fractal depth is capped to keep rendering predictable.
 
 ## Privacy and safety requirements
@@ -54,7 +55,7 @@ The current visual is a first procedural layer, not a finished spatial knowledge
 2. Run `npm run typecheck`.
 3. Run `npx expo-doctor`.
 4. Run `npx expo start` and test on a physical iPhone in Expo Go.
-5. Test small and large screen sizes, keyboard behavior, tab switching, search, parent navigation, and all switches.
+5. Test small and large screen sizes, keyboard behavior, tab switching, search, parent navigation, accessibility labels, and all switches.
 6. Inspect performance at maximum fractal depth.
 7. Confirm the app remains disconnected from all Lucy services.
 
