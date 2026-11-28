@@ -203,7 +203,7 @@ export default function App() {
           <Text style={styles.brand}>A quieter kind of interface.</Text>
         </View>
         <View style={styles.status}><View style={styles.statusDot} /><Text style={styles.statusText}>STANDALONE</Text></View>
-      </View>
+      </View>}
 
       <View style={styles.tabs} accessibilityRole="tablist">
         {(["Ecosystem", "Chat", "Presence", "Controls"] as Tab[]).map(item => (
