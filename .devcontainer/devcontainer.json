@@ -1,0 +1,5 @@
+{
+  "name": "Lucy Looped Expo Go",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-24-bookworm",
+  "postCreateCommand": "npm ci"
+}

@@ -9,7 +9,8 @@
     "android": "expo start --android",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "check:ecosystem": "node scripts/check-ecosystem.cjs"
+    "check:ecosystem": "node scripts/check-ecosystem.cjs",
+    "preview:go": "expo start --go --tunnel --port 19000"
   },
   "dependencies": {
     "expo": "^58.1.0",

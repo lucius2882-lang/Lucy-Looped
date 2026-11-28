@@ -60,3 +60,24 @@ The app has not been verified on a physical device by this repository update. Ru
 4. Build richer environmental reflections and subtle motion while respecting reduced-motion preferences.
 5. Add automated tests for concept traversal, search, and navigation.
 6. Design any future service integration separately, with explicit permissions and a security boundary.
+
+## iPhone preview in Expo Go
+
+Install the SDK 58-compatible Expo Go from the App Store and sign in to your
+Expo account. An Apple Developer membership is unnecessary for this route.
+
+1. On GitHub, select the `upgrade/expo-sdk-58` branch. Open **Code → Codespaces**
+   and create a codespace on that branch. Open its browser terminal after
+   `npm ci` finishes.
+2. In the terminal, run `npx expo login` with the same Expo account used on
+   your iPhone. Then run `npm run preview:go`.
+3. Open the printed Expo Go launch URL from your iPhone. To launch on the same
+   phone, tap the link or copy it into Safari and allow it to open Expo Go.
+   Keep the codespace and Metro running while using the preview.
+
+The tunnel serves Metro from the codespace. The standalone EAS `preview`
+profile and fingerprint-based EAS Update channel are for separately signed
+builds. Expo Go uses its own native app configuration, so Lucy-specific native
+config plugins and EAS Update delivery do not apply. Expo Go includes the SDK 58
+camera, audio, SVG, and safe-area modules used by Lucy. Native screen sharing
+requires a separate iOS broadcast extension and remains unavailable here.
