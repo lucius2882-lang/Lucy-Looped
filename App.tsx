@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  SafeAreaView, ScrollView, View, Text, Pressable, TextInput,
+  AppState, SafeAreaView, ScrollView, View, Text, Pressable, TextInput,
   StyleSheet, Switch, Platform, KeyboardAvoidingView,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
@@ -79,16 +79,35 @@ export default function App() {
 
   useEffect(() => {
     const refresh = () => setPalette(getPalette());
+    refresh();
     const timer = setInterval(refresh, 60_000);
-    return () => clearInterval(timer);
+    const appStateSubscription = AppState.addEventListener("change", state => {
+      if (state === "active") refresh();
+    });
+    return () => {
+      clearInterval(timer);
+      appStateSubscription.remove();
+    };
   }, []);
 
   const region = REGIONS.find(item => item.id === regionId) ?? REGIONS[0];
   const selectedConcept = conceptId ? findConcept(region, conceptId) ?? null : null;
   const concepts = useMemo(() => allConcepts(), []);
-  const results = search.trim().length > 0
-    ? concepts.filter(item => (item.label + " " + item.description).toLowerCase().includes(search.trim().toLowerCase())).slice(0, 8)
-    : [];
+  const matchingConcepts = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase();
+    if (!query) return [];
+    return concepts
+      .map(item => {
+        const label = item.label.toLocaleLowerCase();
+        const description = item.description.toLocaleLowerCase();
+        const score = label === query ? 0 : label.startsWith(query) ? 1 : label.includes(query) ? 2 : description.includes(query) ? 3 : -1;
+        return { item, score };
+      })
+      .filter(result => result.score >= 0)
+      .sort((left, right) => left.score - right.score || left.item.label.localeCompare(right.item.label))
+      .map(result => result.item);
+  }, [concepts, search]);
+  const results = matchingConcepts.slice(0, 8);
 
   const chooseRegion = (id: string) => {
     setRegionId(id);
@@ -175,7 +194,7 @@ export default function App() {
                   <SectionLabel>{selectedConcept ? "Selected concept" : "Selected region"}</SectionLabel>
                   <Text style={styles.detailTitle}>{selectedConcept?.label ?? region.label}</Text>
                 </View>
-                {conceptId && <Pressable onPress={goUp} style={styles.backButton}><Text style={styles.backButtonText}>↑ Up one level</Text></Pressable>}
+                {conceptId && <Pressable accessibilityRole="button" accessibilityLabel="Go up one concept level" onPress={goUp} style={styles.backButton}><Text style={styles.backButtonText}>↑ Up one level</Text></Pressable>}
               </View>
               <Text style={styles.detailSubtitle}>{selectedConcept ? selectedConcept.description : region.subtitle}</Text>
               {!selectedConcept && <Text style={styles.detailBody}>{region.description}</Text>}
@@ -205,9 +224,10 @@ export default function App() {
               <View style={styles.searchRow}>
                 <Text style={styles.searchGlyph}>⌕</Text>
                 <TextInput accessibilityLabel="Search concepts across the atlas" value={search} onChangeText={setSearch} autoCapitalize="none" autoCorrect={false} placeholder="Search concepts across the atlas…" placeholderTextColor="#89959C" style={styles.searchInput} returnKeyType="search" />
-                {!!search && <Pressable onPress={() => setSearch("")} style={styles.clearSearch}><Text style={styles.clearSearchText}>×</Text></Pressable>}
+                {!!search && <Pressable accessibilityRole="button" accessibilityLabel="Clear atlas search" hitSlop={8} onPress={() => setSearch("")} style={styles.clearSearch}><Text style={styles.clearSearchText}>×</Text></Pressable>}
               </View>
               {search.trim().length > 0 && <View style={styles.results}>
+                {results.length > 0 && <Text style={styles.resultSummary}>Showing {results.length} of {matchingConcepts.length} matches</Text>}
                 {results.length === 0 ? <Text style={styles.noResults}>No matching concepts found across the atlas.</Text> : results.map(result => {
                   const parentRegion = REGIONS.find(item => item.id === result.regionId)!;
                   return <Pressable key={result.id} accessibilityRole="button" accessibilityLabel={`Open ${result.label} in ${parentRegion.label}`} onPress={() => chooseConcept(result.id, result.regionId)} style={styles.resultRow}>
@@ -351,6 +371,7 @@ const styles = StyleSheet.create({
   clearSearch: { paddingHorizontal: 6, paddingVertical: 3 },
   clearSearchText: { color: "#81919A", fontSize: 20 },
   results: { marginTop: 7 },
+  resultSummary: { color: "#82919A", fontSize: 9, paddingVertical: 7 },
   resultRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: "rgba(75,91,103,0.09)" },
   resultMark: { width: 6, height: 28, borderRadius: 4 },
   resultTitle: { color: "#425965", fontSize: 11, fontWeight: "600" },
