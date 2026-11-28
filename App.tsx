@@ -47,7 +47,7 @@ function SectionLabel({ children }: { children: string }) {
 
 function ActionPill({ label, onPress, active = false }: { label: string; onPress: () => void; active?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} onPress={onPress} style={[styles.pill, active && styles.pillActive]}>
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} hitSlop={4} onPress={onPress} style={[styles.pill, active && styles.pillActive]}>
       <Text style={[styles.pillText, active && styles.pillTextActive]}>{label}</Text>
     </Pressable>
   );
@@ -171,9 +171,9 @@ export default function App() {
                 <View><SectionLabel>Fractal field</SectionLabel><Text style={styles.sectionTitle}>The ecosystem</Text></View>
                 <View style={styles.depthControl}>
                   <Text style={styles.depthLabel}>DEPTH</Text>
-                  <Pressable accessibilityRole="button" accessibilityLabel="Decrease fractal depth" accessibilityState={{ disabled: depth === 1 }} disabled={depth === 1} onPress={() => setDepth(value => Math.max(1, value - 1))} style={[styles.depthButton, depth === 1 && styles.depthButtonDisabled]}><Text style={styles.depthButtonText}>−</Text></Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Decrease fractal depth" accessibilityState={{ disabled: depth === 1 }} disabled={depth === 1} onPress={() => setDepth(value => Math.max(1, value - 1))} hitSlop={8} style={[styles.depthButton, depth === 1 && styles.depthButtonDisabled]}><Text style={styles.depthButtonText}>−</Text></Pressable>
                   <Text style={styles.depthValue}>{depth}</Text>
-                  <Pressable accessibilityRole="button" accessibilityLabel="Increase fractal depth" accessibilityState={{ disabled: depth === 4 }} disabled={depth === 4} onPress={() => setDepth(value => Math.min(4, value + 1))} style={[styles.depthButton, depth === 4 && styles.depthButtonDisabled]}><Text style={styles.depthButtonText}>+</Text></Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Increase fractal depth" accessibilityState={{ disabled: depth === 4 }} disabled={depth === 4} onPress={() => setDepth(value => Math.min(4, value + 1))} hitSlop={8} style={[styles.depthButton, depth === 4 && styles.depthButtonDisabled]}><Text style={styles.depthButtonText}>+</Text></Pressable>
                 </View>
               </View>
               <Text style={styles.mapIntro}>Choose a region. Its structure changes with the subject.</Text>
@@ -195,7 +195,7 @@ export default function App() {
                   <SectionLabel>{selectedConcept ? "Selected concept" : "Selected region"}</SectionLabel>
                   <Text style={styles.detailTitle}>{selectedConcept?.label ?? region.label}</Text>
                 </View>
-                {conceptId && <Pressable accessibilityRole="button" accessibilityLabel="Go up one concept level" onPress={goUp} style={styles.backButton}><Text style={styles.backButtonText}>↑ Up one level</Text></Pressable>}
+                {conceptId && <Pressable accessibilityRole="button" accessibilityLabel="Go up one concept level" hitSlop={6} onPress={goUp} style={styles.backButton}><Text style={styles.backButtonText}>↑ Up one level</Text></Pressable>}
               </View>
               <Text style={styles.detailSubtitle}>{selectedConcept ? selectedConcept.description : region.subtitle}</Text>
               {selectedConcept && <View style={styles.breadcrumbs}>
@@ -346,7 +346,7 @@ const styles = StyleSheet.create({
   mapIntro: { color: "#839099", fontSize: 10, lineHeight: 15, marginTop: 7, marginBottom: 4 },
   depthControl: { flexDirection: "row", alignItems: "center", gap: 7 },
   depthLabel: { color: "#8B989E", fontSize: 7, letterSpacing: 1.2, fontWeight: "700", marginRight: 2 },
-  depthButton: { width: 24, height: 24, borderRadius: 12, backgroundColor: "rgba(226,232,235,0.8)", alignItems: "center", justifyContent: "center" },
+  depthButton: { width: 28, height: 28, borderRadius: 14, backgroundColor: "rgba(226,232,235,0.8)", alignItems: "center", justifyContent: "center" },
   depthButtonText: { color: "#5C717D", fontSize: 16, lineHeight: 19 },
   depthButtonDisabled: { opacity: 0.35 },
   depthValue: { color: "#536A77", fontSize: 11, fontWeight: "700", minWidth: 9, textAlign: "center" },
