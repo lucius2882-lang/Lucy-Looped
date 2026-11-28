@@ -119,7 +119,7 @@ export const REGIONS: Region[] = [
   {
     id: "knowledge", label: "Knowledge", subtitle: "Evidence and connected meaning",
     description: "Concepts, evidence, sources, explanations, uncertainty, and the relationships between them.",
-    form: "knowledge", color: "#999CB0", connections: ["mind", "world", "creation"],
+    form: "knowledge", color: "#999CB0", connections: ["mind", "world", "creation", "identity"],
     concepts: [
       concept("science", "Science", "Methods for explaining and testing the natural world.", [
         concept("observation", "Observation", "Careful description of what is present."),
