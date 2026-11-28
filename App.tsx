@@ -4,6 +4,9 @@ import {
   StyleSheet, Switch, Platform, KeyboardAvoidingView,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
+import { Alert } from "react-native";
+import { CameraView, useCameraPermissions } from "expo-camera";
+import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from "expo-audio";
 import { EcosystemMap } from "./src/components/EcosystemMap";
 import { allConcepts, findConcept, findConceptTrail, REGIONS, type Concept, type Region } from "./src/data/ecosystem";
 
@@ -72,6 +75,8 @@ export default function App() {
   const [mic, setMic] = useState(false);
   const [camera, setCamera] = useState(false);
   const [screen, setScreen] = useState(false);
+  const [cameraPermission, requestCameraPermission] = useCameraPermissions();
+  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const [silent, setSilent] = useState(true);
   const [presenceActive, setPresenceActive] = useState(false);
   const [expandedRoom, setExpandedRoom] = useState<string | null>(null);
@@ -110,6 +115,43 @@ export default function App() {
       .map(result => result.item);
   }, [concepts, search]);
   const results = matchingConcepts.slice(0, 8);
+
+  const toggleMicrophone = async (enabled: boolean) => {
+    if (!enabled) {
+      try { await recorder.stop(); } catch { /* recorder may already be stopped */ }
+      setMic(false);
+      return;
+    }
+    try {
+      const permission = await requestRecordingPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert("Microphone access is off", "Allow microphone access in iPhone Settings to use live audio input.");
+        return;
+      }
+      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+      await recorder.prepareToRecordAsync();
+      recorder.record();
+      setMic(true);
+    } catch (error) {
+      setMic(false);
+      Alert.alert("Microphone unavailable", error instanceof Error ? error.message : "The microphone could not be started.");
+    }
+  };
+
+  const toggleCamera = async (enabled: boolean) => {
+    if (!enabled) { setCamera(false); return; }
+    try {
+      const permission = cameraPermission?.granted ? cameraPermission : await requestCameraPermission();
+      if (!permission.granted) {
+        Alert.alert("Camera access is off", "Allow camera access in iPhone Settings to use the live camera preview.");
+        return;
+      }
+      setCamera(true);
+    } catch (error) {
+      setCamera(false);
+      Alert.alert("Camera unavailable", error instanceof Error ? error.message : "The camera could not be started.");
+    }
+  };
 
   const chooseRegion = (id: string) => {
     setRegionId(id);
@@ -290,12 +332,13 @@ export default function App() {
               <Text style={styles.presenceCaption}>{presenceActive ? "PRESENCE PREVIEW ACTIVE" : "TAP LUCY TO ACTIVATE"}</Text>
             </View>
             <View style={styles.settingsCard}>
-              <View style={styles.settingRow}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Microphone</Text></View><Switch accessibilityLabel="Microphone input, interface preview only" accessibilityHint="This switch does not activate the microphone." value={mic} onValueChange={setMic} trackColor={{ false: "#C7D0D4", true: "#8197A5" }} /></View>
-              <View style={styles.settingRow}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Camera</Text></View><Switch accessibilityLabel="Camera input, interface preview only" accessibilityHint="This switch does not access the camera." value={camera} onValueChange={setCamera} trackColor={{ false: "#C7D0D4", true: "#8197A5" }} /></View>
-              <View style={styles.settingRow}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Screen</Text></View><Switch accessibilityLabel="Screen input, interface preview only" accessibilityHint="This switch does not capture the screen." value={screen} onValueChange={setScreen} trackColor={{ false: "#C7D0D4", true: "#8197A5" }} /></View>
+              <View style={styles.settingRow}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Microphone</Text></View><Switch accessibilityLabel="Live microphone input" accessibilityHint="Requests iPhone microphone permission and starts local audio recording. Nothing is transmitted." value={mic} onValueChange={toggleMicrophone} trackColor={{ false: "#C7D0D4", true: "#9B6875" }} /></View>
+              <View style={styles.settingRow}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Camera</Text></View><Switch accessibilityLabel="Live camera preview" accessibilityHint="Requests iPhone camera permission and shows a local preview." value={camera} onValueChange={toggleCamera} trackColor={{ false: "#C7D0D4", true: "#9B6875" }} /></View>
+              <View style={styles.settingRow}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Screen sharing</Text><Text style={styles.settingSub}>Native iOS broadcast extension required</Text></View><Switch accessibilityLabel="Screen sharing unavailable in this build" accessibilityState={{ disabled: true }} disabled value={false} trackColor={{ false: "#C7D0D4", true: "#8197A5" }} /></View>
               <View style={[styles.settingRow, styles.settingLast]}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Silent presence</Text></View><Switch accessibilityLabel="Silent presence preference" accessibilityHint="This is a local interface preference only." value={silent} onValueChange={setSilent} trackColor={{ false: "#C7D0D4", true: "#8197A5" }} /></View>
             </View>
-            <View style={styles.privacyCard}><Text style={styles.privacyTitle}>Nothing is listening.</Text><Text style={styles.detailBody}>These are interface-state controls only. They do not request permissions, activate sensors, or transmit data.</Text></View>
+            {camera && <View style={styles.cameraPreview}><CameraView style={styles.cameraFeed} facing="front" /></View>}
+            <View style={styles.privacyCard}><Text style={styles.privacyTitle}>{mic || camera ? "Device inputs active locally" : "Inputs remain off"}</Text><Text style={styles.detailBody}>Microphone audio is recorded locally on-device while enabled; camera shows a live local preview. Neither is sent to Lucy or a server. Turn each switch off to stop it. Screen sharing needs a native iOS broadcast extension and a development build.</Text></View>
           </View>}
 
           {tab === "Controls" && <View style={styles.panel}>
