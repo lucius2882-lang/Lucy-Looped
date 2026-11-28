@@ -211,7 +211,7 @@ function OctopusMark() {
       </View>
 
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        {tab === "Chat" ? <View style={styles.chatPage}>{/* Chat owns the available height; the composer stays above the keyboard. */}\n                  {false && tab === "Chat" && <View style={styles.chatLayout}>
+        {tab === "Chat" ? <View style={styles.chatPage}>{/* Chat owns the available height; the composer stays above the keyboard. */}\n                  <View style={styles.chatLayout}>
             <ScrollView style={styles.chatMessages} contentContainerStyle={styles.chatMessagesContent} keyboardShouldPersistTaps="handled">
               {messages.length === 0 && <Text style={styles.chatQuiet}>YOUR SPACE</Text>}
               {messages.map(message => <View key={message.id} style={styles.messageWrap}><Text style={styles.messageTime}>{message.time}</Text><View style={styles.messageBubble}><Text style={styles.messageText}>{message.text}</Text></View></View>)}
@@ -239,7 +239,7 @@ function OctopusMark() {
               <TextInput accessibilityLabel="Write a message" value={chatDraft} onChangeText={setChatDraft} maxLength={4000} placeholder="Message Lucy…" placeholderTextColor="#879398" style={styles.chatInput} multiline textAlignVertical="center" />
               <Pressable accessibilityRole="button" accessibilityLabel="Send message" disabled={!chatDraft.trim()} onPress={sendMessage} style={[styles.sendButton, !chatDraft.trim() && styles.sendButtonDisabled]}><Text style={styles.sendText}>↑</Text></Pressable>
             </View>
-          </View>}\n      </View> : <ScrollView key={tab} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+          </View>\n      </View> : <ScrollView key={tab} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           {tab === "Ecosystem" && <>
             <View style={styles.hero}>
               <Text style={styles.heroKicker}>THE LIVING ATLAS</Text>
