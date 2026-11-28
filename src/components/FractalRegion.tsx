@@ -58,7 +58,7 @@ function ShapeClip({ form }: { form: Region["form"] }) {
 }
 
 export function FractalRegion({ region, selected, depth, onPress }: Props) {
-  const clipId = `region-fractal-${useId().replace(/:/g, "")}`;
+  const clipId = `region-fractal-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const safeDepth = Math.max(1, Math.min(4, Math.floor(depth)));
   const branches = useMemo(() => makeBranches(REGION_SEEDS[region.id] ?? 3, safeDepth), [region.id, safeDepth]);
   const stroke = region.color;
@@ -67,6 +67,7 @@ export function FractalRegion({ region, selected, depth, onPress }: Props) {
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
+      accessibilityState={{ selected }}
       accessibilityLabel={`${region.label} fractal illustration. Tap to return to the region root.`}
       accessibilityHint="Displays a subject-shaped branching illustration."
       style={[styles.touch, selected && styles.selected]}
