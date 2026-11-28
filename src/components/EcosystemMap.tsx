@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
     borderColor: "#584368",
   },
   leafFrame: { aspectRatio: WIDTH / 172 },
-  backdrop: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
+  backdrop: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
   root: { position: "absolute", left: "28%", right: "28%", top: "53.2%", alignItems: "center" },
   leafRoot: { top: "70%" },
   rootLabel: {

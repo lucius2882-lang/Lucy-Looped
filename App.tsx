@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  AppState, Keyboard, ScrollView, View, Text, Pressable, TextInput,
+  AccessibilityInfo, Alert, Animated, AppState, Keyboard, ScrollView, View, Text, Pressable, TextInput,
   Image, StyleSheet, Switch, Platform, KeyboardAvoidingView,
 } from "react-native";
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 import { SafeAreaProvider, SafeAreaView, initialWindowMetrics } from "react-native-safe-area-context";
+import { CameraView, useCameraPermissions, type CameraType } from "expo-camera";
+import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from "expo-audio";
 import { StatusBar } from "expo-status-bar";
 import { EcosystemMap } from "./src/components/EcosystemMap";
 import { allConcepts, findConcept, findConceptTrail, REGIONS } from "./src/data/ecosystem";
@@ -83,6 +85,25 @@ function TabButton({ label, selected, onPress }: { label: Tab; selected: boolean
   );
 }
 
+function CallAction({ label, selected = false, disabled = false, onPress }: {
+  label: string;
+  selected?: boolean;
+  disabled?: boolean;
+  onPress?: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled, selected }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [styles.callAction, selected && styles.callActionSelected, (disabled || pressed) && styles.pressed]}
+    >
+      <Text style={styles.callActionLabel}>{label}</Text>
+    </Pressable>
+  );
+}
+
 function ArtworkShade({ id }: { id: string }) {
   return (
     <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%">
@@ -114,34 +135,86 @@ function LucyInterface() {
   const [chatDraft, setChatDraft] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const messageSequence = useRef(0);
-  const chatScroll = useRef<ScrollView>(null);
-  const screenScroll = useRef<ScrollView>(null);
+  const chatScroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const screenScroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const microphoneRequest = useRef(false);
+  const microphoneActive = useRef(false);
+  const appActive = useRef(true);
   const [mic, setMic] = useState(false);
+  const [micPending, setMicPending] = useState(false);
   const [camera, setCamera] = useState(false);
+  const [cameraPermission, requestCameraPermission] = useCameraPermissions();
+  const [cameraPending, setCameraPending] = useState(false);
   const [screen, setScreen] = useState(false);
   const [silent, setSilent] = useState(true);
+  const [presenceActive, setPresenceActive] = useState(false);
+  const [callActive, setCallActive] = useState(false);
+  const [callFacing, setCallFacing] = useState<CameraType | null>(null);
+  const [callMuted, setCallMuted] = useState(false);
+  const [callRecording, setCallRecording] = useState(false);
+  const [callSilenced, setCallSilenced] = useState(false);
   const [expandedRoom, setExpandedRoom] = useState<string | null>(null);
   const [palette, setPalette] = useState<Palette>(() => getPalette());
   const [depth, setDepth] = useState(2);
+  const pulse = useRef(new Animated.Value(0)).current;
+  const [reduceMotion, setReduceMotion] = useState(true);
+
+  useEffect(() => {
+    let subscribed = true;
+    void AccessibilityInfo.isReduceMotionEnabled().then(value => {
+      if (subscribed) setReduceMotion(value);
+    });
+    const listener = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduceMotion);
+    return () => {
+      subscribed = false;
+      listener.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (reduceMotion) return;
+    const motion = Animated.loop(Animated.sequence([
+      Animated.timing(pulse, { toValue: 1, duration: 2500, useNativeDriver: true, isInteraction: false }),
+      Animated.timing(pulse, { toValue: 0, duration: 2500, useNativeDriver: true, isInteraction: false }),
+    ]));
+    motion.start();
+    return () => {
+      motion.stop();
+      pulse.setValue(0);
+    };
+  }, [pulse, reduceMotion]);
 
   useEffect(() => {
     const refresh = () => setPalette(getPalette());
     refresh();
     const timer = setInterval(refresh, 60_000);
     const appStateSubscription = AppState.addEventListener("change", state => {
-      if (state === "active") refresh();
+      appActive.current = state !== "background";
+      if (state === "active") {
+        refresh();
+      } else if (state === "background") {
+        microphoneRequest.current = false;
+        if (microphoneActive.current) {
+          microphoneActive.current = false;
+          void recorder.stop().catch(() => { /* The recorder may already be stopped. */ });
+          setMic(false);
+        }
+        setCamera(false);
+        setCallFacing(null);
+      }
     });
     return () => {
       clearInterval(timer);
       appStateSubscription.remove();
     };
-  }, []);
+  }, [recorder]);
 
   useEffect(() => {
-    if (tab !== "Chat" || messages.length === 0) return;
+    if (tab !== "Chat" || (messages.length === 0 && !callActive)) return;
     const frame = requestAnimationFrame(() => chatScroll.current?.scrollToEnd({ animated: false }));
     return () => cancelAnimationFrame(frame);
-  }, [tab, messages]);
+  }, [tab, messages, callActive]);
 
   const region = REGIONS.find(item => item.id === regionId) ?? REGIONS[0];
   const selectedConcept = conceptId ? findConcept(region, conceptId) ?? null : null;
@@ -163,6 +236,65 @@ function LucyInterface() {
       .map(result => result.item);
   }, [concepts, search]);
   const results = matchingConcepts.slice(0, 8);
+
+  const toggleMicrophone = async (enabled: boolean) => {
+    setMicPending(true);
+    microphoneRequest.current = enabled;
+    try {
+      if (!enabled) {
+        await recorder.stop();
+        microphoneActive.current = false;
+        setMic(false);
+        return;
+      }
+
+      const permission = await requestRecordingPermissionsAsync();
+      if (!microphoneRequest.current) return;
+      if (!permission.granted) {
+        Alert.alert("Microphone access is off", "Allow microphone access in your device settings to record locally.");
+        return;
+      }
+      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+      if (!microphoneRequest.current) return;
+      await recorder.prepareToRecordAsync();
+      if (!microphoneRequest.current) {
+        await recorder.stop();
+        return;
+      }
+      recorder.record();
+      microphoneActive.current = true;
+      setMic(true);
+    } catch (error) {
+      if (appActive.current) {
+        Alert.alert("Microphone unavailable", error instanceof Error ? error.message : "The microphone could not be changed.");
+      }
+    } finally {
+      microphoneRequest.current = false;
+      setMicPending(false);
+    }
+  };
+
+  const enableCamera = async (onGranted: () => void) => {
+    setCameraPending(true);
+    try {
+      const permission = cameraPermission?.granted ? cameraPermission : await requestCameraPermission();
+      if (!appActive.current) return;
+      if (permission.granted) {
+        onGranted();
+      } else {
+        Alert.alert("Camera access is off", "Allow camera access in your device settings to show a local preview.");
+      }
+    } catch (error) {
+      Alert.alert("Camera unavailable", error instanceof Error ? error.message : "The camera could not be started.");
+    } finally {
+      setCameraPending(false);
+    }
+  };
+
+  const toggleCall = () => {
+    setCallActive(!callActive);
+    setCallFacing(null);
+  };
 
   const chooseRegion = (id: string) => {
     setRegionId(id);
@@ -190,15 +322,19 @@ function LucyInterface() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.sky }]}>
       <StatusBar style="light" />
-      <Svg pointerEvents="none" style={styles.ambient} width="100%" height={320}>
-        <Defs>
-          <LinearGradient id="ambientLight" x1="0%" y1="0%" x2="25%" y2="100%">
-            <Stop offset="0" stopColor={palette.glow} stopOpacity="0.68" />
-            <Stop offset="1" stopColor={palette.glow} stopOpacity="0" />
-          </LinearGradient>
-        </Defs>
-        <Rect width="100%" height="100%" fill="url(#ambientLight)" />
-      </Svg>
+      <Animated.View pointerEvents="none" style={[styles.ambient, {
+        opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 0.78] }),
+      }]}>
+        <Svg width="100%" height={320}>
+          <Defs>
+            <LinearGradient id="ambientLight" x1="0%" y1="0%" x2="25%" y2="100%">
+              <Stop offset="0" stopColor={palette.glow} stopOpacity="0.68" />
+              <Stop offset="1" stopColor={palette.glow} stopOpacity="0" />
+            </LinearGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill="url(#ambientLight)" />
+        </Svg>
+      </Animated.View>
       <View style={styles.header}>
         <View style={styles.identity}>
           <Image source={LUCY_ART} style={styles.avatar} accessible={false} />
@@ -221,17 +357,17 @@ function LucyInterface() {
           <View style={styles.chatScreen}>
             <View style={styles.screenHeading}>
               <Text accessibilityRole="header" style={styles.heroTitle}>Lucy Chat</Text>
-              <Text style={styles.localNoticeText}>Local preview</Text>
+              <CallAction label={callActive ? "End call preview" : "Call preview"} selected={callActive} disabled={cameraPending} onPress={toggleCall} />
             </View>
             <ScrollView
               ref={chatScroll}
               style={styles.chatWindow}
-              contentContainerStyle={[styles.chatContent, messages.length === 0 && styles.chatEmpty]}
-              onContentSizeChange={() => { if (messages.length > 0) chatScroll.current?.scrollToEnd({ animated: false }); }}
-              onLayout={() => { if (messages.length > 0) chatScroll.current?.scrollToEnd({ animated: false }); }}
+              contentContainerStyle={[styles.chatContent, messages.length === 0 && !callActive && styles.chatEmpty]}
+              onContentSizeChange={() => { if (messages.length > 0 || callActive) chatScroll.current?.scrollToEnd({ animated: false }); }}
+              onLayout={() => { if (messages.length > 0 || callActive) chatScroll.current?.scrollToEnd({ animated: false }); }}
               keyboardShouldPersistTaps="handled"
             >
-              {messages.length === 0 ? (
+              {messages.length === 0 && !callActive && (
                 <View style={styles.chatArtwork}>
                   <Image source={LUCY_ART} style={styles.artworkImage} resizeMode="cover" accessible={false} />
                   <ArtworkShade id="chatShade" />
@@ -240,12 +376,47 @@ function LucyInterface() {
                     <Text style={styles.artworkBody}>Messages stay in this preview.</Text>
                   </View>
                 </View>
-              ) : messages.map(message => (
+              )}
+              {messages.map(message => (
                 <View key={message.id} style={styles.messageWrap}>
                   <Text style={styles.messageTime}>{message.time}</Text>
                   <View style={styles.messageBubble}><Text style={styles.messageText}>{message.text}</Text></View>
                 </View>
               ))}
+              {callActive && (
+                <View style={styles.callStage}>
+                  <View style={styles.callIdentity}>
+                    <Animated.View style={{
+                      transform: [{ translateY: pulse.interpolate({ inputRange: [0, 1], outputRange: [0, -3] }) }],
+                    }}>
+                      <Image source={LUCY_ART} style={styles.callPortrait} accessible={false} />
+                    </Animated.View>
+                    <View style={styles.settingCopy}>
+                      <Text style={styles.settingTitle}>Lucy · Call preview</Text>
+                      <Text style={styles.settingSub}>Camera preview stays on this device. Call controls preview the interface.</Text>
+                    </View>
+                  </View>
+                  {callFacing && (
+                    <CameraView
+                      key={callFacing}
+                      style={styles.cameraPreview}
+                      facing={callFacing}
+                      onMountError={({ message }) => { setCallFacing(null); Alert.alert("Camera unavailable", message); }}
+                    />
+                  )}
+                  <View style={styles.callActions}>
+                    <CallAction label="Front camera" disabled={cameraPending} selected={callFacing === "front"}
+                      onPress={() => callFacing === "front" ? setCallFacing(null) : void enableCamera(() => setCallFacing("front"))} />
+                    <CallAction label="Back camera" disabled={cameraPending} selected={callFacing === "back"}
+                      onPress={() => callFacing === "back" ? setCallFacing(null) : void enableCamera(() => setCallFacing("back"))} />
+                    <CallAction label="Share screen" disabled />
+                    <CallAction label={callMuted ? "Unmute" : "Mute"} selected={callMuted} onPress={() => setCallMuted(value => !value)} />
+                    <CallAction label={callRecording ? "Stop record preview" : "Record preview"} selected={callRecording}
+                      onPress={() => setCallRecording(value => !value)} />
+                    <CallAction label="Silence" selected={callSilenced} onPress={() => setCallSilenced(value => !value)} />
+                  </View>
+                </View>
+              )}
             </ScrollView>
             <View style={styles.chatComposer}>
               <TextInput accessibilityLabel="Write a local preview message" value={chatDraft} onChangeText={setChatDraft}
@@ -366,17 +537,47 @@ function LucyInterface() {
                 <View style={styles.artworkCopy}>
                   <Text accessibilityRole="header" style={styles.artworkTitle}>Presence</Text>
                   <Text style={styles.artworkBody}>{silent ? "Silent mode on" : "Silent mode off"} · Local settings</Text>
+                  <View style={styles.presenceAction}>
+                    <CallAction label={presenceActive ? "Deactivate presence preview" : "Activate presence preview"}
+                      selected={presenceActive} onPress={() => setPresenceActive(value => !value)} />
+                  </View>
                 </View>
               </View>
               <View style={styles.settingsCard}>
-                <View style={styles.settingRow}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Microphone</Text><Text style={styles.settingSub}>Audio input · currently local toggle only</Text></View><Switch accessibilityLabel="Microphone input, interface preview only" accessibilityHint="This switch does not activate the microphone." value={mic} thumbColor={mic ? "#EEDFFF" : "#E5DFED"} onValueChange={setMic} trackColor={{ false: "#4B405D", true: "#8A54CB" }} /></View>
-                <View style={styles.settingRow}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Camera</Text><Text style={styles.settingSub}>Visual input · no camera access requested</Text></View><Switch accessibilityLabel="Camera input, interface preview only" accessibilityHint="This switch does not access the camera." value={camera} thumbColor={camera ? "#EEDFFF" : "#E5DFED"} onValueChange={setCamera} trackColor={{ false: "#4B405D", true: "#8A54CB" }} /></View>
-                <View style={styles.settingRow}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Screen</Text><Text style={styles.settingSub}>Display input · no screen capture</Text></View><Switch accessibilityLabel="Screen input, interface preview only" accessibilityHint="This switch does not capture the screen." value={screen} thumbColor={screen ? "#EEDFFF" : "#E5DFED"} onValueChange={setScreen} trackColor={{ false: "#4B405D", true: "#8A54CB" }} /></View>
+                <View style={styles.settingRow}>
+                  <View style={styles.settingCopy}>
+                    <Text style={styles.settingTitle}>Microphone</Text>
+                    <Text style={styles.settingSub}>{mic ? "Recording on this device" : "Records audio locally when enabled"}</Text>
+                  </View>
+                  <Switch accessibilityLabel="Live microphone input" disabled={micPending} value={mic}
+                    onValueChange={toggleMicrophone} trackColor={inputTrackColor} />
+                </View>
+                <View style={styles.settingRow}>
+                  <View style={styles.settingCopy}>
+                    <Text style={styles.settingTitle}>Camera</Text>
+                    <Text style={styles.settingSub}>Live front camera preview on this screen</Text>
+                  </View>
+                  <Switch accessibilityLabel="Live camera preview" disabled={cameraPending} value={camera}
+                    onValueChange={enabled => enabled ? void enableCamera(() => setCamera(true)) : setCamera(false)}
+                    trackColor={inputTrackColor} />
+                </View>
+                <View style={styles.settingRow}>
+                  <View style={styles.settingCopy}>
+                    <Text style={styles.settingTitle}>Screen preview</Text>
+                    <Text style={styles.settingSub}>Screen sharing requires a native broadcast extension.</Text>
+                  </View>
+                  <Switch accessibilityLabel="Screen input, interface preview only" value={screen}
+                    onValueChange={setScreen} trackColor={inputTrackColor} />
+                </View>
                 <View style={[styles.settingRow, styles.settingLast]}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Silent presence</Text><Text style={styles.settingSub}>Never initiates speech</Text></View><Switch accessibilityLabel="Silent presence preference" accessibilityHint="This is a local interface preference only." value={silent} thumbColor={silent ? "#EEDFFF" : "#E5DFED"} onValueChange={setSilent} trackColor={{ false: "#4B405D", true: "#8A54CB" }} /></View>
               </View>
+              {camera && (
+                <CameraView style={styles.cameraPreview} facing="front"
+                  onMountError={({ message }) => { setCamera(false); Alert.alert("Camera unavailable", message); }} />
+              )}
               <View style={styles.privacyCard}>
-                <Text style={styles.privacyTitle}>Preview settings</Text>
-                <Text style={styles.detailBody}>These switches only change the interface. Your microphone, camera, and screen stay private.</Text>
+                <Text style={styles.privacyTitle}>{mic || camera ? "Local inputs enabled" : "Local device inputs"}</Text>
+                <Text style={styles.detailBody}>Microphone recordings and camera previews stay on this device. Use the switches to stop each input.</Text>
               </View>
             </View>}
 
@@ -420,6 +621,8 @@ function LucyInterface() {
   );
 }
 
+const inputTrackColor = { false: "#4B405D", true: "#8A54CB" };
+
 const colors = {
   panel: "#171022",
   raised: "#211632",
@@ -433,7 +636,7 @@ const colors = {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   flex: { flex: 1 },
-  ambient: { position: "absolute", top: 0, left: 0 },
+  ambient: { position: "absolute", top: 0, left: 0, right: 0 },
   header: {
     alignSelf: "center", width: "100%", maxWidth: 600, paddingHorizontal: 16, paddingVertical: 10,
     flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8,
@@ -521,7 +724,18 @@ const styles = StyleSheet.create({
   noResults: { color: colors.muted, fontSize: 13, paddingVertical: 12 },
   arrow: { color: colors.accent, fontSize: 17 },
   screenHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
-  localNoticeText: { color: colors.muted, fontSize: 12 },
+  callAction: {
+    minHeight: 44, paddingHorizontal: 9, borderRadius: 10, borderWidth: 1,
+    borderColor: colors.line, backgroundColor: colors.raised, justifyContent: "center",
+  },
+  callActionSelected: { borderColor: colors.accent, backgroundColor: "#382449" },
+  callActionLabel: { color: colors.gold, fontSize: 12, fontWeight: "600" },
+  callStage: { gap: 10, padding: 10 },
+  callIdentity: { flexDirection: "row", gap: 10, alignItems: "center" },
+  callPortrait: { width: 55, height: 55, borderRadius: 15 },
+  callActions: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  presenceAction: { alignSelf: "flex-start", marginTop: 8 },
+  cameraPreview: { width: "100%", height: 200, borderRadius: 14, overflow: "hidden", marginTop: 8 },
   chatScreen: { flex: 1, width: "100%", maxWidth: 600, alignSelf: "center", paddingHorizontal: 12, paddingVertical: 12 },
   chatWindow: {
     flex: 1, marginTop: 10, marginBottom: 9, borderRadius: 17, overflow: "hidden",
@@ -530,7 +744,7 @@ const styles = StyleSheet.create({
   chatContent: { flexGrow: 1, justifyContent: "flex-end", padding: 8 },
   chatEmpty: { padding: 0 },
   chatArtwork: { flexGrow: 1, minHeight: 250, overflow: "hidden", justifyContent: "flex-end" },
-  artworkImage: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
+  artworkImage: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
   chatArtworkCopy: { padding: 13 },
   artworkTitle: { color: colors.text, fontSize: 26, fontWeight: "700", letterSpacing: -0.45 },
   artworkBody: { color: colors.muted, fontSize: 14, lineHeight: 20, marginTop: 2 },

@@ -5,15 +5,41 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
-    "splash": {
-      "backgroundColor": "#0A0815"
-    },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.lucylooped.app"
+      "bundleIdentifier": "com.lucylooped.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Lucy Looped uses the camera when you enable a local preview in Presence or Chat.",
+        "NSMicrophoneUsageDescription": "Lucy Looped uses the microphone only when you turn Microphone on in Presence."
+      }
     },
     "android": {
       "package": "com.lucylooped.app"
-    }
+    },
+    "plugins": [
+      "expo-status-bar",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0A0815"
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Lucy Looped uses the camera when you enable a local preview in Presence or Chat.",
+          "microphonePermission": "Lucy Looped uses the microphone only when you turn Microphone on in Presence.",
+          "recordAudioAndroid": true
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Lucy Looped uses the microphone only when you turn Microphone on in Presence.",
+          "enableBackgroundRecording": false
+        }
+      ],
+      "expo-asset"
+    ]
   }
 }
