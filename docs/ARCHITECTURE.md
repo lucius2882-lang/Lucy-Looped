@@ -56,11 +56,12 @@ The current visual is a first procedural layer, not a finished spatial knowledge
 
 1. Run `npm install` after pulling the latest changes.
 2. Run `npm run typecheck`.
-3. Run `npx expo-doctor`.
-4. Run `npx expo start` and test on a physical iPhone in Expo Go.
-5. Test small and large screen sizes, keyboard behavior, tab switching, search, parent navigation, accessibility labels, and all switches.
-6. Inspect performance at maximum fractal depth.
-7. Confirm the app remains disconnected from all Lucy services.
+3. Run `npm run check:ecosystem` to verify concept IDs, ancestry, search index coverage, and reciprocal region connections.
+4. Run `npx expo-doctor`.
+5. Run `npx expo start` and test on a physical iPhone in Expo Go.
+6. Test small and large screen sizes, keyboard behavior, tab switching, ranked search, breadcrumbs, parent navigation, accessibility labels, and all switches.
+7. Inspect performance at maximum fractal depth.
+8. Confirm the app remains disconnected from all Lucy services.
 
 ## Known limitations in this build
 
