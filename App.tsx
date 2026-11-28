@@ -69,6 +69,7 @@ export default function App() {
   const [chatDraft, setChatDraft] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const messageSequence = useRef(0);
+  const chatScrollRef = useRef<ScrollView>(null);
   const [mic, setMic] = useState(false);
   const [camera, setCamera] = useState(false);
   const [screen, setScreen] = useState(false);
@@ -154,6 +155,28 @@ export default function App() {
       </View>
 
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        {tab === "Chat" ? (
+          <View style={styles.chatLayout}>
+            <View style={styles.chatHead}>
+              <SectionLabel>Conversation space</SectionLabel>
+              <Text style={styles.heroTitle}>A clear space{"\n"}to think together.</Text>
+              <Text style={styles.heroSub}>A local interface preview. Messages remain on this screen and are not sent to Lucy or any server.</Text>
+              <View style={styles.localNotice}><View style={styles.localNoticeDot} /><Text style={styles.localNoticeText}>LOCAL ONLY · NO BACKEND CONNECTION</Text></View>
+            </View>
+            <ScrollView ref={chatScrollRef} style={styles.chatScroll} contentContainerStyle={[styles.chatScrollContent, messages.length === 0 && styles.chatScrollEmpty]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} onContentSizeChange={() => chatScrollRef.current?.scrollToEnd({ animated: true })}>
+              {messages.length === 0 ? <View style={styles.emptyState}><Text style={styles.emptyGlyph}>◌</Text><Text style={styles.detailTitle}>Nothing here yet.</Text><Text style={styles.detailBody}>Use this space to test the conversation layout.</Text></View> : messages.map(message => (
+                <View key={message.id} style={styles.messageWrap}><Text style={styles.messageTime}>{message.time}</Text><View style={styles.messageBubble}><Text style={styles.messageText}>{message.text}</Text></View></View>
+              ))}
+            </ScrollView>
+            <View style={styles.chatDock}>
+              <View style={styles.chatComposer}>
+                <TextInput accessibilityLabel="Write a local preview message" value={chatDraft} onChangeText={setChatDraft} maxLength={4000} placeholder="Write a message…" placeholderTextColor="#89959C" style={styles.chatInput} multiline textAlignVertical="top" returnKeyType="default" />
+                <Pressable accessibilityRole="button" accessibilityLabel="Add local message" accessibilityState={{ disabled: !chatDraft.trim() }} disabled={!chatDraft.trim()} onPress={sendMessage} style={[styles.sendButton, !chatDraft.trim() && styles.sendButtonDisabled]}><Text style={styles.sendText}>↑</Text></Pressable>
+              </View>
+              <Text style={styles.footnote}>This is intentionally not an AI connection. A future integration will require a separately designed and explicitly authorized interface.</Text>
+            </View>
+          </View>
+        ) : (
         <ScrollView key={tab} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           {tab === "Ecosystem" && <>
             <View style={styles.hero}>
@@ -252,23 +275,6 @@ export default function App() {
             </View>
           </>}
 
-          {tab === "Chat" && <View style={styles.panel}>
-            <SectionLabel>Conversation space</SectionLabel>
-            <Text style={styles.heroTitle}>A clear space{"\n"}to think together.</Text>
-            <Text style={styles.heroSub}>A local interface preview. Messages remain on this screen and are not sent to Lucy or any server.</Text>
-            <View style={styles.localNotice}><View style={styles.localNoticeDot} /><Text style={styles.localNoticeText}>LOCAL ONLY · NO BACKEND CONNECTION</Text></View>
-            <View style={[styles.chatWindow, messages.length === 0 && styles.chatWindowEmpty]}>
-              {messages.length === 0 ? <View style={styles.emptyState}><Text style={styles.emptyGlyph}>◌</Text><Text style={styles.detailTitle}>Nothing here yet.</Text><Text style={styles.detailBody}>Use this space to test the conversation layout.</Text></View> : messages.map(message => (
-                <View key={message.id} style={styles.messageWrap}><Text style={styles.messageTime}>{message.time}</Text><View style={styles.messageBubble}><Text style={styles.messageText}>{message.text}</Text></View></View>
-              ))}
-            </View>
-            <View style={styles.chatComposer}>
-              <TextInput accessibilityLabel="Write a local preview message" value={chatDraft} onChangeText={setChatDraft} maxLength={4000} placeholder="Write a message…" placeholderTextColor="#89959C" style={styles.chatInput} multiline textAlignVertical="top" returnKeyType="default" />
-              <Pressable accessibilityRole="button" accessibilityLabel="Add local message" accessibilityState={{ disabled: !chatDraft.trim() }} disabled={!chatDraft.trim()} onPress={sendMessage} style={[styles.sendButton, !chatDraft.trim() && styles.sendButtonDisabled]}><Text style={styles.sendText}>↑</Text></Pressable>
-            </View>
-            <Text style={styles.footnote}>This is intentionally not an AI connection. A future integration will require a separately designed and explicitly authorized interface.</Text>
-          </View>}
-
           {tab === "Presence" && <View style={styles.panel}>
             <SectionLabel>Presence / inputs</SectionLabel>
             <Text style={styles.heroTitle}>Here, without{"\n"}interrupting.</Text>
@@ -309,6 +315,7 @@ export default function App() {
 
           <Text style={styles.footer}>LUCY LOOPED  ·  INTERFACE PREVIEW  ·  {Platform.OS.toUpperCase()}</Text>
         </ScrollView>
+        )}
       </KeyboardAvoidingView>
 
       <View style={styles.bottomBar}><Text style={styles.bottomLabel}>L</Text><Text style={styles.bottomCaption}>A private space to explore.</Text><View style={styles.bottomIndicator} /></View>
@@ -398,8 +405,12 @@ const styles = StyleSheet.create({
   localNotice: { flexDirection: "row", alignItems: "center", gap: 7, marginTop: 16, alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 7, borderRadius: 15, backgroundColor: "rgba(255,255,255,0.55)" },
   localNoticeDot: { width: 5, height: 5, borderRadius: 4, backgroundColor: "#91A596" },
   localNoticeText: { color: "#73848D", fontSize: 7, letterSpacing: 1.1, fontWeight: "700" },
-  chatWindow: { minHeight: 250, marginTop: 17, marginBottom: 10, padding: 14, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.52)", borderWidth: 1, borderColor: "rgba(255,255,255,0.84)" },
-  chatWindowEmpty: { justifyContent: "center" },
+  chatLayout: { flex: 1 },
+  chatHead: { paddingHorizontal: 23, paddingTop: 26 },
+  chatScroll: { flex: 1, marginTop: 17 },
+  chatScrollContent: { paddingHorizontal: 18, paddingBottom: 12, flexGrow: 1 },
+  chatScrollEmpty: { justifyContent: "center" },
+  chatDock: { paddingHorizontal: 18, paddingBottom: 10 },
   emptyState: { alignItems: "center", padding: 18 },
   emptyGlyph: { fontSize: 34, color: "#94A5AD", marginBottom: 7 },
   messageWrap: { alignItems: "flex-end", marginVertical: 5 },
