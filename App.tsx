@@ -12,7 +12,7 @@ import Svg, { Path, Circle } from "react-native-svg";
 import { allConcepts, findConcept, findConceptTrail, REGIONS, type Concept, type Region } from "./src/data/ecosystem";
 
 type Tab = "Ecosystem" | "Chat" | "Presence" | "Controls";
-type Palette = { greeting: string; sky: string; glow: string; note: string };
+type Palette = { greeting: string; sky: string; glow: string; haze: string; reflect: string; note: string };
 type Message = { id: number; text: string; time: string };
 type Room = { id: string; name: string; verbs: string; description: string };
 
@@ -27,10 +27,10 @@ const ROOMS: Room[] = [
 
 function getPalette(date = new Date()): Palette {
   const hour = date.getHours();
-  if (hour >= 5 && hour < 10) return { greeting: "Morning light", sky: "#E8ECEB", glow: "#F4E8DA", note: "Cool daylight moving across the silver." };
-  if (hour >= 10 && hour < 16) return { greeting: "Daylight", sky: "#EDF1F1", glow: "#FFFFFF", note: "Clear light. Open horizons." };
-  if (hour >= 16 && hour < 20) return { greeting: "Golden hour", sky: "#EAE2DE", glow: "#F3D9C6", note: "Warm reflections over the city." };
-  return { greeting: "After dark", sky: "#DCE2E7", glow: "#CBD6E2", note: "Quiet silver, with the city beyond." };
+  if (hour >= 5 && hour < 10) return { greeting: "Morning light", sky: "#E8E5E0", glow: "#F2DCCB", haze: "#D6E3E2", reflect: "#E9D9D1", note: "Cool daylight moving across the silver." };
+  if (hour >= 10 && hour < 16) return { greeting: "Daylight", sky: "#E8ECE9", glow: "#F7E8D9", haze: "#CBDDDC", reflect: "#E7D8D0", note: "Clear light. Open horizons." };
+  if (hour >= 16 && hour < 20) return { greeting: "Golden hour", sky: "#E8DCD5", glow: "#EFC6A9", haze: "#C9D8D7", reflect: "#D9B9AD", note: "Warm reflections over the city." };
+  return { greeting: "After dark", sky: "#D8E0E5", glow: "#BFCBD9", haze: "#C7D5D3", reflect: "#D7C5C6", note: "Quiet silver, with the city beyond." };
 }
 
 function parentOf(region: Region, childId: string): Concept | null {
@@ -67,7 +67,18 @@ function TabButton({ label, selected, onPress }: { label: Tab; selected: boolean
 
 
 function OctopusMark() {
-  return <View style={styles.octopusMark}><Svg width={112} height={112} viewBox="0 0 112 112"><Circle cx="56" cy="43" r="21" fill="#F7F8F7" stroke="#87979B" strokeWidth="1.5"/><Circle cx="49" cy="40" r="2.5" fill="#43545A"/><Circle cx="63" cy="40" r="2.5" fill="#43545A"/><Path d="M48 51 Q56 56 64 51 M39 59 C24 64 22 82 13 87 M45 63 C37 76 43 89 34 99 M52 65 C49 81 58 88 54 103 M60 64 C68 78 65 91 77 99 M67 60 C84 65 87 80 99 84 M36 55 C20 51 15 61 8 65 M76 54 C91 49 96 57 104 61" fill="none" stroke="#87979B" strokeWidth="5" strokeLinecap="round"/><Path d="M48 51 Q56 56 64 51" fill="none" stroke="#A77D86" strokeWidth="1.4"/></Svg></View>;
+  return (
+    <View style={styles.octopusMark}>
+      <Svg width={150} height={72} viewBox="0 0 150 72">
+        <defs />
+        <Path d="M75 34 C64 23 58 14 43 12 C30 10 20 17 9 25 M75 38 C61 34 53 32 40 37 C27 42 20 50 8 53 M75 40 C62 45 58 55 47 62 C39 67 30 66 22 64 M75 34 C86 23 92 14 107 12 C120 10 130 17 141 25 M75 38 C89 34 97 32 110 37 C123 42 130 50 142 53 M75 40 C88 45 92 55 103 62 C111 67 120 66 128 64" fill="none" stroke="#81969A" strokeWidth="3.2" strokeLinecap="round"/>
+        <Path d="M75 9 C63 9 55 18 55 29 C55 41 64 48 75 48 C86 48 95 41 95 29 C95 18 87 9 75 9Z" fill="#F8FAF8" stroke="#81969A" strokeWidth="1.4"/>
+        <Circle cx="68" cy="28" r="2" fill="#344B52"/><Circle cx="82" cy="28" r="2" fill="#344B52"/>
+        <Path d="M68 36 Q75 41 82 36" fill="none" stroke="#B8878D" strokeWidth="1.5" strokeLinecap="round"/>
+        <Path d="M59 16 Q75 4 91 16" fill="none" stroke="#FFFFFF" strokeWidth="1" opacity=".9"/>
+      </Svg>
+    </View>
+  );
 }
 
 export default function App() {
@@ -196,7 +207,11 @@ export default function App() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.sky }]}>
       <StatusBar style="dark" />
-      <View pointerEvents="none" style={[styles.ambient, { backgroundColor: palette.glow }]} />
+      <View pointerEvents="none" style={styles.ambientField}>
+        <View style={[styles.ambient, { backgroundColor: palette.glow }]} />
+        <View style={[styles.ambientOrb, styles.ambientOrbLeft, { backgroundColor: palette.haze }]} />
+        <View style={[styles.ambientOrb, styles.ambientOrbLower, { backgroundColor: palette.reflect }]} />
+      </View>
       {tab !== "Chat" && <View style={styles.header}>
         <View>
           <Text style={styles.eyebrow}>L U C Y  /  L O O P E D</Text>
@@ -214,6 +229,11 @@ export default function App() {
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         {tab === "Chat" ? <View style={styles.chatPage}>{/* Chat owns the available height; the composer stays above the keyboard. */}
                   <View style={styles.chatLayout}>
+            <View style={styles.chatIdentity}>
+              <Text style={styles.chatIdentityLabel}>LUCY</Text>
+              <OctopusMark />
+              <Text style={styles.chatIdentitySub}>A LIVING, QUIET PRESENCE</Text>
+            </View>
             <ScrollView style={styles.chatMessages} contentContainerStyle={styles.chatMessagesContent} keyboardShouldPersistTaps="handled">
               {messages.length === 0 && <Text style={styles.chatQuiet}>YOUR SPACE</Text>}
               {messages.map(message => <View key={message.id} style={styles.messageWrap}><Text style={styles.messageTime}>{message.time}</Text><View style={styles.messageBubble}><Text style={styles.messageText}>{message.text}</Text></View></View>)}
@@ -423,7 +443,11 @@ export default function App() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   flex: { flex: 1 },
-  ambient: { position: "absolute", top: -115, right: -95, width: 330, height: 330, borderRadius: 180, opacity: 0.58 },
+  ambientField: { ...StyleSheet.absoluteFillObject, overflow: "hidden" },
+  ambient: { position: "absolute", top: -145, right: -110, width: 390, height: 390, borderRadius: 200, opacity: 0.66 },
+  ambientOrb: { position: "absolute", width: 300, height: 300, borderRadius: 160, opacity: 0.34 },
+  ambientOrbLeft: { top: 260, left: -205 },
+  ambientOrbLower: { bottom: -220, right: -105, width: 420, height: 420, opacity: 0.28 },
   header: { paddingHorizontal: 22, paddingTop: 9, paddingBottom: 15, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   eyebrow: { color: "#71808A", fontSize: 9, letterSpacing: 2.2, fontWeight: "700" },
   brand: { color: "#25313B", fontSize: 16, fontWeight: "500", marginTop: 5, letterSpacing: -0.3 },
@@ -500,12 +524,15 @@ const styles = StyleSheet.create({
   arrow: { color: "#78909C", fontSize: 17 },
 
   chatPage: { flex: 1, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8 },
+  chatIdentity: { alignItems: "center", justifyContent: "center", paddingTop: 1, paddingBottom: 3 },
+  chatIdentityLabel: { color: "#788C91", fontSize: 7, letterSpacing: 3, fontWeight: "700" },
+  chatIdentitySub: { color: "#8A999A", fontSize: 6, letterSpacing: 1.7, marginTop: -1 },
   chatLayout: { flex: 1, minHeight: 0 },
   chatMessages: { flex: 1 },
   chatMessagesContent: { flexGrow: 1, justifyContent: "flex-end", paddingVertical: 12 },
   chatQuiet: { color: "#879398", fontSize: 9, letterSpacing: 2, textAlign: "center", marginBottom: 18 },
   lucyIdle: { alignSelf: "center", alignItems: "center", justifyContent: "center", width: 174, height: 174, borderRadius: 90, backgroundColor: "rgba(255,255,255,0.52)", borderWidth: 1, borderColor: "rgba(255,255,255,0.95)", marginVertical: 12, shadowColor: "#71838A", shadowOpacity: 0.12, shadowRadius: 24, elevation: 3 },
-  octopusMark: { width: 116, height: 116, alignItems: "center", justifyContent: "center" },
+  octopusMark: { width: 150, height: 72, alignItems: "center", justifyContent: "center" },
   lucyCallCaption: { color: "#65777D", fontSize: 8, letterSpacing: 1.8, fontWeight: "700", marginTop: 2 },
   callStage: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 10, gap: 5, borderTopWidth: 1, borderBottomWidth: 1, borderColor: "rgba(105,124,130,0.16)", backgroundColor: "rgba(255,255,255,0.24)" },
   callRail: { flex: 1, alignItems: "center", justifyContent: "center", gap: 13 },
