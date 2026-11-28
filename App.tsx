@@ -5,7 +5,7 @@ import {
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { FractalRegion } from "./src/components/FractalRegion";
-import { allConcepts, findConcept, REGIONS, type Concept, type Region } from "./src/data/ecosystem";
+import { allConcepts, findConcept, findConceptTrail, REGIONS, type Concept, type Region } from "./src/data/ecosystem";
 
 type Tab = "Ecosystem" | "Chat" | "Presence" | "Controls";
 type Palette = { greeting: string; sky: string; glow: string; note: string };
@@ -92,6 +92,7 @@ export default function App() {
 
   const region = REGIONS.find(item => item.id === regionId) ?? REGIONS[0];
   const selectedConcept = conceptId ? findConcept(region, conceptId) ?? null : null;
+  const selectedTrail = conceptId ? findConceptTrail(region, conceptId) ?? [] : [];
   const concepts = useMemo(() => allConcepts(), []);
   const matchingConcepts = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
@@ -197,6 +198,17 @@ export default function App() {
                 {conceptId && <Pressable accessibilityRole="button" accessibilityLabel="Go up one concept level" onPress={goUp} style={styles.backButton}><Text style={styles.backButtonText}>↑ Up one level</Text></Pressable>}
               </View>
               <Text style={styles.detailSubtitle}>{selectedConcept ? selectedConcept.description : region.subtitle}</Text>
+              {selectedConcept && <View style={styles.breadcrumbs}>
+                <Pressable accessibilityRole="button" accessibilityLabel={`Return to ${region.label}`} onPress={() => setConceptId(null)}><Text style={styles.breadcrumbText}>{region.label}</Text></Pressable>
+                {selectedTrail.map((item, index) => (
+                  <React.Fragment key={item.id}>
+                    <Text style={styles.breadcrumbSeparator}>›</Text>
+                    {index === selectedTrail.length - 1
+                      ? <Text numberOfLines={1} style={styles.breadcrumbCurrent}>{item.label}</Text>
+                      : <Pressable accessibilityRole="button" accessibilityLabel={`Go to ${item.label}`} onPress={() => setConceptId(item.id)}><Text style={styles.breadcrumbText}>{item.label}</Text></Pressable>}
+                  </React.Fragment>
+                ))}
+              </View>}
               {!selectedConcept && <Text style={styles.detailBody}>{region.description}</Text>}
               <View style={styles.branchHeader}>
                 <Text style={styles.branchHeading}>{selectedConcept ? "SUB-BRANCHES" : "OPEN A BRANCH"}</Text>
@@ -351,6 +363,10 @@ const styles = StyleSheet.create({
   detailTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   detailTitle: { color: "#25313B", fontSize: 21, letterSpacing: -0.5, marginTop: 7, fontWeight: "500" },
   detailSubtitle: { color: "#536B78", fontSize: 12, lineHeight: 18, marginTop: 7 },
+  breadcrumbs: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6, marginTop: 10 },
+  breadcrumbText: { color: "#718894", fontSize: 9, textDecorationLine: "underline" },
+  breadcrumbSeparator: { color: "#A0ACB1", fontSize: 10 },
+  breadcrumbCurrent: { color: "#526A76", fontSize: 9, fontWeight: "600", maxWidth: 150 },
   detailBody: { color: "#71808A", fontSize: 11, lineHeight: 17, marginTop: 7 },
   backButton: { borderWidth: 1, borderColor: "rgba(100,120,130,0.18)", borderRadius: 14, paddingHorizontal: 9, paddingVertical: 7 },
   backButtonText: { color: "#637A86", fontSize: 9, fontWeight: "600" },
