@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  AppState, SafeAreaView, ScrollView, View, Text, Pressable, TextInput,
+  AppState, Keyboard, SafeAreaView, ScrollView, View, Text, Pressable, TextInput,
   StyleSheet, Switch, Platform, KeyboardAvoidingView,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
@@ -235,7 +235,7 @@ export default function App() {
               <SectionLabel>Find a thread</SectionLabel>
               <View style={styles.searchRow}>
                 <Text style={styles.searchGlyph}>⌕</Text>
-                <TextInput accessibilityLabel="Search concepts across the atlas" value={search} onChangeText={setSearch} autoCapitalize="none" autoCorrect={false} placeholder="Search concepts across the atlas…" placeholderTextColor="#89959C" style={styles.searchInput} returnKeyType="search" />
+                <TextInput accessibilityLabel="Search concepts across the atlas" value={search} onChangeText={setSearch} autoCapitalize="none" autoCorrect={false} placeholder="Search concepts across the atlas…" placeholderTextColor="#89959C" style={styles.searchInput} returnKeyType="search" onSubmitEditing={() => Keyboard.dismiss()} />
                 {!!search && <Pressable accessibilityRole="button" accessibilityLabel="Clear atlas search" hitSlop={8} onPress={() => setSearch("")} style={styles.clearSearch}><Text style={styles.clearSearchText}>×</Text></Pressable>}
               </View>
               {search.trim().length > 0 && <View style={styles.results}>
@@ -263,7 +263,7 @@ export default function App() {
               ))}
             </View>
             <View style={styles.chatComposer}>
-              <TextInput accessibilityLabel="Write a local preview message" value={chatDraft} onChangeText={setChatDraft} maxLength={4000} placeholder="Write a message…" placeholderTextColor="#89959C" style={styles.chatInput} multiline returnKeyType="default" />
+              <TextInput accessibilityLabel="Write a local preview message" value={chatDraft} onChangeText={setChatDraft} maxLength={4000} placeholder="Write a message…" placeholderTextColor="#89959C" style={styles.chatInput} multiline textAlignVertical="top" returnKeyType="default" />
               <Pressable accessibilityRole="button" accessibilityLabel="Add local message" accessibilityState={{ disabled: !chatDraft.trim() }} disabled={!chatDraft.trim()} onPress={sendMessage} style={[styles.sendButton, !chatDraft.trim() && styles.sendButtonDisabled]}><Text style={styles.sendText}>↑</Text></Pressable>
             </View>
             <Text style={styles.footnote}>This is intentionally not an AI connection. A future integration will require a separately designed and explicitly authorized interface.</Text>
@@ -295,7 +295,7 @@ export default function App() {
               {ROOMS.map((room, index) => {
                 const open = expandedRoom === room.id;
                 return <View key={room.id} style={[styles.roomBlock, index === ROOMS.length - 1 && styles.roomBlockLast]}>
-                  <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setExpandedRoom(open ? null : room.id)} style={styles.roomRow}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`${open ? "Collapse" : "Expand"} ${room.name} room details`} accessibilityHint="Shows the purpose of this standalone room placeholder." accessibilityState={{ expanded: open }} onPress={() => setExpandedRoom(open ? null : room.id)} style={styles.roomRow}>
                     <View style={[styles.roomMark, { backgroundColor: ["#A6A18F","#879C91","#9A9BAE","#A58E9B","#8197A5","#9AA6A8"][index] }]} />
                     <View style={styles.roomCopy}><Text style={styles.settingTitle}>{room.name}</Text><Text style={styles.settingSub}>{room.verbs}</Text></View>
                     <Text style={styles.roomChevron}>{open ? "−" : "+"}</Text>
