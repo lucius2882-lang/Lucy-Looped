@@ -23,6 +23,7 @@ function falloff(x, y, spot) {
 export function startCompanions(host, { image, getState, onReady, onError }) {
   if (!host || !image) return null;
   const canvas = document.createElement('canvas');
+  canvas.dataset.scene = 'characters';
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   renderer.setClearColor(0x000000, 0);
@@ -40,7 +41,11 @@ export function startCompanions(host, { image, getState, onReady, onError }) {
     const y = (1 - rest[index * 3 + 1]) / 2;
     const protectStar = Math.min(1, falloff(x, y, star) * 3);
     return {
-      arms: arms.map(arm => falloff(x, y, arm) * (1 - protectStar)),
+      arms: arms.map(arm => {
+        const weight = falloff(x, y, arm) * (1 - protectStar);
+        const reach = Math.hypot(x - .47, y - .49);
+        return { weight, reach, localX: x - arm.x, localY: y - arm.y };
+      }),
       lip: (y - mouth.y) * falloff(x, y, mouth) * 2,
     };
   });
@@ -95,22 +100,29 @@ export function startCompanions(host, { image, getState, onReady, onError }) {
     const beat = speaking ? .23 + .55 * Math.abs(Math.sin(time * 15)) + .22 * Math.exp(-elapsed * 8) : 0;
     amplitude += (beat - amplitude) * .38;
     const curls = arms.map(arm => {
-      const phase = time * 1.45 + arm.phase;
-      return [Math.sin(phase) * arm.dx * motion, Math.cos(phase * .9) * arm.dy * motion];
+      const phase = time * 1.72 + arm.phase;
+      return {
+        side: Math.sin(phase) * arm.dx * 3.8 * motion,
+        lift: Math.cos(phase * .91) * arm.dy * 4.6 * motion,
+        bend: Math.sin(phase + .68) * .74 * motion,
+      };
     });
 
     vertices.forEach((vertex, index) => {
       let x = rest[index * 3];
       let y = rest[index * 3 + 1] - vertex.lip * amplitude * 1.8;
-      vertex.arms.forEach((weight, arm) => {
-        x += curls[arm][0] * weight;
-        y += curls[arm][1] * weight;
+      vertex.arms.forEach(({ weight, reach, localX, localY }, arm) => {
+        if (!weight) return;
+        const { side, lift, bend } = curls[arm];
+        const distal = .55 + reach * 1.42;
+        x += (side * distal - localY * bend) * weight;
+        y += (lift * distal - localX * bend) * weight;
       });
       positions.setXY(index, x, y);
     });
     positions.needsUpdate = true;
     model.position.y = .025 * Math.sin(time * 1.32) * motion;
-    model.rotation.z = .027 * Math.sin(time * .93) * motion;
+    model.rotation.z = .045 * Math.sin(time * .93) * motion;
     renderer.render(scene, camera);
     if (!painted) {
       painted = true;

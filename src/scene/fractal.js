@@ -1,5 +1,5 @@
 import {
-  AmbientLight, Color, DirectionalLight, Mesh, MeshPhysicalMaterial, PerspectiveCamera,
+  AmbientLight, Color, DirectionalLight, Group, Mesh, MeshPhysicalMaterial, PerspectiveCamera,
   Scene, SphereGeometry, WebGLRenderer,
 } from 'three';
 
@@ -15,8 +15,8 @@ const wave = (x, y, z, frequency) =>
   Math.cos((y - z * .58 + x * .16) * frequency) *
   Math.sin((z - x * .68 + y * .36) * frequency);
 
-function buildFractal() {
-  const geometry = new SphereGeometry(1, 144, 96);
+function buildFractal(widthSegments = 144, heightSegments = 96) {
+  const geometry = new SphereGeometry(1, widthSegments, heightSegments);
   const points = geometry.attributes.position;
   const colors = new Float32Array(points.count * 3);
   const pigment = new Color();
@@ -49,18 +49,28 @@ function buildFractal() {
 
 export function startFractal(host, { getState, onReady, onError }) {
   const canvas = document.createElement('canvas');
+  canvas.dataset.scene = 'fractal';
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(1.65, window.devicePixelRatio || 1));
   renderer.setClearColor(0x000000, 0);
   canvas.style.cssText = 'display:block;width:100%;height:100%';
   const scene = new Scene();
   const camera = new PerspectiveCamera(37, 1, .1, 16);
-  camera.position.z = 4.1;
+  camera.position.z = 4.50;
   const geometry = buildFractal();
   const material = new MeshPhysicalMaterial({
     vertexColors: true, roughness: .36, metalness: .12, clearcoat: .55, clearcoatRoughness: .2,
   });
   const mesh = new Mesh(geometry, material);
+  const orbit = new Group();
+  const fragmentGeometry = buildFractal(30, 22);
+  const fragments = Array.from({ length: 4 }, () => {
+    const fragment = new Mesh(fragmentGeometry, material);
+    fragment.scale.setScalar(.12);
+    orbit.add(fragment);
+    return fragment;
+  });
+  scene.add(orbit);
   scene.add(mesh, new AmbientLight('#b7cddd', 1.05));
   for (const [color, intensity, x, y, z] of [
     ['#fff0e1', 3.3, -2, 4, 4],
@@ -72,7 +82,7 @@ export function startFractal(host, { getState, onReady, onError }) {
     scene.add(light);
   }
 
-  let frame = 0, last = 0, dirty = true, ready = false, alive = true;
+  let frame = 0, last = 0, dirty = true, ready = false, alive = true, previousZoom;
   const clock = performance.now();
   const observer = new ResizeObserver(fit);
   function fit() {
@@ -85,12 +95,23 @@ export function startFractal(host, { getState, onReady, onError }) {
   function animate(now) {
     frame = requestAnimationFrame(animate);
     if (document.hidden || now - last < 33) return;
-    const { reducedMotion } = getState();
-    if (reducedMotion && !dirty) return;
+    const { reducedMotion, zoom = 0 } = getState();
+    if (reducedMotion && !dirty && zoom === previousZoom) return;
+    previousZoom = zoom;
     dirty = false;
     last = now;
     const time = reducedMotion ? 0 : (now - clock) / 1000;
+    const distance = 4.50 - .64 * clamp(zoom, 0, 1.65);
+    camera.position.z = reducedMotion ? distance : camera.position.z + (distance - camera.position.z) * .10;
     mesh.rotation.set(.24 + .09 * Math.sin(time * .25), -.68 + time * .27, -.20);
+    orbit.visible = zoom > 0;
+    orbit.rotation.set(.27, 0, -.21 + .09 * Math.sin(time * .5));
+    fragments.forEach((fragment, index) => {
+      const angle = index * Math.PI / 2 + time * (.28 + .023 * index);
+      const spread = 1.08 + .26 * Math.sin(Math.min(1, (4.50 - camera.position.z) / .52) * Math.PI / 2);
+      fragment.position.set(Math.cos(angle) * spread, .64 * Math.sin(angle), .52 * Math.sin(angle + .6));
+      fragment.rotation.set(time * .27, -time * .34, angle);
+    });
     renderer.render(scene, camera);
     if (!ready) { ready = true; onReady?.(); }
   }
@@ -106,6 +127,7 @@ export function startFractal(host, { getState, onReady, onError }) {
     cancelAnimationFrame(frame);
     canvas.removeEventListener('webglcontextlost', lost);
     geometry.dispose();
+    fragmentGeometry.dispose();
     material.dispose();
     renderer.dispose();
     renderer.forceContextLoss();

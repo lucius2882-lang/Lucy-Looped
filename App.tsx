@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  AccessibilityInfo, Alert, Animated, AppState, Keyboard, ScrollView, View, Image, Pressable, TextInput,
+  AccessibilityInfo, Alert, Animated, AppState, Keyboard, ScrollView, View, Pressable, TextInput,
   StyleSheet, Switch, Platform, KeyboardAvoidingView, Text, useWindowDimensions,
 } from "react-native";
 import Svg, { Path } from "react-native-svg";
@@ -10,6 +10,7 @@ import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, 
 import { StatusBar } from "expo-status-bar";
 import * as Speech from "expo-speech";
 import LucyScene from "./src/components/LucyScene";
+import { LucyBubble } from "./src/components/LucyBubble";
 import { EcosystemMap } from "./src/components/EcosystemMap";
 import { allConcepts, findConcept, findConceptTrail, REGIONS } from "./src/data/ecosystem";
 
@@ -18,7 +19,6 @@ type Message = { id: number; text: string; time: string };
 type Room = { id: string; name: string; verbs: string; description: string };
 
 const LUCY_AVATAR = require("./assets/lucy-companions.png");
-const CHROME_STAGE = require("./assets/chrome-stage.jpg");
 
 const TAB_ICONS: Record<Tab, string> = {
   Ecosystem: "M10 2 L12 8 L18 10 L12 12 L10 18 L8 12 L2 10 L8 8 Z",
@@ -121,9 +121,10 @@ function useVisibleHeight() {
 function LucyInterface() {
   const visibleHeight = useVisibleHeight();
   const { height: windowHeight } = useWindowDimensions();
-  const shortScreen = (visibleHeight ?? windowHeight) < 665;
+  const bubbleSize = Math.min(116, Math.max(94, Math.floor((visibleHeight ?? windowHeight) * 0.18)));
   const [tab, setTab] = useState<Tab>("Ecosystem");
   const [regionId, setRegionId] = useState("mind");
+  const [atlasFocused, setAtlasFocused] = useState(false);
   const [conceptId, setConceptId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [chatDraft, setChatDraft] = useState("");
@@ -293,11 +294,13 @@ function LucyInterface() {
   };
 
   const chooseRegion = (id: string) => {
+    setAtlasFocused(true);
     setRegionId(id);
     setConceptId(null);
   };
 
   const chooseConcept = (id: string, nextRegionId = regionId) => {
+    setAtlasFocused(true);
     if (nextRegionId !== regionId) setRegionId(nextRegionId);
     setConceptId(id);
     setSearch("");
@@ -347,10 +350,12 @@ function LucyInterface() {
   return (
     <SafeAreaView style={[styles.safe, visibleHeight === undefined ? styles.flex : { height: visibleHeight, flexShrink: 0 }]}>
       <StatusBar style="light" />
-      <View pointerEvents="none" style={styles.metal} />
-      <View style={styles.header}>
+      <View pointerEvents="none" style={styles.metal} importantForAccessibility="no-hide-descendants">
+        <LucyScene variant="metal" speaking={false} boundary={0} reducedMotion={reduceMotion} />
+        <View style={styles.surfaceShade} />
+      </View>
+      {tab !== "Chat" && <View style={styles.header}>
         <Pressable accessibilityRole="button" accessibilityLabel="Call Lucy"
-          accessibilityState={{ expanded: tab === "Chat" && callActive }}
           onPress={openCall} style={({ pressed }) => [styles.identity, pressed && styles.pressed]}>
           <View style={styles.avatarBubble}>
             <Animated.View
@@ -377,7 +382,7 @@ function LucyInterface() {
           </View>
           <Text numberOfLines={1} style={styles.brand}>Lucy</Text>
         </Pressable>
-      </View>
+      </View>}
 
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         {tab === "Chat" ? (
@@ -389,34 +394,42 @@ function LucyInterface() {
               onContentSizeChange={() => { if (messages.length > 0 && !callActive && !speaking) chatScroll.current?.scrollToEnd({ animated: false }); }}
               keyboardShouldPersistTaps="handled"
             >
-              <View style={styles.cardHeading}>
-                <Text accessibilityRole="header" style={styles.sectionTitle}>Chat</Text>
-                <View style={styles.localStatus}>
-                  <View style={styles.statusDot} />
-                  <Text style={styles.statusText}>On this device</Text>
+              <View style={styles.callDock}>
+                <View style={styles.callHeader}>
+                  <Text accessibilityRole="header" style={styles.callTitle}>{callActive ? "Call preview" : "Chat"}</Text>
+                  {callActive ? <CallAction label="End call" disabled={cameraPending} onPress={closeCall} /> : (
+                    <View style={styles.localStatus}>
+                      <View style={styles.statusDot} />
+                      <Text style={styles.statusText}>On this device</Text>
+                    </View>
+                  )}
                 </View>
-              </View>
-              <View style={[styles.companionStage, shortScreen && styles.companionStageCompact]}>
-                <Image source={CHROME_STAGE} resizeMode="stretch" accessible={false} style={styles.stageMetal} />
-                <LucyScene speaking={speaking} boundary={wordBoundary} reducedMotion={reduceMotion} />
+                <View style={styles.bubbleRow}>
+                  <View style={styles.callColumn}>
+                    {callActive && <>
+                      <CallAction compact label="Front camera" disabled={cameraPending} selected={callFacing === "front"}
+                        onPress={() => callFacing === "front" ? setCallFacing(null) : void enableCamera(() => setCallFacing("front"))} />
+                      <CallAction compact label="Back camera" disabled={cameraPending} selected={callFacing === "back"}
+                        onPress={() => callFacing === "back" ? setCallFacing(null) : void enableCamera(() => setCallFacing("back"))} />
+                      <CallAction compact label="Share screen" disabled />
+                    </>}
+                  </View>
+                  <Pressable accessibilityRole={callActive ? "image" : "button"} accessibilityLabel={callActive ? "Lucy in her water bubble" : "Call Lucy"}
+                    disabled={callActive} onPress={openCall} style={styles.bubbleButton}>
+                    <LucyBubble size={bubbleSize} pulse={pulse} speaking={speaking} boundary={wordBoundary} reducedMotion={reduceMotion} />
+                  </Pressable>
+                  <View style={styles.callColumn}>
+                    {callActive && <>
+                      <CallAction compact label={callMuted ? "Unmute" : "Mute"} selected={callMuted} onPress={() => setCallMuted(value => !value)} />
+                      <CallAction compact label={callRecording ? "Stop recording" : "Record preview"} selected={callRecording}
+                        onPress={() => setCallRecording(value => !value)} />
+                      <CallAction compact label="Silence" selected={callSilenced} onPress={() => setCallSilenced(value => !value)} />
+                    </>}
+                  </View>
+                </View>
               </View>
               {callActive && (
                 <View style={styles.callStage}>
-                  <View style={styles.callHeader}>
-                    <Text accessibilityRole="header" style={styles.callTitle}>Call preview</Text>
-                    <CallAction label="End call" disabled={cameraPending} onPress={closeCall} />
-                  </View>
-                  <View style={styles.callActions}>
-                    <CallAction compact label="Front camera" disabled={cameraPending} selected={callFacing === "front"}
-                      onPress={() => callFacing === "front" ? setCallFacing(null) : void enableCamera(() => setCallFacing("front"))} />
-                    <CallAction compact label="Back camera" disabled={cameraPending} selected={callFacing === "back"}
-                      onPress={() => callFacing === "back" ? setCallFacing(null) : void enableCamera(() => setCallFacing("back"))} />
-                    <CallAction compact label="Share screen" disabled />
-                    <CallAction compact label={callMuted ? "Unmute" : "Mute"} selected={callMuted} onPress={() => setCallMuted(value => !value)} />
-                    <CallAction compact label={callRecording ? "Stop record preview" : "Record preview"} selected={callRecording}
-                      onPress={() => setCallRecording(value => !value)} />
-                    <CallAction compact label="Silence" selected={callSilenced} onPress={() => setCallSilenced(value => !value)} />
-                  </View>
                   <Text style={styles.callNote}>Camera stays on this device.</Text>
                   {callFacing && (
                     <CameraView
@@ -461,19 +474,24 @@ function LucyInterface() {
           <ScrollView key={tab} ref={screenScroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             {tab === "Ecosystem" && <>
               <View style={styles.card}>
-                <View style={styles.cardHeading}>
-                  <Text accessibilityRole="header" style={styles.sectionTitle}>Living Atlas</Text>
-                  <View style={styles.depthControl}>
-                    <Text style={styles.depthLabel}>Depth</Text>
-                    <Pressable accessibilityRole="button" accessibilityLabel="Decrease map depth" accessibilityState={{ disabled: depth === 1 }} disabled={depth === 1} onPress={() => setDepth(value => Math.max(1, value - 1))} style={[styles.depthButton, depth === 1 && styles.depthButtonDisabled]}><Text style={styles.depthButtonText}>−</Text></Pressable>
-                    <Text style={styles.depthValue}>{depth}</Text>
-                    <Pressable accessibilityRole="button" accessibilityLabel="Increase map depth" accessibilityState={{ disabled: depth === 2 }} disabled={depth === 2} onPress={() => setDepth(value => Math.min(2, value + 1))} style={[styles.depthButton, depth === 2 && styles.depthButtonDisabled]}><Text style={styles.depthButtonText}>+</Text></Pressable>
+                <View style={styles.atlasMasthead}>
+                  <View style={styles.cardHeading}>
+                    <Text accessibilityRole="header" style={styles.sectionTitle}>Living Atlas</Text>
+                    {atlasFocused && (
+                      <View style={styles.depthControl}>
+                        <Text style={styles.depthLabel}>Depth</Text>
+                        <Pressable accessibilityRole="button" accessibilityLabel="Decrease map depth" accessibilityState={{ disabled: depth === 1 }} disabled={depth === 1} onPress={() => setDepth(value => Math.max(1, value - 1))} style={[styles.depthButton, depth === 1 && styles.depthButtonDisabled]}><Text style={styles.depthButtonText}>−</Text></Pressable>
+                        <Text style={styles.depthValue}>{depth}</Text>
+                        <Pressable accessibilityRole="button" accessibilityLabel="Increase map depth" accessibilityState={{ disabled: depth === 2 }} disabled={depth === 2} onPress={() => setDepth(value => Math.min(2, value + 1))} style={[styles.depthButton, depth === 2 && styles.depthButtonDisabled]}><Text style={styles.depthButtonText}>+</Text></Pressable>
+                      </View>
+                    )}
                   </View>
-                </View>
-                <View style={styles.atlasSummary}>
-                  <View style={styles.metric}><Text style={styles.metricValue}>{REGIONS.length}</Text><Text style={styles.metricLabel}>Regions</Text></View>
-                  <View style={[styles.metric, styles.metricDivided]}><Text style={styles.metricValue}>{concepts.length}</Text><Text style={styles.metricLabel}>Concepts</Text></View>
-                  <View style={[styles.metric, styles.metricDivided]}><Text style={styles.metricValue}>{region.connections.length}</Text><Text style={styles.metricLabel}>Region links</Text></View>
+                  {atlasFocused ? (
+                    <Pressable accessibilityRole="button" accessibilityLabel="Back to atlas overview"
+                      onPress={() => { setAtlasFocused(false); setConceptId(null); }} style={styles.overviewBack}>
+                      <Text style={styles.backButtonText}>‹ All regions</Text>
+                    </Pressable>
+                  ) : <Text style={styles.metricLabel}>{REGIONS.length} regions · {concepts.length} concepts</Text>}
                 </View>
                 {selectedConcept && (
                   <View style={styles.breadcrumbs}>
@@ -490,17 +508,31 @@ function LucyInterface() {
                     ))}
                   </View>
                 )}
-                <EcosystemMap region={region} rootLabel={selectedConcept?.label ?? region.label} children={branches} depth={depth} reducedMotion={reduceMotion} onSelect={chooseConcept} />
-                <View style={styles.regionTabs} accessibilityRole="tablist">
-                  {REGIONS.map(item => (
-                    <Pressable key={item.id} accessibilityRole="tab" accessibilityLabel={`Show ${item.label} region`} accessibilityState={{ selected: regionId === item.id }} onPress={() => chooseRegion(item.id)} style={({ pressed }) => [
-                      styles.regionTab, pressed && styles.pressed,
-                    ]}>
-                      <View style={[styles.regionDot, { backgroundColor: item.color }]} />
-                      <Text style={[styles.regionTabText, regionId === item.id && styles.regionTabTextSelected]}>{REGION_NAMES[item.id] ?? item.label}</Text>
-                    </Pressable>
-                  ))}
-                </View>
+                {atlasFocused ? (
+                  <EcosystemMap region={region} rootLabel={selectedConcept?.label ?? region.label}
+                    children={branches} depth={depth} reducedMotion={reduceMotion}
+                    zoom={1 + Math.min(selectedTrail.length, 2) * 0.36} onSelect={chooseConcept} />
+                ) : (
+                  <View style={styles.atlasOverview}>
+                    <View style={styles.atlasGlobe}>
+                      <EcosystemMap region={region} rootLabel="" children={[]} depth={1} overview
+                        reducedMotion={reduceMotion} onSelect={chooseConcept} />
+                    </View>
+                    <View style={styles.atlasTiles}>
+                      {REGIONS.map(item => (
+                        <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`Explore ${item.label}`}
+                          onPress={() => chooseRegion(item.id)}
+                          style={({ pressed }) => [styles.atlasTile, pressed && styles.pressed]}>
+                          <View style={[styles.regionDot, { backgroundColor: item.color, boxShadow: `0 0 9px ${item.color}` }]} />
+                          <Text numberOfLines={1} style={[styles.atlasTileLabel, { textShadowColor: item.color }]}>{REGION_NAMES[item.id] ?? item.label}</Text>
+                          <Svg width={12} height={12} viewBox="0 0 12 12" accessible={false}>
+                            <Path d="M3 9L9 3M4 3H9V8" fill="none" stroke="#B8E4EF" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" />
+                          </Svg>
+                        </Pressable>
+                      ))}
+                    </View>
+                  </View>
+                )}
               </View>
 
               <View style={styles.searchCard}>
@@ -526,7 +558,7 @@ function LucyInterface() {
                 </View>}
               </View>
 
-              <View style={styles.detailCard}>
+              {atlasFocused && <View style={styles.detailCard}>
                 <SectionLabel>{selectedConcept ? "Concept" : "Region"}</SectionLabel>
                 <Text accessibilityRole="header" style={styles.detailTitle}>{selectedConcept?.label ?? region.label}</Text>
                 <Text style={styles.detailBody}>{selectedConcept ? selectedConcept.description : region.description}</Text>
@@ -551,7 +583,7 @@ function LucyInterface() {
                     })}
                   </View>
                 </View>
-              </View>
+              </View>}
             </>}
 
             {tab === "Presence" && <View style={styles.flex}>
@@ -659,14 +691,11 @@ const raisedType = {
 const styles = StyleSheet.create({
   safe: { backgroundColor: colors.surface },
   flex: { flex: 1 },
-  metal: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: colors.surface,
-    backgroundImage: "linear-gradient(163deg, #243339 0%, #121E24 20%, #0C1318 50%, #13191A 100%)",
-  },
+  metal: { ...StyleSheet.absoluteFill, backgroundColor: colors.surface },
+  surfaceShade: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(4,10,14,0.20)" },
   header: {
     alignSelf: "center", width: "100%", maxWidth: 680, paddingHorizontal: 16, paddingVertical: 8,
-    flexDirection: "row", alignItems: "center",
+    flexDirection: "row", alignItems: "center", backgroundColor: "rgba(5,13,18,0.78)",
     borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line,
   },
   tabGroup: {
@@ -703,11 +732,22 @@ const styles = StyleSheet.create({
   heroTitle: { ...raisedType, fontSize: 32, letterSpacing: -0.6, flexShrink: 1 },
   card: { paddingVertical: 4 },
   cardHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 4 },
-  atlasSummary: { flexDirection: "row", paddingVertical: 8, marginBottom: 12, marginTop: 2 },
-  metric: { flex: 1, paddingHorizontal: 10, gap: 3 },
-  metricDivided: { borderLeftWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
-  metricValue: { color: colors.text, fontSize: 22, fontWeight: "600", fontVariant: ["tabular-nums"] },
-  metricLabel: { color: colors.muted, fontSize: 12, fontWeight: "500" },
+  atlasMasthead: {
+    borderRadius: 13, paddingHorizontal: 11, paddingVertical: 8, marginBottom: 12,
+    backgroundColor: "rgba(6,17,23,0.74)",
+  },
+  metricLabel: { color: colors.muted, fontSize: 13, fontWeight: "500", marginBottom: 3 },
+  overviewBack: { alignSelf: "flex-start", minHeight: 40, justifyContent: "center" },
+  atlasOverview: { flexDirection: "row", alignItems: "flex-start", gap: 8, marginBottom: 7 },
+  atlasGlobe: { flex: 1.22, overflow: "hidden", borderRadius: 16 },
+  atlasTiles: { flex: 1, gap: 6 },
+  atlasTile: {
+    minHeight: 44, alignItems: "center", flexDirection: "row", gap: 6, paddingHorizontal: 9,
+    borderRadius: 10, borderColor: "rgba(217,242,255,0.30)", borderWidth: StyleSheet.hairlineWidth,
+    backgroundColor: "rgba(10,27,34,0.78)",
+    boxShadow: "inset 0 1px 0 rgba(222,251,255,0.16), 0 3px 10px rgba(0,8,12,0.25)",
+  },
+  atlasTileLabel: { color: "#F4FBFD", fontSize: 14, fontWeight: "600", flex: 1, textShadowRadius: 5, textShadowOffset: { width: 0, height: 0 } },
   sectionEyebrow: { color: colors.accent, fontSize: 14, letterSpacing: 1.3, fontWeight: "700" },
   sectionTitle: { ...raisedType, fontSize: 27, flexShrink: 1, marginRight: 6, letterSpacing: -0.55 },
   depthControl: { flexDirection: "row", alignItems: "center", gap: 2, flexShrink: 0 },
@@ -718,17 +758,10 @@ const styles = StyleSheet.create({
   },
   depthButtonDisabled: { opacity: 0.38 },
   depthValue: { color: colors.text, fontSize: 16, fontWeight: "700", minWidth: 10, textAlign: "center" },
-  regionTabs: { flexDirection: "row", flexWrap: "wrap", gap: 2, marginTop: 8 },
-  regionTab: {
-    flexGrow: 1, alignItems: "center", justifyContent: "center", gap: 4,
-    minHeight: 44, paddingHorizontal: 4, paddingVertical: 6,
-  },
   regionDot: { width: 5, height: 5, borderRadius: 3 },
-  regionTabText: { color: colors.muted, fontSize: 14, fontWeight: "600" },
-  regionTabTextSelected: { color: colors.accent, fontWeight: "700" },
-  detailCard: { marginTop: 15, paddingVertical: 12 },
+  detailCard: { marginTop: 15, padding: 12, borderRadius: 13, backgroundColor: "rgba(6,17,23,0.74)" },
   detailTitle: { color: colors.text, fontSize: 28, letterSpacing: -0.25, marginTop: 5, fontWeight: "700" },
-  breadcrumbs: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: 6, paddingHorizontal: 3, paddingBottom: 6 },
+  breadcrumbs: { backgroundColor: "rgba(6,17,23,0.74)", borderRadius: 9, flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: 6, paddingHorizontal: 3, paddingBottom: 6 },
   breadcrumbLink: { minHeight: 44, justifyContent: "center", paddingHorizontal: 5 },
   breadcrumbText: { color: colors.muted, fontSize: 13 },
   detailBody: { color: colors.muted, fontSize: 18, lineHeight: 24, marginTop: 6 },
@@ -742,7 +775,7 @@ const styles = StyleSheet.create({
   pillText: { color: colors.accent, fontSize: 19, fontWeight: "600" },
   leafNote: { color: colors.muted, fontSize: 16, marginTop: 11 },
   connectionArea: { borderTopWidth: 1, borderTopColor: colors.line, marginTop: 14 },
-  searchCard: { marginTop: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
+  searchCard: { marginTop: 10, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingHorizontal: 9, borderRadius: 12, backgroundColor: "rgba(6,17,23,0.81)" },
   searchRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 2, minHeight: 48 },
   searchGlyph: { color: colors.accent, fontSize: 22, marginRight: 8 },
   searchInput: { flex: 1, color: colors.text, fontSize: 18, paddingVertical: 10 },
@@ -763,40 +796,40 @@ const styles = StyleSheet.create({
     minHeight: 44, paddingHorizontal: 10, justifyContent: "center",
   },
   callButton: {
-    flexBasis: "30%", flexGrow: 1, paddingHorizontal: 5, paddingVertical: 7,
-    backgroundColor: "#18262D", borderColor: colors.line, borderWidth: StyleSheet.hairlineWidth, borderRadius: 10,
+    minHeight: 44, paddingHorizontal: 4, paddingVertical: 3,
+    backgroundColor: "rgba(30,47,56,0.79)", borderColor: colors.line, borderWidth: StyleSheet.hairlineWidth, borderRadius: 10,
   },
   callButtonLabel: { color: colors.text, fontSize: 13, textAlign: "center" },
   callActionSelected: { backgroundColor: "rgba(255,178,128,0.20)", borderRadius: 10, borderColor: colors.accent },
   callActionLabel: { color: colors.accent, fontSize: 15, fontWeight: "600" },
-  callStage: { gap: 3, paddingHorizontal: 8, paddingBottom: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
+  callStage: { gap: 3, marginTop: 8, paddingHorizontal: 8, paddingBottom: 10, borderRadius: 9, backgroundColor: "rgba(6,17,23,0.70)" },
   callHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   callNote: { color: colors.muted, fontSize: 15, lineHeight: 17, marginTop: 2 },
-  callTitle: { ...raisedType, fontSize: 28, letterSpacing: -0.38 },
-  callActions: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  callTitle: { ...raisedType, fontSize: 22, letterSpacing: -0.36, paddingVertical: 8 },
+  callDock: {
+    borderRadius: 18, paddingHorizontal: 9, paddingBottom: 9,
+    backgroundColor: "rgba(6,17,23,0.78)",
+    borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line,
+  },
+  bubbleRow: { flexDirection: "row", alignItems: "center", gap: 9, justifyContent: "space-between" },
+  callColumn: { flex: 1, gap: 4 },
+  bubbleButton: { alignItems: "center", justifyContent: "center" },
   presenceAction: { alignSelf: "flex-start", marginTop: 8 },
   cameraPreview: { width: "100%", height: 200, borderRadius: 14, overflow: "hidden", marginTop: 8 },
   chatScreen: { flex: 1, width: "100%", maxWidth: 680, alignSelf: "center", paddingHorizontal: 17, paddingVertical: 12 },
   chatWindow: { flex: 1, marginBottom: 10 },
   chatContent: { flexGrow: 1, paddingBottom: 4 },
-  companionStage: {
-    alignItems: "center", justifyContent: "center", aspectRatio: 1.58, maxHeight: 308,
-    overflow: "hidden", marginTop: 8, marginBottom: 12, borderRadius: 19,
-    backgroundColor: "#101C21", borderWidth: StyleSheet.hairlineWidth, borderColor: "#506068",
-  },
-  companionStageCompact: { maxHeight: 184 },
-  stageMetal: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
   localStatus: { flexDirection: "row", alignItems: "center", gap: 6 },
   statusDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#8AE3C9" },
   statusText: { color: colors.muted, fontSize: 12, fontWeight: "600" },
   readButton: { minHeight: 44, justifyContent: "center", paddingHorizontal: 8 },
   readLabel: { color: colors.accent, fontSize: 16, fontWeight: "600" },
-  chatWelcome: { paddingVertical: 12, paddingHorizontal: 2 },
+  chatWelcome: { alignSelf: "flex-start", marginTop: 11, paddingVertical: 8, paddingHorizontal: 11, borderRadius: 9, backgroundColor: "rgba(6,17,23,0.81)" },
   welcomeTitle: {
     color: colors.muted, fontWeight: "500", fontSize: 16, letterSpacing: 0,
   },
   introText: { color: colors.muted, fontSize: 18, lineHeight: 24, marginTop: 3 },
-  screenIntro: { paddingHorizontal: 4, paddingVertical: 11, marginBottom: 8 },
+  screenIntro: { paddingHorizontal: 11, paddingVertical: 11, marginBottom: 8, borderRadius: 13, backgroundColor: "rgba(6,17,23,0.78)" },
   messageWrap: { alignItems: "flex-end", paddingHorizontal: 4, marginVertical: 5 },
   messageTime: { color: colors.muted, fontSize: 14, marginBottom: 4, marginRight: 3 },
   messageBubble: { maxWidth: "88%", backgroundColor: "rgba(21,36,49,0.88)", paddingHorizontal: 12, paddingVertical: 9, borderRadius: 18 },
@@ -825,9 +858,9 @@ const styles = StyleSheet.create({
   settingCopy: { flex: 1, paddingRight: 12 },
   settingTitle: { color: colors.text, fontSize: 19, fontWeight: "600" },
   settingSub: { color: colors.muted, fontSize: 16, lineHeight: 21, marginTop: 2 },
-  privacyCard: { marginTop: 16, paddingHorizontal: 4 },
+  privacyCard: { marginTop: 16, padding: 10, borderRadius: 11, backgroundColor: "rgba(6,17,23,0.78)" },
   privacyTitle: { color: colors.accent, fontSize: 14, fontWeight: "700" },
-  roomsCard: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", paddingHorizontal: 4, rowGap: 4 },
+  roomsCard: { backgroundColor: "rgba(6,17,23,0.78)", borderRadius: 13, flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", paddingHorizontal: 4, rowGap: 4 },
   roomBlock: { width: "100%", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
   roomRow: { flexDirection: "row", alignItems: "center", paddingVertical: 9, gap: 12 },
   roomEmblem: {

@@ -9,6 +9,8 @@ type Props = {
   rootLabel: string;
   children: Concept[];
   depth: number;
+  overview?: boolean;
+  zoom?: number;
   reducedMotion: boolean;
   onSelect: (id: string) => void;
 };
@@ -104,18 +106,19 @@ function AtlasNode({ node, onPress }: { node: Node; onPress: () => void }) {
   );
 }
 
-export function EcosystemMap({ region, rootLabel, children, depth, reducedMotion, onSelect }: Props) {
+export function EcosystemMap({ region, rootLabel, children, depth, overview = false, zoom = 0, reducedMotion, onSelect }: Props) {
   const { nodes, edges } = useMemo(() => layoutGraph(children, depth > 1), [children, depth]);
-  const isLeaf = children.length === 0;
+  const isLeaf = !overview && children.length === 0;
+  const volume = overview ? "0 20 360 320" : isLeaf ? `0 88 ${WIDTH} 172` : `0 0 ${WIDTH} ${HEIGHT}`;
 
   return (
-    <View style={[styles.frame, isLeaf && styles.leafFrame]}>
+    <View style={[styles.frame, isLeaf && styles.leafFrame, overview && styles.overviewFrame]}>
       <Svg
         pointerEvents="none"
         style={StyleSheet.absoluteFill}
         width="100%"
         height="100%"
-        viewBox={isLeaf ? `0 88 ${WIDTH} 172` : `0 0 ${WIDTH} ${HEIGHT}`}
+        viewBox={volume}
         preserveAspectRatio="none"
       >
         <Defs>
@@ -147,18 +150,18 @@ export function EcosystemMap({ region, rootLabel, children, depth, reducedMotion
           );
         })}
       </Svg>
-      <View style={[styles.centerpiece, isLeaf && styles.leafCenterpiece]} pointerEvents="none">
-        <LucyScene variant="fractal" reducedMotion={reducedMotion} speaking={false} boundary={0} />
+      <View style={[styles.centerpiece, isLeaf && styles.leafCenterpiece, overview && styles.overviewCenterpiece]} pointerEvents="none">
+        <LucyScene variant="fractal" zoom={zoom} reducedMotion={reducedMotion} speaking={false} boundary={0} />
       </View>
       <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%"
-        viewBox={isLeaf ? `0 88 ${WIDTH} 172` : `0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none">
+        viewBox={volume} preserveAspectRatio="none">
         <Path d="M79 184C102 213 215 244 279 192" fill="none" stroke="#99E5DC"
           strokeWidth={0.95} strokeOpacity={0.68} strokeDasharray="3 5" />
         <Circle cx={236} cy={220} r={2.3} fill="#B4F2E5" fillOpacity={0.86} />
       </Svg>
-      <View style={[styles.root, isLeaf && styles.leafRoot]} pointerEvents="none">
+      {!overview && <View style={[styles.root, isLeaf && styles.leafRoot]} pointerEvents="none">
         <Text maxFontSizeMultiplier={1.18} style={styles.rootLabel}>{rootLabel}</Text>
-      </View>
+      </View>}
       {nodes.map(node => <AtlasNode key={node.id} node={node} onPress={() => onSelect(node.id)} />)}
     </View>
   );
@@ -167,13 +170,15 @@ export function EcosystemMap({ region, rootLabel, children, depth, reducedMotion
 const styles = StyleSheet.create({
   frame: {
     width: "100%", maxWidth: 455, aspectRatio: WIDTH / HEIGHT, alignSelf: "center",
-    backgroundColor: "#101A20", borderRadius: 21, overflow: "hidden",
+    backgroundColor: "rgba(8,20,26,0.76)", borderRadius: 21, overflow: "hidden",
     borderWidth: StyleSheet.hairlineWidth, borderColor: "#33494E",
   },
+  overviewFrame: { aspectRatio: 0.80, backgroundColor: "rgba(8,20,26,0.69)" },
   leafFrame: { aspectRatio: WIDTH / 172 },
   centerpiece: {
     position: "absolute", left: "29%", right: "29%", top: "26%", bottom: "34.46%",
   },
+  overviewCenterpiece: { left: "3%", right: "3%", top: "11%", bottom: "16%" },
   leafCenterpiece: { top: "5.2%", bottom: "18%", left: "29%", right: "29%" },
   root: { position: "absolute", left: "28%", right: "28%", top: "61%", alignItems: "center" },
   leafRoot: { top: "77%" },
@@ -191,5 +196,5 @@ const styles = StyleSheet.create({
     color: "#C5D9E0", fontSize: 11, lineHeight: 13, fontWeight: "600", textAlign: "center",
     paddingHorizontal: 4, paddingVertical: 2, textShadowColor: "#070E11", textShadowRadius: 3,
   },
-  branchLabel: { color: "#F1F8FA", fontSize: 13, lineHeight: 16, fontWeight: "700" },
+  branchLabel: { textShadowColor: "#80C8E7", textShadowRadius: 5, color: "#F1F8FA", fontSize: 13, lineHeight: 16, fontWeight: "700" },
 });

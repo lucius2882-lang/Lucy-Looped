@@ -9,11 +9,12 @@ import type { CompanionState } from "../scene/types";
 
 const pageAsset = require("../../assets/lucy-scene.html");
 const still = require("../../assets/lucy-companions.png");
+const metalStill = require("../../assets/liquid-silver.jpg");
 type SceneWebViewHandle = Pick<NativeWebView, "injectJavaScript">;
 // The SDK's WebView declaration intersects conflicting platform props.
 const WebView = NativeWebView as unknown as ComponentType<IOSWebViewProps & { ref?: Ref<SceneWebViewHandle> }>;
 
-export default function LucyScene({ variant = "characters", speaking, boundary, reducedMotion }: CompanionState) {
+export default function LucyScene({ variant = "characters", zoom = 0, speaking, boundary, reducedMotion }: CompanionState) {
   const [page, setPage] = useState<string>();
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -32,16 +33,18 @@ export default function LucyScene({ variant = "characters", speaking, boundary, 
 
   useEffect(() => {
     if (!ready) return;
-    const data = JSON.stringify({ speaking, reducedMotion, word: previousBoundary.current !== boundary });
+    const data = JSON.stringify({ speaking, reducedMotion, zoom, word: previousBoundary.current !== boundary });
     previousBoundary.current = boundary;
     webView.current?.injectJavaScript(`window.setLucyMotion?.(${data}); true;`);
-  }, [ready, speaking, boundary, reducedMotion]);
+  }, [ready, speaking, boundary, reducedMotion, zoom]);
 
   return (
-    <View style={variant === "fractal" ? styles.fractal : styles.scene} accessible
-      accessibilityLabel={variant === "fractal" ? "Three-dimensional fractal" : "Lucy and her orange starfish companion"}>
+    <View style={variant === "characters" ? styles.scene : styles.fractal} accessible={variant !== "metal"}
+      accessibilityLabel={variant === "fractal" ? "Three-dimensional fractal" :
+        variant === "characters" ? "Lucy and her orange starfish companion" : undefined}>
       {!ready && (variant === "fractal" ? <FractalFallback /> :
-        <Image source={still} style={styles.still} resizeMode="contain" accessible={false} />)}
+        <Image source={variant === "metal" ? metalStill : still} style={styles.still}
+          resizeMode={variant === "metal" ? "cover" : "contain"} accessible={false} />)}
       {!failed && page && (
         <WebView
           ref={webView}
@@ -64,7 +67,7 @@ export default function LucyScene({ variant = "characters", speaking, boundary, 
 }
 
 const styles = StyleSheet.create({
-  scene: { width: "65%", height: "84%", alignSelf: "center", overflow: "hidden" },
+  scene: { width: "88%", height: "88%", alignSelf: "center", overflow: "hidden" },
   fractal: { width: "100%", height: "100%", overflow: "hidden" },
   still: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
   webView: { ...StyleSheet.absoluteFill, backgroundColor: "transparent" },
