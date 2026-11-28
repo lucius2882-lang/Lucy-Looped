@@ -89,7 +89,6 @@ export function EcosystemMap({ region, rootLabel, children, depth, onSelect }: P
               strokeWidth="1.5"
               onPress={() => onSelect(point.id)}
               accessible
-              accessibilityRole="button"
               accessibilityLabel={`Open ${point.label}`}
             />
             <SvgText
