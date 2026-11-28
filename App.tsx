@@ -260,6 +260,7 @@ export default function App() {
         </Svg>
         </Animated.View>
         <Animated.View style={[styles.movingLight, { opacity: lightFlutter.interpolate({ inputRange: [0,1], outputRange: [0.12,0.48] }), transform: [{ translateX: lightFlutter.interpolate({ inputRange: [0,1], outputRange: [-34,26] }) }, { translateY: lightFlutter.interpolate({ inputRange: [0,1], outputRange: [18,-24] }) }] }]} />
+        <Animated.View style={[styles.currentSpark, { opacity: currentPulse.interpolate({ inputRange: [0,1], outputRange: [0.35,1] }), transform: [{ translateX: currentPulse.interpolate({ inputRange: [0,1], outputRange: [0,112] }) }, { scale: currentPulse.interpolate({ inputRange: [0,1], outputRange: [0.7,1.25] }) }] }]} />
       </View>
       {tab !== "Chat" && <View style={styles.header}>
         <View>
@@ -495,6 +496,7 @@ const styles = StyleSheet.create({
   ambientField: { ...StyleSheet.absoluteFillObject, overflow: "hidden" },
   fractalAtmosphere: { ...StyleSheet.absoluteFillObject, opacity: 1 },
   movingLight: { position: "absolute", top: "18%", left: "12%", width: 270, height: 190, borderRadius: 140, backgroundColor: "#FFF2DF", shadowColor: "#FFFFFF", shadowOpacity: 0.9, shadowRadius: 45, elevation: 4 },
+  currentSpark: { position: "absolute", top: "11.3%", left: "13.8%", width: 8, height: 8, borderRadius: 4, backgroundColor: "#FFF7E8", shadowColor: "#FFF4D8", shadowOpacity: 1, shadowRadius: 12, elevation: 5 },
   ambient: { position: "absolute", top: -175, right: -130, width: 480, height: 480, borderRadius: 250, opacity: 0.52 },
   ambientOrb: { position: "absolute", width: 390, height: 390, borderRadius: 200, opacity: 0.42 },
   ambientOrbLeft: { top: 220, left: -255 },
