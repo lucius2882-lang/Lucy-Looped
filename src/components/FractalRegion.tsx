@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useId, useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, Path } from "react-native-svg";
 import type { Region } from "../data/ecosystem";
@@ -16,6 +16,7 @@ const SHAPES: Record<Region["form"], string> = {
 
 function makeBranches(seed: number, depth: number): Branch[] {
   const result: Branch[] = [];
+  const safeDepth = Math.max(1, Math.min(4, Math.floor(depth)));
   const random = (n: number) => {
     const x = Math.sin(n * 127.1 + seed * 311.7) * 43758.5453;
     return x - Math.floor(x);
@@ -41,12 +42,12 @@ function makeBranches(seed: number, depth: number): Branch[] {
 
   // A stable radial seed pattern gives each subject a coherent internal branching field.
   // The clip path below constrains every branch to the subject's recognizable silhouette.
-  const roots = 5 + depth * 2;
+  const roots = 5 + safeDepth * 2;
   for (let i = 0; i < roots; i++) {
     const angle = (Math.PI * 2 * i) / roots - Math.PI / 2;
     const startX = 160 + Math.cos(angle) * 5;
     const startY = 112 + Math.sin(angle) * 5;
-    grow(startX, startY, angle + (random(i + 3) - 0.5) * 0.38, 49, depth + 1, i + 1);
+    grow(startX, startY, angle + (random(i + 3) - 0.5) * 0.38, 49, safeDepth + 1, i + 1);
   }
   return result;
 }
@@ -57,7 +58,9 @@ function ShapeClip({ form }: { form: Region["form"] }) {
 }
 
 export function FractalRegion({ region, selected, depth, onPress }: Props) {
-  const branches = useMemo(() => makeBranches(REGION_SEEDS[region.id] ?? 3, depth), [region.id, depth]);
+  const clipId = `region-fractal-${useId().replace(/:/g, "")}`;
+  const safeDepth = Math.max(1, Math.min(4, Math.floor(depth)));
+  const branches = useMemo(() => makeBranches(REGION_SEEDS[region.id] ?? 3, safeDepth), [region.id, safeDepth]);
   const stroke = region.color;
 
   return (
@@ -65,11 +68,12 @@ export function FractalRegion({ region, selected, depth, onPress }: Props) {
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${region.label} fractal illustration. Tap to return to the region root.`}
+      accessibilityHint="Displays a subject-shaped branching illustration."
       style={[styles.touch, selected && styles.selected]}
     >
       <Svg width="100%" height="100%" viewBox="0 0 320 224">
         <Defs>
-          <ClipPath id="region-fractal-clip"><ShapeClip form={region.form} /></ClipPath>
+          <ClipPath id={clipId}><ShapeClip form={region.form} /></ClipPath>
         </Defs>
         <Circle cx="160" cy="112" r="91" fill={stroke} opacity={selected ? 0.075 : 0.035} />
         <Circle cx="160" cy="112" r="72" fill="none" stroke={stroke} strokeOpacity={selected ? 0.25 : 0.12} strokeWidth={1} />
@@ -96,7 +100,7 @@ export function FractalRegion({ region, selected, depth, onPress }: Props) {
           <Path d="M160 83 L160 153 M116 93 Q137 87 150 98 M116 111 Q137 105 150 116 M170 98 Q188 87 204 93 M170 116 Q188 105 204 111" fill="none" stroke={stroke} strokeWidth={1.05} strokeOpacity={0.5} />
         </>}
 
-        <G clipPath="url(#region-fractal-clip)">
+        <G clipPath={`url(#${clipId})`}>
           {branches.map((branch, index) => (
             <Path key={index} d={branch.d} fill="none" stroke={stroke} strokeWidth={branch.width} strokeOpacity={branch.opacity} strokeLinecap="round" />
           ))}
