@@ -1,5 +1,7 @@
 import { startCompanions } from "./companions";
 
+import { startFractal } from "./fractal";
+
 const motion = { reducedMotion: true, speaking: false, lastBoundary: 0 };
 window.setLucyMotion = ({ speaking, reducedMotion, word }) => {
   motion.speaking = speaking;
@@ -9,7 +11,9 @@ window.setLucyMotion = ({ speaking, reducedMotion, word }) => {
 
 const send = value => window.ReactNativeWebView?.postMessage(value);
 try {
-  const scene = startCompanions(document.getElementById("scene"), {
+  const start = document.documentElement.dataset.scene === "fractal" ? startFractal : startCompanions;
+  const scene = start(document.getElementById("scene"), {
+    image: window.lucyArtwork,
     getState: () => motion,
     onReady: () => send("ready"),
     onError: () => send("fallback"),

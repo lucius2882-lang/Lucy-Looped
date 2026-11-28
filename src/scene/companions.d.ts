@@ -7,6 +7,7 @@ export type CompanionMotion = {
 export function startCompanions(
   host: HTMLElement,
   options: {
+    image: string;
     getState: () => CompanionMotion;
     onReady?: () => void;
     onError?: () => void;

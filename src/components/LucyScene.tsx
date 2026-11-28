@@ -4,6 +4,7 @@ import { Asset } from "expo-asset";
 import { File } from "expo-file-system";
 import { WebView as NativeWebView } from "react-native-webview";
 import type { IOSWebViewProps } from "react-native-webview/lib/WebViewTypes";
+import { FractalFallback } from "./FractalFallback";
 import type { CompanionState } from "../scene/types";
 
 const pageAsset = require("../../assets/lucy-scene.html");
@@ -12,7 +13,7 @@ type SceneWebViewHandle = Pick<NativeWebView, "injectJavaScript">;
 // The SDK's WebView declaration intersects conflicting platform props.
 const WebView = NativeWebView as unknown as ComponentType<IOSWebViewProps & { ref?: Ref<SceneWebViewHandle> }>;
 
-export default function LucyScene({ speaking, boundary, reducedMotion }: CompanionState) {
+export default function LucyScene({ variant = "characters", speaking, boundary, reducedMotion }: CompanionState) {
   const [page, setPage] = useState<string>();
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -24,10 +25,10 @@ export default function LucyScene({ speaking, boundary, reducedMotion }: Compani
     void Asset.fromModule(pageAsset).downloadAsync().then(asset => {
       if (!asset.localUri) throw Error("Missing bundled avatar scene");
       return new File(asset.localUri).text();
-    }).then(html => { if (active) setPage(html); })
+    }).then(html => { if (active) setPage(html.replace('data-scene="characters"', `data-scene="${variant}"`)); })
       .catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
-  }, []);
+  }, [variant]);
 
   useEffect(() => {
     if (!ready) return;
@@ -37,14 +38,17 @@ export default function LucyScene({ speaking, boundary, reducedMotion }: Compani
   }, [ready, speaking, boundary, reducedMotion]);
 
   return (
-    <View style={styles.scene} accessible accessibilityLabel="Lucy and her orange starfish companion">
-      {!ready && <Image source={still} style={styles.still} resizeMode="contain" accessible={false} />}
+    <View style={variant === "fractal" ? styles.fractal : styles.scene} accessible
+      accessibilityLabel={variant === "fractal" ? "Three-dimensional fractal" : "Lucy and her orange starfish companion"}>
+      {!ready && (variant === "fractal" ? <FractalFallback /> :
+        <Image source={still} style={styles.still} resizeMode="contain" accessible={false} />)}
       {!failed && page && (
         <WebView
           ref={webView}
           style={StyleSheet.absoluteFill}
           containerStyle={styles.webView}
           source={{ html: page }}
+          originWhitelist={["about:blank"]}
           scrollEnabled={false}
           bounces={false}
           onShouldStartLoadWithRequest={request => request.url === "about:blank"}
@@ -60,7 +64,8 @@ export default function LucyScene({ speaking, boundary, reducedMotion }: Compani
 }
 
 const styles = StyleSheet.create({
-  scene: { width: "100%", maxWidth: 292, aspectRatio: 1.56, alignSelf: "center", overflow: "hidden" },
+  scene: { width: "65%", height: "84%", alignSelf: "center", overflow: "hidden" },
+  fractal: { width: "100%", height: "100%", overflow: "hidden" },
   still: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
   webView: { ...StyleSheet.absoluteFill, backgroundColor: "transparent" },
 });

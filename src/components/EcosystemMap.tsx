@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
-import { Image, Pressable, StyleSheet, View } from "react-native";
-import Svg, { Path } from "react-native-svg";
-import { GaramondText as Text } from "../typography";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import Svg, { Circle, Defs, Ellipse, G, Path, RadialGradient, Rect, Stop } from "react-native-svg";
+import LucyScene from "./LucyScene";
 import type { Concept, Region } from "../data/ecosystem";
 
 type Props = {
@@ -9,6 +9,7 @@ type Props = {
   rootLabel: string;
   children: Concept[];
   depth: number;
+  reducedMotion: boolean;
   onSelect: (id: string) => void;
 };
 
@@ -17,9 +18,8 @@ type Node = Position & { id: string; label: string; color: string; level: 1 | 2 
 type Edge = { from: Position; to: Node };
 
 const WIDTH = 360;
-const HEIGHT = 392;
+const HEIGHT = 378;
 const CENTER = { x: 180, y: 173 };
-const FRACTAL = require("../../assets/atlas-mandelbulb.png");
 const SPECTRUM = ["#E5909F", "#92D1E6", "#ECD0A4", "#91CDB1"];
 
 function layoutGraph(children: Concept[], showLeaves: boolean) {
@@ -35,11 +35,14 @@ function layoutGraph(children: Concept[], showLeaves: boolean) {
       label: child.label,
       color,
       level: 1,
-      x: children.length === 3 && bottom ? CENTER.x : right ? 270 : 90,
+      x: children.length === 3 && bottom ? CENTER.x : right ? 268 : 92,
       y: bottom ? 265 : 99,
     };
     nodes.push(branch);
-    edges.push({ from: CENTER, to: branch });
+    edges.push({
+      from: { x: CENTER.x + (right ? 36 : -36), y: CENTER.y + (bottom ? 30 : -34) },
+      to: branch,
+    });
 
     if (!showLeaves) return;
 
@@ -101,7 +104,7 @@ function AtlasNode({ node, onPress }: { node: Node; onPress: () => void }) {
   );
 }
 
-export function EcosystemMap({ region, rootLabel, children, depth, onSelect }: Props) {
+export function EcosystemMap({ region, rootLabel, children, depth, reducedMotion, onSelect }: Props) {
   const { nodes, edges } = useMemo(() => layoutGraph(children, depth > 1), [children, depth]);
   const isLeaf = children.length === 0;
 
@@ -115,20 +118,44 @@ export function EcosystemMap({ region, rootLabel, children, depth, onSelect }: P
         viewBox={isLeaf ? `0 88 ${WIDTH} 172` : `0 0 ${WIDTH} ${HEIGHT}`}
         preserveAspectRatio="none"
       >
+        <Defs>
+          <RadialGradient id="atlas-volume" cx="50%" cy="46%" rx="53%" ry="53%">
+            <Stop offset="0" stopColor={region.color} stopOpacity={0.23} />
+            <Stop offset=".58" stopColor="#1F4554" stopOpacity={0.25} />
+            <Stop offset="1" stopColor="#101A20" stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Rect width={WIDTH} height={HEIGHT} fill="url(#atlas-volume)" />
+        <G stroke="#8EB9C5" strokeOpacity={0.13} strokeWidth={0.65}>
+          {[42, 88, 134, 180, 226, 272, 318].map(x => <Path key={x} d={`M${x} 19V354`} strokeDasharray="1 5" />)}
+          {[37, 83, 129, 175, 221, 267, 313, 354].map(y => <Path key={y} d={`M21 ${y}H339`} strokeDasharray="1 5" />)}
+          <Circle cx={CENTER.x} cy={CENTER.y} r="70" fill="none" />
+          <Circle cx={CENTER.x} cy={CENTER.y} r="90" fill="none" strokeDasharray="2 5" />
+          <Ellipse cx={CENTER.x} cy={CENTER.y} rx="119" ry="43" fill="none" originX={180} originY={173} rotation={-21} />
+          <Ellipse cx={CENTER.x} cy={CENTER.y} rx="116" ry="37" fill="none" originX={180} originY={173} rotation={30} />
+        </G>
         {edges.map(({ from, to }) => {
-          const middleX = (from.x + to.x) / 2;
-          const thread = `M${from.x} ${from.y} C${middleX} ${from.y - 18} ${middleX} ${to.y + 18} ${to.x} ${to.y}`;
+          const midX = from.x + (to.x - from.x) * 0.58;
+          const turn = (to.y - from.y) * 0.24;
+          const thread = `M${from.x} ${from.y} C${midX} ${from.y + turn} ${midX} ${to.y - turn} ${to.x} ${to.y}`;
           return (
-            <Path key={to.id} d={thread} fill="none" stroke={to.color}
-              strokeWidth={to.level === 1 ? 1.5 : 1} strokeOpacity={0.6} />
+            <G key={to.id} fill="none" stroke={to.color}>
+              {to.level === 1 && <Path d={thread} strokeWidth={5} strokeOpacity={0.10} />}
+              <Path d={thread} strokeWidth={to.level === 1 ? 1.7 : 0.9}
+                strokeOpacity={to.level === 1 ? 0.92 : 0.61} strokeDasharray={to.level === 2 ? "3 3" : undefined} />
+            </G>
           );
         })}
       </Svg>
       <View style={[styles.centerpiece, isLeaf && styles.leafCenterpiece]} pointerEvents="none">
-        <View style={[styles.contactShadow, { backgroundColor: region.color }]} />
-        <Image source={FRACTAL} style={styles.fractal} resizeMode="contain" accessible={false} />
+        <LucyScene variant="fractal" reducedMotion={reducedMotion} speaking={false} boundary={0} />
       </View>
-
+      <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%"
+        viewBox={isLeaf ? `0 88 ${WIDTH} 172` : `0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none">
+        <Path d="M79 184C102 213 215 244 279 192" fill="none" stroke="#99E5DC"
+          strokeWidth={0.95} strokeOpacity={0.68} strokeDasharray="3 5" />
+        <Circle cx={236} cy={220} r={2.3} fill="#B4F2E5" fillOpacity={0.86} />
+      </Svg>
       <View style={[styles.root, isLeaf && styles.leafRoot]} pointerEvents="none">
         <Text maxFontSizeMultiplier={1.18} style={styles.rootLabel}>{rootLabel}</Text>
       </View>
@@ -139,22 +166,20 @@ export function EcosystemMap({ region, rootLabel, children, depth, onSelect }: P
 
 const styles = StyleSheet.create({
   frame: {
-    width: "100%",
-    aspectRatio: WIDTH / HEIGHT,
+    width: "100%", maxWidth: 455, aspectRatio: WIDTH / HEIGHT, alignSelf: "center",
+    backgroundColor: "#101A20", borderRadius: 21, overflow: "hidden",
+    borderWidth: StyleSheet.hairlineWidth, borderColor: "#33494E",
   },
   leafFrame: { aspectRatio: WIDTH / 172 },
   centerpiece: {
-    position: "absolute", left: "50%", top: "44.13%", width: 100, height: 88,
-    marginLeft: -50, marginTop: -45, alignItems: "center",
+    position: "absolute", left: "29%", right: "29%", top: "26%", bottom: "34.46%",
   },
-  leafCenterpiece: { top: "49.4%" },
-  contactShadow: { position: "absolute", bottom: 4, width: 58, height: 5, borderRadius: 20, opacity: 0.21 },
-  fractal: { width: 100, height: 88 },
-  root: { position: "absolute", left: "28%", right: "28%", top: "57%", alignItems: "center" },
-  leafRoot: { top: "76%" },
+  leafCenterpiece: { top: "5.2%", bottom: "18%", left: "29%", right: "29%" },
+  root: { position: "absolute", left: "28%", right: "28%", top: "61%", alignItems: "center" },
+  leafRoot: { top: "77%" },
   rootLabel: {
-    paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10, overflow: "hidden",
-    color: "#F2F6FA", fontSize: 16, fontWeight: "700", textAlign: "center",
+    paddingHorizontal: 8, paddingVertical: 4, borderRadius: 7, overflow: "hidden",
+    color: "#F3FAFC", backgroundColor: "#14262C", fontSize: 12, fontWeight: "700", textAlign: "center",
   },
   node: { position: "absolute", minHeight: 44, alignItems: "center", paddingHorizontal: 1, marginTop: -12 },
   nodeHalo: { width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center" },
@@ -163,8 +188,8 @@ const styles = StyleSheet.create({
   branchGem: { width: 16, height: 16, borderRadius: 8 },
   nodeLight: { width: 4, height: 4, borderRadius: 2 },
   nodeLabel: {
-    color: "#E9F0F6", fontSize: 13, lineHeight: 14, fontWeight: "600", textAlign: "center",
-    paddingHorizontal: 4, paddingVertical: 2,
+    color: "#C5D9E0", fontSize: 11, lineHeight: 13, fontWeight: "600", textAlign: "center",
+    paddingHorizontal: 4, paddingVertical: 2, textShadowColor: "#070E11", textShadowRadius: 3,
   },
-  branchLabel: { color: "#F3F8FC", fontSize: 15, lineHeight: 17, fontWeight: "700" },
+  branchLabel: { color: "#F1F8FA", fontSize: 13, lineHeight: 16, fontWeight: "700" },
 });
