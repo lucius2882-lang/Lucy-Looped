@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AppState, Keyboard, SafeAreaView, ScrollView, View, Text, Pressable, TextInput,
-  StyleSheet, Switch, Platform, KeyboardAvoidingView,
+  StyleSheet, Switch, Platform, KeyboardAvoidingView, Animated,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { Alert } from "react-native";
@@ -67,20 +67,33 @@ function TabButton({ label, selected, onPress }: { label: Tab; selected: boolean
 
 
 function OctopusMark() {
+  const bob = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const motion = Animated.loop(Animated.sequence([
+      Animated.timing(bob, { toValue: 1, duration: 1800, useNativeDriver: true }),
+      Animated.timing(bob, { toValue: 0, duration: 1800, useNativeDriver: true }),
+    ]));
+    motion.start();
+    return () => motion.stop();
+  }, [bob]);
   return (
-    <View style={styles.octopusMark}>
-      <Svg width={190} height={92} viewBox="0 0 190 92">
-        <Path d="M95 45 C76 36 65 18 42 19 C27 20 19 29 7 38 M95 48 C73 45 58 43 39 51 C26 57 19 66 8 73 M95 51 C77 59 70 72 54 82 C43 88 31 87 21 85 M95 43 C79 29 76 13 61 7 M95 43 C111 29 114 13 129 7 M95 45 C114 36 125 18 148 19 C163 20 171 29 183 38 M95 48 C117 45 132 43 151 51 C164 57 171 66 182 73 M95 51 C113 59 120 72 136 82 C147 88 159 87 169 85" fill="none" stroke="#416E70" strokeWidth="7" strokeLinecap="round" opacity=".18"/>
-        <Path d="M95 45 C76 36 65 18 42 19 C27 20 19 29 7 38 M95 48 C73 45 58 43 39 51 C26 57 19 66 8 73 M95 51 C77 59 70 72 54 82 C43 88 31 87 21 85 M95 43 C79 29 76 13 61 7 M95 43 C111 29 114 13 129 7 M95 45 C114 36 125 18 148 19 C163 20 171 29 183 38 M95 48 C117 45 132 43 151 51 C164 57 171 66 182 73 M95 51 C113 59 120 72 136 82 C147 88 159 87 169 85" fill="none" stroke="#789D99" strokeWidth="3.4" strokeLinecap="round"/>
-        {[[42,19],[39,51],[54,82],[61,7],[129,7],[148,19],[151,51],[136,82]].map(([cx,cy],i)=><Circle key={i} cx={cx} cy={cy} r="2.1" fill="#D8B49A"/>)}
-        <Path d="M95 6 C78 6 66 18 66 34 C66 50 78 59 95 59 C112 59 124 50 124 34 C124 18 112 6 95 6Z" fill="#DCE8E2" stroke="#527B79" strokeWidth="1.8"/>
-        <Path d="M73 21 Q95 8 117 21" fill="none" stroke="#FFFFFF" strokeWidth="2" opacity=".9"/>
-        <Path d="M80 37 L87 34 M103 34 L110 37" fill="none" stroke="#29484C" strokeWidth="2.7" strokeLinecap="round"/>
-        <Path d="M85 47 Q95 51 105 47" fill="none" stroke="#A66F69" strokeWidth="2" strokeLinecap="round"/>
-        <Path d="M73 57 Q95 67 117 57" fill="none" stroke="#FFFFFF" strokeWidth="1.2" opacity=".7"/>
+    <Animated.View style={[styles.octopusMark, { transform: [{ translateY: bob.interpolate({ inputRange: [0,1], outputRange: [2,-3] }), { scale: bob.interpolate({ inputRange: [0,1], outputRange: [0.985,1.015] }) }] }]}>
+      <Svg width={190} height={108} viewBox="0 0 190 108">
+        <Path d="M95 45 C76 36 65 18 42 19 C27 20 19 29 7 38 M95 48 C73 45 58 43 39 51 C26 57 19 66 8 73 M95 51 C77 59 70 72 54 82 C43 88 31 87 21 85 M95 43 C79 29 76 13 61 7 M95 43 C111 29 114 13 129 7 M95 45 C114 36 125 18 148 19 C163 20 171 29 183 38 M95 48 C117 45 132 43 151 51 C164 57 171 66 182 73 M95 51 C113 59 120 72 136 82 C147 88 159 87 169 85" fill="none" stroke="#6B172A" strokeWidth="7" strokeLinecap="round" opacity=".18"/>
+        <Path d="M95 45 C76 36 65 18 42 19 C27 20 19 29 7 38 M95 48 C73 45 58 43 39 51 C26 57 19 66 8 73 M95 51 C77 59 70 72 54 82 C43 88 31 87 21 85 M95 43 C79 29 76 13 61 7 M95 43 C111 29 114 13 129 7 M95 45 C114 36 125 18 148 19 C163 20 171 29 183 38 M95 48 C117 45 132 43 151 51 C164 57 171 66 182 73 M95 51 C113 59 120 72 136 82 C147 88 159 87 169 85" fill="none" stroke="#B51F3C" strokeWidth="3.4" strokeLinecap="round"/>
+        {[[42,19],[39,51],[54,82],[61,7],[129,7],[148,19],[151,51],[136,82]].map(([cx,cy],i)=><Circle key={i} cx={cx} cy={cy} r="2.1" fill="#F0C9D0"/>)}
+        <Path d="M95 6 C78 6 66 18 66 34 C66 50 78 59 95 59 C112 59 124 50 124 34 C124 18 112 6 95 6Z" fill="#C91F42" stroke="#761329" strokeWidth="1.8"/>
+        <Path d="M73 21 Q95 8 117 21" fill="none" stroke="#FFE5EA" strokeWidth="2" opacity=".95"/>
+        <Path d="M70 14 L79 2 L88 11 L95 0 L103 11 L112 2 L120 14 L116 22 L74 22Z" fill="#F4E8F0" stroke="#9D6A83" strokeWidth="1.5" strokeLinejoin="round"/>
+        <Path d="M79 2 L84 17 L95 0 L95 18 L103 11 L108 17 L112 2 M70 14 L120 14" fill="none" stroke="#FFFFFF" strokeWidth="1.2" opacity=".95"/>
+        <Path d="M95 0 L99 7 L95 13 L91 7Z" fill="#C91F42" stroke="#FFFFFF" strokeWidth=".8"/>
+
+        <Path d="M80 37 L87 34 M103 34 L110 37" fill="none" stroke="#FFF1F3" strokeWidth="2.7" strokeLinecap="round"/>
+        <Path d="M85 47 Q95 51 105 47" fill="none" stroke="#5E0D22" strokeWidth="2" strokeLinecap="round"/>
+        <Path d="M73 57 Q95 67 117 57" fill="none" stroke="#FFE5EA" strokeWidth="1.2" opacity=".85"/>
         {Array.from({length:5},(_,i)=><Circle key={i+8} cx={78+i*8.5} cy={64+(i%2)*3} r="1.2" fill="#D8B49A" opacity=".9"/>)}
       </Svg>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -106,6 +119,22 @@ export default function App() {
   const [expandedRoom, setExpandedRoom] = useState<string | null>(null);
   const [palette, setPalette] = useState<Palette>(() => getPalette());
   const [depth, setDepth] = useState(2);
+  const currentPulse = useRef(new Animated.Value(0)).current;
+  const lightFlutter = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const current = Animated.loop(Animated.sequence([
+      Animated.timing(currentPulse, { toValue: 1, duration: 1500, useNativeDriver: true }),
+      Animated.timing(currentPulse, { toValue: 0, duration: 1500, useNativeDriver: true }),
+    ]));
+    const light = Animated.loop(Animated.sequence([
+      Animated.timing(lightFlutter, { toValue: 1, duration: 2600, useNativeDriver: true }),
+      Animated.timing(lightFlutter, { toValue: 0.25, duration: 2100, useNativeDriver: true }),
+      Animated.timing(lightFlutter, { toValue: 0.7, duration: 1700, useNativeDriver: true }),
+    ]));
+    current.start(); light.start();
+    return () => { current.stop(); light.stop(); };
+  }, [currentPulse, lightFlutter]);
 
   useEffect(() => {
     const refresh = () => setPalette(getPalette());
@@ -214,7 +243,8 @@ export default function App() {
         <View style={[styles.ambient, { backgroundColor: palette.glow }]} />
         <View style={[styles.ambientOrb, styles.ambientOrbLeft, { backgroundColor: palette.haze }]} />
         <View style={[styles.ambientOrb, styles.ambientOrbLower, { backgroundColor: palette.reflect }]} />
-        <Svg width="100%" height="100%" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" style={styles.fractalAtmosphere}>
+        <Animated.View style={[styles.fractalAtmosphere, { opacity: currentPulse.interpolate({ inputRange: [0,1], outputRange: [0.58,1] }) }]}>
+        <Svg width="100%" height="100%" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
           <Path d="M-30 680 C55 610 74 520 138 470 C204 419 244 442 292 374 C333 315 330 235 425 178" fill="none" stroke="#557F7D" strokeWidth="1.4" opacity=".34"/>
           <Path d="M-20 700 C62 632 88 548 148 496 C210 443 258 468 306 397 C352 329 344 260 420 208" fill="none" stroke="#F4E8DC" strokeWidth="2" opacity=".62"/>
           <Path d="M138 470 C112 419 91 394 45 375 M138 470 C164 419 185 386 225 354 M148 496 C117 514 82 542 61 588 M148 496 C183 516 211 552 229 602 M292 374 C259 336 245 303 246 263 M292 374 C333 371 359 389 405 427 M306 397 C280 438 274 474 286 521" fill="none" stroke="#A97965" strokeWidth="1.1" opacity=".42"/>
@@ -228,6 +258,8 @@ export default function App() {
           <Path d="M0 745 C80 700 120 710 184 665 S300 626 390 680 M0 760 C80 715 120 725 184 680 S300 641 390 695" fill="none" stroke="#FFFFFF" strokeWidth="1.1" opacity=".45"/>
 
         </Svg>
+        </Animated.View>
+        <Animated.View style={[styles.movingLight, { opacity: lightFlutter.interpolate({ inputRange: [0,1], outputRange: [0.12,0.48] }), transform: [{ translateX: lightFlutter.interpolate({ inputRange: [0,1], outputRange: [-34,26] }), { translateY: lightFlutter.interpolate({ inputRange: [0,1], outputRange: [18,-24] }) }] }]} />
       </View>
       {tab !== "Chat" && <View style={styles.header}>
         <View>
@@ -462,6 +494,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   ambientField: { ...StyleSheet.absoluteFillObject, overflow: "hidden" },
   fractalAtmosphere: { ...StyleSheet.absoluteFillObject, opacity: 1 },
+  movingLight: { position: "absolute", top: "18%", left: "12%", width: 270, height: 190, borderRadius: 140, backgroundColor: "#FFF2DF", shadowColor: "#FFFFFF", shadowOpacity: 0.9, shadowRadius: 45, elevation: 4 },
   ambient: { position: "absolute", top: -175, right: -130, width: 480, height: 480, borderRadius: 250, opacity: 0.52 },
   ambientOrb: { position: "absolute", width: 390, height: 390, borderRadius: 200, opacity: 0.42 },
   ambientOrbLeft: { top: 220, left: -255 },
@@ -550,7 +583,7 @@ const styles = StyleSheet.create({
   chatMessagesContent: { flexGrow: 1, justifyContent: "flex-end", paddingVertical: 12 },
   chatQuiet: { color: "#879398", fontSize: 9, letterSpacing: 2, textAlign: "center", marginBottom: 18 },
   lucyIdle: { alignSelf: "center", alignItems: "center", justifyContent: "center", minWidth: 190, minHeight: 112, paddingHorizontal: 24, paddingVertical: 15, borderRadius: 60, backgroundColor: "rgba(238,246,242,0.22)", borderWidth: 1, borderColor: "rgba(255,255,255,0.55)", marginVertical: 12, shadowColor: "#365F60", shadowOpacity: 0.2, shadowRadius: 30, elevation: 3 },
-  octopusMark: { width: 190, height: 92, alignItems: "center", justifyContent: "center" },
+  octopusMark: { width: 190, height: 108, alignItems: "center", justifyContent: "center" },
   lucyCallCaption: { color: "#65777D", fontSize: 8, letterSpacing: 1.8, fontWeight: "700", marginTop: 2 },
   callStage: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 10, gap: 3, borderTopWidth: 1, borderBottomWidth: 1, borderColor: "rgba(105,124,130,0.16)", backgroundColor: "rgba(255,255,255,0.24)" },
   callRail: { flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: 4 },
