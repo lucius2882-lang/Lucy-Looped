@@ -23,7 +23,7 @@ The content model is independent of the renderer. Future persistence or data-sou
 
 ### Visual renderer — `src/components/FractalRegion.tsx`
 
-Uses deterministic seeded branching paths and region-specific SVG silhouettes. Deterministic seeds keep the structure stable between renders. The depth control bounds the branching work to avoid unbounded geometry generation on a phone.
+Uses a data-driven relationship map in `EcosystemMap.tsx`. Nodes and edges are generated from the selected concept's actual parent-child structure; selecting a node navigates to that concept, and the depth control reveals one or two semantic levels. The older silhouette renderer remains in the source as an isolated visual experiment, but is no longer mounted by the app.
 
 The current visual is a first procedural layer, not a finished spatial knowledge engine. The next iteration should separate:
 1. Semantic graph layout.
@@ -67,7 +67,7 @@ The current visual is a first procedural layer, not a finished spatial knowledge
 
 - The atlas is a finite curated concept tree, not an infinite or AI-generated knowledge graph.
 - Branching forms are procedurally drawn but do not yet encode the full semantic topology of the concept graph.
-- The map is a selectable, subject-shaped fractal illustration; full gesture-based pan/zoom and graph-aware spatial navigation are future stages.
+- The map now draws real parent-child relationships and supports node selection, but it is a compact two-level radial view rather than a full spatial/fractal knowledge universe. Cross-links between individual concepts, pan/zoom, and deeper graph navigation remain future stages.
 - Chat does not communicate with an AI service.
 - Presence switches do not access device sensors.
 - Room controls are informational only.
