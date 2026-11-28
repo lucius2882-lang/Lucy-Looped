@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "Lucy Looped",
+    "slug": "lucy-looped",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "backgroundColor": "#E9EDF0"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.lucylooped.app"
+    },
+    "android": {
+      "package": "com.lucylooped.app"
+    }
+  }
+}
