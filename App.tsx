@@ -170,13 +170,13 @@ export default function App() {
               <View style={styles.cardHeading}>
                 <View><SectionLabel>Fractal field</SectionLabel><Text style={styles.sectionTitle}>The ecosystem</Text></View>
                 <View style={styles.depthControl}>
-                  <Text style={styles.depthLabel}>DEPTH</Text>
-                  <Pressable accessibilityRole="button" accessibilityLabel="Decrease fractal depth" accessibilityState={{ disabled: depth === 1 }} disabled={depth === 1} onPress={() => setDepth(value => Math.max(1, value - 1))} hitSlop={8} style={[styles.depthButton, depth === 1 && styles.depthButtonDisabled]}><Text style={styles.depthButtonText}>−</Text></Pressable>
+                  <Text style={styles.depthLabel}>MAP DEPTH</Text>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Decrease map depth" accessibilityState={{ disabled: depth === 1 }} disabled={depth === 1} onPress={() => setDepth(value => Math.max(1, value - 1))} hitSlop={8} style={[styles.depthButton, depth === 1 && styles.depthButtonDisabled]}><Text style={styles.depthButtonText}>−</Text></Pressable>
                   <Text style={styles.depthValue}>{depth}</Text>
-                  <Pressable accessibilityRole="button" accessibilityLabel="Increase fractal depth" accessibilityState={{ disabled: depth === 2 }} disabled={depth === 2} onPress={() => setDepth(value => Math.min(2, value + 1))} hitSlop={8} style={[styles.depthButton, depth === 2 && styles.depthButtonDisabled]}><Text style={styles.depthButtonText}>+</Text></Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Increase map depth" accessibilityState={{ disabled: depth === 2 }} disabled={depth === 2} onPress={() => setDepth(value => Math.min(2, value + 1))} hitSlop={8} style={[styles.depthButton, depth === 2 && styles.depthButtonDisabled]}><Text style={styles.depthButtonText}>+</Text></Pressable>
                 </View>
               </View>
-              <Text style={styles.mapIntro}>Choose a region. Its structure changes with the subject.</Text>
+              <Text style={styles.mapIntro}>Choose a region, then select a node to follow its actual connections.</Text>
               <EcosystemMap region={region} rootLabel={selectedConcept?.label ?? region.label} children={selectedConcept?.children ?? region.concepts} depth={depth} onSelect={id => chooseConcept(id)} />
               <View style={styles.regionTabs} accessibilityRole="tablist">
                 {REGIONS.map(item => (
