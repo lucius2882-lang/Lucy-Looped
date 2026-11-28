@@ -47,7 +47,7 @@ function makeBranches(seed: number, depth: number): Branch[] {
     const angle = (Math.PI * 2 * i) / roots - Math.PI / 2;
     const startX = 160 + Math.cos(angle) * 5;
     const startY = 112 + Math.sin(angle) * 5;
-    grow(startX, startY, angle + (random(i + 3) - 0.5) * 0.38, 49, safeDepth + 1, i + 1);
+    grow(startX, startY, angle + (random(i + 3) - 0.5) * 0.38, 49, safeDepth, i + 1);
   }
   return result;
 }
