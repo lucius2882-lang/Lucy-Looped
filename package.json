@@ -10,7 +10,8 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "check:ecosystem": "node scripts/check-ecosystem.cjs",
-    "preview:go": "expo start --go --tunnel --port 19000"
+    "preview:go": "expo start --go --tunnel --port 19000",
+    "go": "(expo whoami || expo login --no-browser) && npm run preview:go"
   },
   "dependencies": {
     "expo": "^58.1.0",
