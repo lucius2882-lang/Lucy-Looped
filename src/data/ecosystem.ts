@@ -153,6 +153,19 @@ export function findConcept(region: Region, id: string): Concept | undefined {
   return visit(region.concepts);
 }
 
+export function findConceptTrail(region: Region, id: string): Concept[] | undefined {
+  const visit = (items: Concept[], ancestors: Concept[]): Concept[] | undefined => {
+    for (const item of items) {
+      const path = [...ancestors, item];
+      if (item.id === id) return path;
+      const nested = visit(item.children, path);
+      if (nested) return nested;
+    }
+    return undefined;
+  };
+  return visit(region.concepts, []);
+}
+
 export function allConcepts(): Array<{ id: string; label: string; description: string; regionId: string }> {
   const output: Array<{ id: string; label: string; description: string; regionId: string }> = [];
   const visit = (items: Concept[], regionId: string) => items.forEach(item => {
