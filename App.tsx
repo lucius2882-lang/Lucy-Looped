@@ -73,6 +73,7 @@ export default function App() {
   const [camera, setCamera] = useState(false);
   const [screen, setScreen] = useState(false);
   const [silent, setSilent] = useState(true);
+  const [presenceActive, setPresenceActive] = useState(false);
   const [expandedRoom, setExpandedRoom] = useState<string | null>(null);
   const [palette, setPalette] = useState<Palette>(() => getPalette());
   const [depth, setDepth] = useState(2);
@@ -253,6 +254,15 @@ export default function App() {
           </>}
 
           {tab === "Chat" && <View style={styles.panel}>
+            <View style={styles.chatTopRow}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Open Lucy presence" onPress={() => setTab("Presence")} style={styles.avatarButton}>
+                <View style={styles.avatarPlaceholder}><Text style={styles.avatarLetter}>L</Text></View>
+                <View><Text style={styles.avatarName}>Lucy</Text><Text style={styles.avatarStatus}>STANDALONE PREVIEW</Text></View>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Open call setup preview" onPress={() => { setPresenceActive(true); setTab("Presence"); }} style={styles.callButton}>
+                <Text style={styles.callButtonGlyph}>☎</Text><Text style={styles.callButtonText}>Call</Text>
+              </Pressable>
+            </View>
             <SectionLabel>Conversation space</SectionLabel>
             <Text style={styles.heroTitle}>A clear space{"\n"}to think together.</Text>
             <Text style={styles.heroSub}>A local interface preview. Messages remain on this screen and are not sent to Lucy or any server.</Text>
@@ -274,14 +284,16 @@ export default function App() {
             <Text style={styles.heroTitle}>Here, without{"\n"}interrupting.</Text>
             <Text style={styles.heroSub}>Presence is silent by default. Each input is independent and stays off until you choose it.</Text>
             <View style={styles.presenceVisual}>
-              <View style={styles.presenceRing}><View style={styles.presenceCore}><Text style={styles.presenceGlyph}>L</Text></View></View>
-              <Text style={styles.presenceCaption}>{silent ? "SILENT PRESENCE" : "PRESENCE SETTINGS"}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={presenceActive ? "Deactivate local presence preview" : "Activate local presence preview"} accessibilityState={{ selected: presenceActive }} onPress={() => setPresenceActive(value => !value)} style={[styles.presenceRing, presenceActive && styles.presenceRingActive]}>
+                <View style={[styles.presenceCore, presenceActive && styles.presenceCoreActive]}><Text style={styles.presenceGlyph}>L</Text></View>
+              </Pressable>
+              <Text style={styles.presenceCaption}>{presenceActive ? "PRESENCE PREVIEW ACTIVE" : "TAP LUCY TO ACTIVATE"}</Text>
             </View>
             <View style={styles.settingsCard}>
-              <View style={styles.settingRow}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Microphone</Text><Text style={styles.settingSub}>Audio input · currently local toggle only</Text></View><Switch accessibilityLabel="Microphone input, interface preview only" accessibilityHint="This switch does not activate the microphone." value={mic} onValueChange={setMic} trackColor={{ false: "#C7D0D4", true: "#8197A5" }} /></View>
-              <View style={styles.settingRow}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Camera</Text><Text style={styles.settingSub}>Visual input · no camera access requested</Text></View><Switch accessibilityLabel="Camera input, interface preview only" accessibilityHint="This switch does not access the camera." value={camera} onValueChange={setCamera} trackColor={{ false: "#C7D0D4", true: "#8197A5" }} /></View>
-              <View style={styles.settingRow}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Screen</Text><Text style={styles.settingSub}>Display input · no screen capture</Text></View><Switch accessibilityLabel="Screen input, interface preview only" accessibilityHint="This switch does not capture the screen." value={screen} onValueChange={setScreen} trackColor={{ false: "#C7D0D4", true: "#8197A5" }} /></View>
-              <View style={[styles.settingRow, styles.settingLast]}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Silent presence</Text><Text style={styles.settingSub}>Never initiates speech</Text></View><Switch accessibilityLabel="Silent presence preference" accessibilityHint="This is a local interface preference only." value={silent} onValueChange={setSilent} trackColor={{ false: "#C7D0D4", true: "#8197A5" }} /></View>
+              <View style={styles.settingRow}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Microphone</Text></View><Switch accessibilityLabel="Microphone input, interface preview only" accessibilityHint="This switch does not activate the microphone." value={mic} onValueChange={setMic} trackColor={{ false: "#C7D0D4", true: "#8197A5" }} /></View>
+              <View style={styles.settingRow}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Camera</Text></View><Switch accessibilityLabel="Camera input, interface preview only" accessibilityHint="This switch does not access the camera." value={camera} onValueChange={setCamera} trackColor={{ false: "#C7D0D4", true: "#8197A5" }} /></View>
+              <View style={styles.settingRow}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Screen</Text></View><Switch accessibilityLabel="Screen input, interface preview only" accessibilityHint="This switch does not capture the screen." value={screen} onValueChange={setScreen} trackColor={{ false: "#C7D0D4", true: "#8197A5" }} /></View>
+              <View style={[styles.settingRow, styles.settingLast]}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Silent presence</Text></View><Switch accessibilityLabel="Silent presence preference" accessibilityHint="This is a local interface preference only." value={silent} onValueChange={setSilent} trackColor={{ false: "#C7D0D4", true: "#8197A5" }} /></View>
             </View>
             <View style={styles.privacyCard}><Text style={styles.privacyTitle}>Nothing is listening.</Text><Text style={styles.detailBody}>These are interface-state controls only. They do not request permissions, activate sensors, or transmit data.</Text></View>
           </View>}
@@ -395,6 +407,15 @@ const styles = StyleSheet.create({
   noResults: { color: "#89969C", fontSize: 10, paddingVertical: 12 },
   arrow: { color: "#78909C", fontSize: 17 },
   panel: { paddingTop: 8 },
+  chatTopRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 22 },
+  avatarButton: { flexDirection: "row", alignItems: "center", gap: 10 },
+  avatarPlaceholder: { width: 48, height: 48, borderRadius: 24, backgroundColor: "#D8DDE0", borderWidth: 1, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center", shadowColor: "#667984", shadowOpacity: 0.16, shadowRadius: 10, elevation: 2 },
+  avatarLetter: { color: "#76545C", fontSize: 22, fontWeight: "300" },
+  avatarName: { color: "#25313B", fontSize: 14, fontWeight: "600" },
+  avatarStatus: { color: "#89969C", fontSize: 7, letterSpacing: 1, marginTop: 3 },
+  callButton: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 18, paddingHorizontal: 13, paddingVertical: 10, backgroundColor: "rgba(128,151,164,0.18)", borderWidth: 1, borderColor: "rgba(110,130,142,0.22)" },
+  callButtonGlyph: { color: "#536F7C", fontSize: 15 },
+  callButtonText: { color: "#536F7C", fontSize: 10, fontWeight: "600" },
   localNotice: { flexDirection: "row", alignItems: "center", gap: 7, marginTop: 16, alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 7, borderRadius: 15, backgroundColor: "rgba(255,255,255,0.55)" },
   localNoticeDot: { width: 5, height: 5, borderRadius: 4, backgroundColor: "#91A596" },
   localNoticeText: { color: "#73848D", fontSize: 7, letterSpacing: 1.1, fontWeight: "700" },
@@ -414,7 +435,9 @@ const styles = StyleSheet.create({
   footnote: { color: "#89969C", fontSize: 9, lineHeight: 15, marginTop: 12 },
   presenceVisual: { height: 190, alignItems: "center", justifyContent: "center" },
   presenceRing: { width: 138, height: 138, borderRadius: 70, borderWidth: 1, borderColor: "rgba(255,255,255,0.85)", backgroundColor: "rgba(255,255,255,0.2)", alignItems: "center", justifyContent: "center" },
+  presenceRingActive: { borderColor: "rgba(145,75,91,0.62)", backgroundColor: "rgba(145,75,91,0.08)" },
   presenceCore: { width: 104, height: 104, borderRadius: 54, backgroundColor: "rgba(255,255,255,0.72)", borderWidth: 1, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center", shadowColor: "#7B8E98", shadowOpacity: 0.15, shadowRadius: 24, elevation: 2 },
+  presenceCoreActive: { borderColor: "#A66C78", backgroundColor: "rgba(255,255,255,0.94)" },
   presenceGlyph: { color: "#8196A1", fontSize: 36, fontWeight: "300" },
   presenceCaption: { color: "#82919A", fontSize: 7, letterSpacing: 1.8, marginTop: 10 },
   settingsCard: { backgroundColor: "rgba(255,255,255,0.52)", borderRadius: 20, paddingHorizontal: 15, borderWidth: 1, borderColor: "rgba(255,255,255,0.82)" },
