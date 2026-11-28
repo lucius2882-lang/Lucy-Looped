@@ -415,7 +415,7 @@ export default function App() {
         </ScrollView>}
       </KeyboardAvoidingView>
 
-      {tab !== "Chat" && <View style={styles.bottomBar}><Text style={styles.bottomLabel}>L</Text><Text style={styles.bottomCaption}>A private space to explore.</Text><View style={styles.bottomIndicator} /></View>
+      {tab !== "Chat" && <View style={styles.bottomBar}><Text style={styles.bottomLabel}>L</Text><Text style={styles.bottomCaption}>A private space to explore.</Text><View style={styles.bottomIndicator} /></View>}
     </SafeAreaView>
   );
 }
