@@ -42,10 +42,12 @@ Start Expo:
 npx expo start
 ```
 
-Open Expo Go on an iPhone and scan the QR code. For a TypeScript check:
+Open Expo Go on an iPhone and scan the QR code. Run the source checks:
 
 ```bash
 npm run typecheck
+npm run check:ecosystem
+npx expo-doctor
 ```
 
 The app has not been verified on a physical device by this repository update. Run it in Expo Go and test the interaction and layout on the target iPhone.
