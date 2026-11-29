@@ -3,18 +3,22 @@ import { Asset } from "expo-asset";
 import { Image, StyleSheet, View } from "react-native";
 import type { LucyMood } from "../types";
 
-// Lucy's face of record: the approved v17 master still is her resting
-// face, keyed to an alpha channel so only the glass bubble itself
-// renders — no black box behind it. Her motion is the living loop
-// rendered from that same still, rebuilt as a seamless loop (its tail
-// crossfades into its head, so the end frame meets the start frame).
-// On web the loop ships as a VP9 video with a real alpha channel
-// (assets/lucy-living-loop.webm, alpha verified by decode), so the
-// bubble floats over the surface with true transparency — unmasked:
-// nothing clips it and nothing black backs it. A browser that cannot
-// play the alpha WebM simply keeps her resting face, the alpha still.
-// All assets are bundled with the app and stay on this device; nothing
-// is fetched.
+// Lucy's face of record: the approved v17 master still is her
+// resting face, re-keyed for the real bowl (v26) so the figures
+// themselves carry the alpha — no dark water, no disc, the
+// backdrop showing through the glass around her, the figures
+// fitted at 78% of the frame with headroom on every side. Her
+// motion is the living loop rendered from that same still,
+// rebuilt as a seamless loop (its tail crossfades into its
+// head). On web the loop ships as a VP9 video with a real alpha
+// channel (assets/lucy-living-loop.webm, alpha_mode=1 verified
+// by probe, encoded from the same keyed frames as the native
+// animated WebP), so the bowl floats over the surface with true
+// transparency — unmasked: nothing clips it and nothing black
+// backs it. A browser that cannot play the alpha WebM simply
+// keeps her resting face, the alpha still. All assets are
+// bundled with the app and stay on this device; nothing is
+// fetched.
 const still = require("../../assets/lucy-master-still.webp");
 const loopAlpha = require("../../assets/lucy-living-loop.webm");
 
@@ -79,11 +83,11 @@ export default function LucyScene({ speaking, reducedMotion }: LucyMood) {
 }
 
 const styles = StyleSheet.create({
-  // Matching the native scene: the assets are square with an
-  // inscribed circular alpha matte, cover-fit onto the glass at
-  // exactly 100% — an exact fit in a square frame, her natural
-  // aspect undistorted, nothing clipped at the rim. (The 105%
-  // overscan this once carried was the squeeze she named in v25.)
+  // Matching the native scene: the assets are square, the
+  // figures keyed to alpha and fitted inside the frame, cover-fit
+  // onto the glass at exactly 100% — her natural aspect
+  // undistorted, nothing clipped at the rim. (The 105% overscan
+  // this once carried was the squeeze she named in v25.)
   scene: { width: "100%", height: "100%", alignSelf: "center" },
   still: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
 });

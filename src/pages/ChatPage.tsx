@@ -10,7 +10,7 @@ import { GlassFill, GlassPanel } from "../components/Glass";
 import { Icon } from "../components/primitives";
 import type { useConversations } from "../data/conversations";
 import { useCameraGate, useMicrophone } from "../hooks/useSenses";
-import { glass, ink, radius } from "../theme";
+import { glass, glassScale, ink, radius } from "../theme";
 import type { LucyMood } from "../types";
 
 const RAIL_ICONS: Record<string, string> = {
@@ -216,7 +216,7 @@ export function ChatPage({ chat, mood, pulse, speak, stopSpeech, callActive, hal
     <View style={[styles.screen, keyboardHeight > 0 && { paddingBottom: keyboardHeight }]}>
       <Animated.View style={[styles.railWrap, { width: railWidth }]}>
         <Animated.View pointerEvents={railOpen ? "auto" : "none"} style={{ opacity: railAnim }}>
-          <GlassPanel radius={radius.lg} intensity={48} style={styles.rail} contentStyle={styles.railContent}>
+          <GlassPanel radius={radius.lg} tier="bar" style={styles.rail} contentStyle={styles.railContent}>
           <RailButton label="History" icon="history" onPress={() => { Keyboard.dismiss(); setHistoryOpen(true); }} />
           <RailButton label="New" icon="new" onPress={() => changeConversation()} />
           <RailButton
@@ -256,7 +256,7 @@ export function ChatPage({ chat, mood, pulse, speak, stopSpeech, callActive, hal
             onPress={() => setRailOpen(true)}
             style={({ pressed }) => [styles.handle, pressed && styles.pressed]}
           >
-            <GlassFill intensity={44} radius={radius.sm} />
+            <GlassFill tier="button" radius={radius.sm} />
             <Icon d={RAIL_ICONS.tools} size={17} color="#E9E9EB" width={1.5} />
             <Text style={styles.handleChevron}>›</Text>
           </Pressable>
@@ -302,13 +302,13 @@ export function ChatPage({ chat, mood, pulse, speak, stopSpeech, callActive, hal
             <View key={message.id} style={styles.messageWrap}>
               <Text style={styles.messageTime}>{message.time}</Text>
               <View style={styles.messageBubble}>
-                <GlassFill intensity={22} tint={glass.tintSoft} radius={radius.md} />
+                <GlassFill tier="chip" radius={radius.md} />
                 <Text style={styles.messageText}>{message.text}</Text>
               </View>
             </View>
           ))}
         </ScrollView>
-        <GlassPanel radius={radius.lg} intensity={54} contentStyle={styles.composerContent}>
+        <GlassPanel radius={radius.lg} tier="bar" contentStyle={styles.composerContent}>
           <TextInput
             accessibilityLabel="Write a local preview message"
             value={draft}
@@ -383,7 +383,7 @@ const styles = StyleSheet.create({
   handle: {
     width: 28, minHeight: 118, alignItems: "center", justifyContent: "center", gap: 7,
     paddingVertical: 12, borderRadius: radius.sm, overflow: "hidden",
-    borderWidth: 1, borderColor: glass.edgeBright, boxShadow: glass.shadowSoft,
+    borderWidth: 1, borderColor: glass.edgeBright, boxShadow: glassScale.shadowSoft,
   },
   handleChevron: { color: ink.accent, fontSize: 19, lineHeight: 20, fontWeight: "700" },
   main: { flex: 1, minWidth: 0 },

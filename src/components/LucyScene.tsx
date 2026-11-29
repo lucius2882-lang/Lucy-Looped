@@ -3,33 +3,34 @@ import { Animated, Easing, StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 import type { LucyMood } from "../types";
 
-// Lucy's face of record: the approved v17 master still is her resting
-// face, and her motion is the living loop rendered from that same
-// still, rebuilt as a seamless loop (its tail crossfades into its
-// head, so the end frame meets the start frame).
+// Lucy's face of record: the approved v17 master still is her
+// resting face, and her motion is the living loop rendered from
+// that same still, rebuilt as a seamless loop (its tail crossfades
+// into its head, so the end frame meets the start frame).
 //
-// Both assets are SQUARE crops taken from inside the source bubble's
-// disc, carrying a circular alpha matte inscribed in the square —
-// opaque inside the disc, transparent outside it, feathered at the
-// rim. On native the loop plays as an animated WebP with a real alpha
-// channel through expo-image. The scene renders cover-fit at EXACTLY
-// 100% inside the glass: the asset is square, the glass is a square
-// disc, so cover is an exact fit — her natural aspect, undistorted,
-// the whole artwork disc inside the ring and nothing of her clipped.
+// THE REAL BOWL (v26): both assets were RE-KEYED so the figures
+// themselves carry the alpha. The dark water that once filled a
+// disc behind her is gone — water was identified structurally
+// (dark regions connected to the old disc's rim) and keyed out,
+// leaving only a faint ghost of it, at most ~12% alpha, between
+// her tentacles: her oil-slick sheen surviving as a tint, as she
+// allowed. Air-bubble interiors keyed out too, so a bubble reads
+// as a bubble. The dissolve band of the loop (frames ~34–55,
+// where the crossfade superimposes two poses) is rescued against
+// the first frame's silhouette so the blend never eats her face;
+// in motion it reads as the underwater shimmer it always was.
+// The figures are fitted at 78% of the frame — a figure IN a
+// fishbowl, with headroom on every side, nothing touching the
+// rim. The bowl itself is the coded glass treatment in
+// LucyBubble; the backdrop shows through the pane around her.
+// On native the loop plays as an animated WebP with a real alpha
+// channel through expo-image, rendered at exactly 100% — her
+// natural aspect, undistorted (the v25 fit law stands).
 //
-// (v25, her word: "Lucy is too squished in the bubble." The assets
-// measure clean — square frames, the matte disc inscribed identically
-// in every frame. The squeeze was the scene's own 105% overscan zoom
-// inside the circular clip: it pushed her crown and Starry's tip
-// against the rim, cropped them there, and tightened her whole figure
-// in the frame — compounded whenever the glass's rectangle was not a
-// true square. The overscan is gone; the matte's own feathered rim
-// carries true artwork to the glass edge, so no hairline gap reads.)
-//
-// If the animation ever fails to load, her resting face — the alpha
-// still — is what remains. Under reduced motion she is still. Both
-// assets are bundled with the app and stay on this device; nothing is
-// fetched.
+// If the animation ever fails to load, her resting face — the
+// alpha still — is what remains. Under reduced motion she is
+// still. Both assets are bundled with the app and stay on this
+// device; nothing is fetched.
 const still = require("../../assets/lucy-master-still.webp");
 const loopAnim = require("../../assets/lucy-living-loop.webp");
 

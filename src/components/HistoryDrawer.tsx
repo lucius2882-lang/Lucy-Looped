@@ -3,7 +3,7 @@ import { Animated, Pressable, ScrollView, StyleSheet, View } from "react-native"
 import { BlurView } from "expo-blur";
 import { SurfaceText as Text } from "./SurfaceText";
 import type { Conversation } from "../data/conversations";
-import { glass, ink, radius } from "../theme";
+import { glass, glassScale, ink, radius } from "../theme";
 
 /**
  * The conversation history, as a sheet of frosted glass that slides
@@ -35,8 +35,8 @@ export function HistoryDrawer({ threads, activeId, reducedMotion, onClose, onCre
         }]}
       >
         <View pointerEvents="none" style={styles.frost}>
-          <BlurView intensity={68} tint="dark" style={StyleSheet.absoluteFill} />
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: glass.tintStrong }]} />
+          <BlurView intensity={glassScale.bar.blur} tint="dark" style={StyleSheet.absoluteFill} />
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: glassScale.bar.fill }]} />
           <View style={styles.edgeLight} />
         </View>
         <View style={styles.head}>

@@ -146,7 +146,7 @@ export function ControlsPage({ paused, killed, onPauseChange, onKillChange, paus
       </PageScroll>
 
       <View style={styles.switchBar}>
-        <GlassPanel radius={radius.lg} intensity={54} contentStyle={styles.switchContent}>
+        <GlassPanel radius={radius.lg} tier="panel" contentStyle={styles.switchContent}>
           <View style={styles.switchRow}>
             <View style={styles.switchCopy}>
               <Text serif style={styles.switchLabel}>Pause</Text>
@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   scroll: { flex: 1 },
   scrollSpacer: { height: 176 },
-  hero: { color: ink.display, fontSize: 38, fontWeight: "700", letterSpacing: -0.55, marginTop: 4, marginBottom: 14 },
+  hero: { color: ink.display, fontSize: 34, fontWeight: "700", letterSpacing: -0.4, marginTop: 4, marginBottom: 12 },
   room: { marginBottom: 12 },
   roomHead: { flexDirection: "row", alignItems: "center", gap: 12 },
   medallion: {
@@ -242,7 +242,7 @@ const styles = StyleSheet.create({
   roomTitles: { flex: 1, minWidth: 0 },
   roomName: { color: ink.primary, fontSize: 20, fontWeight: "700" },
   roomVerbs: { color: ink.muted, fontSize: 13, marginTop: 1 },
-  roomBody: { color: ink.body, fontSize: 15.5, lineHeight: 22, marginTop: 10 },
+  roomBody: { color: ink.body, fontSize: 15, lineHeight: 21, marginTop: 8 },
   // The master switches ride fixed at the foot of the page, above
   // the floating dock — the dock clearance is carried here so the
   // bar never slides beneath it.

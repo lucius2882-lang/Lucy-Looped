@@ -242,7 +242,7 @@ export default function App() {
             />
           )}
         </View>
-        <GlassPanel radius={radius.xl} intensity={55} style={styles.dock} contentStyle={styles.dockContent}>
+        <GlassPanel radius={radius.xl} tier="bar" style={styles.dock} contentStyle={styles.dockContent}>
           {TABS.map(name => {
             const selected = tab === name;
             return (

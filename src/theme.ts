@@ -88,6 +88,64 @@ export const glass = {
   shadowSoft: "0 10px 28px rgba(0,0,0,0.45)",
 };
 
+/**
+ * LIQUID GLASS (v26) — the optical spec, named values, per surface
+ * class. No component invents its own numbers again: every pane in
+ * the house takes its blur, its fill and its edge from this table.
+ *
+ * The vocabulary is the one she handed over — optical and material
+ * terms, not vibes:
+ * - THIN, LOW TINT, FLAT INTERFACE. The fill is a whisper of tint
+ *   over the backdrop blur — the class tints below run roughly
+ *   half the opacity of the smoked fills they replace. Nothing
+ *   milky, nothing plastic, no thick bevels, soft shadows only.
+ * - SPECULAR RIM. One thin highlight rides the LIGHT-FACING edge
+ *   of every surface — the top edge, where the mirror's light
+ *   travels — drawn at `specular` strength at its heart and
+ *   falling away toward the corners. It is what makes a panel
+ *   read as cut glass catching light instead of a gray box.
+ * - CHROMATIC DISPERSION, OUTER EDGE ONLY. A faint color split —
+ *   magenta one way, cyan the other, each at `dispersion`
+ *   strength — lives in the rim's outermost line and nowhere
+ *   else in the app.
+ * - The hierarchy is panels > bars > buttons > chips: panels
+ *   carry the deepest blur and the thinnest tint (the most
+ *   glass, the least milk); chips, the smallest in-glass
+ *   elements, carry the least blur.
+ *
+ * The backdrop the glass bends is her own: the skies under their
+ * opaque shiny filters, and the mirror's coded light moving
+ * through them. True refraction is not something a phone's blur
+ * performs; blur + specular rim + edge dispersion is how this
+ * look is honestly made, and the numbers below are that recipe,
+ * written down.
+ */
+export const glassScale = {
+  /** Primary panels: cards, the detail card, the switch bar. */
+  panel: { blur: 54, fill: "rgba(15,17,24,0.16)", edge: "rgba(240,244,250,0.15)" },
+  /** Bars: the dock, the Chat rail, the composer, the drawer. */
+  bar: { blur: 46, fill: "rgba(15,17,24,0.20)", edge: "rgba(240,244,250,0.16)" },
+  /** Buttons and pills: smaller panes, a touch more body. */
+  button: { blur: 34, fill: "rgba(18,20,28,0.24)", edge: "rgba(240,244,250,0.18)" },
+  /** Chips and small in-glass elements: the lightest glass. */
+  chip: { blur: 22, fill: "rgba(20,22,30,0.12)", edge: "rgba(240,244,250,0.13)" },
+  /** Specular rim strength at the heart of the light-facing edge. */
+  specular: 0.62,
+  /** Chromatic dispersion strength, outer edge only. */
+  dispersion: 0.13,
+  /** Soft shadows only — the deep 44px drop is retired. */
+  shadow: "0 10px 26px rgba(0,0,0,0.42)",
+  shadowSoft: "0 6px 18px rgba(0,0,0,0.36)",
+} as const;
+export type GlassTier = "panel" | "bar" | "button" | "chip";
+
+/**
+ * The spacing scale (v26, business register): one rhythm for the
+ * whole house — 4 / 8 / 12 / 16 / 24 — so pages cannot drift into
+ * their own ad-hoc gaps. Alignment is a property of the system.
+ */
+export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const;
+
 /** Recessed type reads dimmer than raised type: light sits in the cut. */
 export const ink = {
   /** Face color of lit display lettering. */
