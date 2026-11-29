@@ -1,7 +1,9 @@
-import { StyleSheet, Switch, View } from "react-native";
+import { useEffect, useState } from "react";
+import { StyleSheet, Switch, TextInput, View } from "react-native";
 import { SurfaceText as Text } from "../components/SurfaceText";
-import { Eyebrow, GlassCard, Icon, PageScroll } from "../components/primitives";
+import { Eyebrow, GlassButton, GlassCard, Icon, PageScroll } from "../components/primitives";
 import { GlassPanel } from "../components/Glass";
+import { hasKillPasscode, setKillPasscode, verifyKillPasscode } from "../data/killPasscode";
 import { glass, ink, layout, radius } from "../theme";
 
 const ROOM_ICONS: Record<string, string> = {
@@ -63,6 +65,61 @@ export function ControlsPage({ paused, killed, onPauseChange, onKillChange, paus
   pauseStatus: MasterStatus;
   killStatus: MasterStatus;
 }) {
+  // THE PASSCODE GATE (v25, her word: "Needs a passcode to flip
+  // kill switch"). The pause stays instant — it is the quick hand.
+  // The kill is guarded: flipping it in EITHER direction asks for
+  // her passcode first, and a wrong code changes nothing. Until a
+  // passcode exists, flipping the switch opens the set step
+  // instead (entered twice); completing the set throws the switch
+  // she asked for. The code is stored on-device only, as a salted
+  // iterated hash — see src/data/killPasscode.ts.
+  const [passcodeSet, setPasscodeSetState] = useState(false);
+  const [panel, setPanel] = useState<"none" | "set" | "verify">("none");
+  const [code, setCode] = useState("");
+  const [codeAgain, setCodeAgain] = useState("");
+  const [panelError, setPanelError] = useState("");
+
+  useEffect(() => {
+    let live = true;
+    void hasKillPasscode().then(found => { if (live) setPasscodeSetState(found); });
+    return () => { live = false; };
+  }, []);
+
+  const closePanel = () => {
+    setPanel("none");
+    setCode("");
+    setCodeAgain("");
+    setPanelError("");
+  };
+
+  const requestKillFlip = () => {
+    setPanelError("");
+    setPanel(passcodeSet ? "verify" : "set");
+  };
+
+  const confirmSet = () => {
+    if (code.length < 4) { setPanelError("Four characters at least."); return; }
+    if (code !== codeAgain) { setPanelError("The two entries do not match. Nothing was set."); return; }
+    const target = !killed;
+    void setKillPasscode(code).then(() => {
+      setPasscodeSetState(true);
+      closePanel();
+      onKillChange(target);
+    });
+  };
+
+  const confirmVerify = () => {
+    void verifyKillPasscode(code).then(ok => {
+      if (!ok) {
+        setPanelError("Wrong passcode. Nothing changed.");
+        setCode("");
+        return;
+      }
+      const target = !killed;
+      closePanel();
+      onKillChange(target);
+    });
+  };
   return (
     <View style={styles.root}>
       <PageScroll style={styles.scroll}>
@@ -109,17 +166,62 @@ export function ControlsPage({ paused, killed, onPauseChange, onKillChange, paus
             <View style={styles.switchCopy}>
               <Text serif style={[styles.switchLabel, styles.killLabel]}>Kill switch</Text>
               <Text style={[styles.switchDetail, killStatus.state === "failed" && styles.failedDetail]}>
-                {killed ? statusLine(killStatus, "Stopped. Only your hand lifts this.") : "Stops everything. Ends any call. Turns presence off."}
+                {killed
+                  ? statusLine(killStatus, "Stopped. Only your hand lifts this.")
+                  : passcodeSet
+                    ? "Stops everything. Ends any call. Turns presence off. Guarded by your passcode."
+                    : "Stops everything. Set a passcode to arm this switch."}
               </Text>
             </View>
             <Switch
               accessibilityLabel="Kill switch"
               value={killed}
-              onValueChange={onKillChange}
+              onValueChange={requestKillFlip}
               trackColor={{ false: "rgba(255,255,255,0.16)", true: "rgba(255,80,80,0.45)" }}
               thumbColor={killed ? "#FF5A5A" : "#C9CDD2"}
             />
           </View>
+          {panel !== "none" && (
+            <View style={styles.passcodePanel}>
+              <Text serif style={styles.passcodeTitle}>
+                {panel === "set" ? "Set the kill passcode" : killed ? "Lift the kill" : "Throw the kill"}
+              </Text>
+              <Text style={styles.passcodeCopy}>
+                {panel === "set"
+                  ? "Entered twice, stored on this device only — as a salted hash, never the code itself, never sent anywhere. Setting it throws the switch."
+                  : "Your passcode, before anything moves. A wrong code changes nothing."}
+              </Text>
+              <TextInput
+                accessibilityLabel={panel === "set" ? "New kill passcode" : "Kill passcode"}
+                value={code}
+                onChangeText={setCode}
+                secureTextEntry
+                autoCapitalize="none"
+                autoCorrect={false}
+                placeholder="Passcode"
+                placeholderTextColor={ink.muted}
+                style={styles.passcodeInput}
+              />
+              {panel === "set" && (
+                <TextInput
+                  accessibilityLabel="Repeat kill passcode"
+                  value={codeAgain}
+                  onChangeText={setCodeAgain}
+                  secureTextEntry
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  placeholder="Repeat passcode"
+                  placeholderTextColor={ink.muted}
+                  style={styles.passcodeInput}
+                />
+              )}
+              {panelError !== "" && <Text style={styles.passcodeError}>{panelError}</Text>}
+              <View style={styles.passcodeButtons}>
+                <GlassButton label={panel === "set" ? "Set passcode" : "Confirm"} bright onPress={panel === "set" ? confirmSet : confirmVerify} />
+                <GlassButton label="Cancel" onPress={closePanel} />
+              </View>
+            </View>
+          )}
         </GlassPanel>
       </View>
     </View>
@@ -156,4 +258,14 @@ const styles = StyleSheet.create({
   killLabel: { color: "#FF8A8A" },
   switchDetail: { color: ink.body, fontSize: 13, lineHeight: 17, marginTop: 1 },
   failedDetail: { color: "#FF8A8A" },
+  passcodePanel: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: glass.edge, paddingTop: 12, paddingBottom: 8 },
+  passcodeTitle: { color: ink.primary, fontSize: 16, fontWeight: "700" },
+  passcodeCopy: { color: ink.body, fontSize: 13, lineHeight: 18, marginTop: 3 },
+  passcodeInput: {
+    marginTop: 10, minHeight: 46, paddingHorizontal: 12, borderRadius: radius.md,
+    backgroundColor: glass.fill, borderWidth: 1, borderColor: glass.edge,
+    color: ink.primary, fontSize: 17,
+  },
+  passcodeError: { color: "#FF8A8A", fontSize: 13.5, marginTop: 8 },
+  passcodeButtons: { flexDirection: "row", gap: 10, marginTop: 12 },
 });
