@@ -1,49 +1,132 @@
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import {
-  Alert, Animated, Easing, Keyboard, Pressable, ScrollView, StyleSheet, TextInput, View,
+  Alert, Animated, Keyboard, Pressable, ScrollView, StyleSheet, TextInput, View,
 } from "react-native";
 import { CameraView, type CameraType } from "expo-camera";
+import Svg, { Path } from "react-native-svg";
 import { SurfaceText as Text } from "../components/SurfaceText";
 import { LucyBubble } from "../components/LucyBubble";
 import { HistoryDrawer } from "../components/HistoryDrawer";
-import { FlatFill, GlassFill, GlassPanel } from "../components/Glass";
+import { GlassFill } from "../components/Glass";
 import { Icon } from "../components/primitives";
 import type { useConversations } from "../data/conversations";
 import { useCameraGate, useMicrophone } from "../hooks/useSenses";
 import { BODY_FONT, glass, ink, radius } from "../theme";
 import type { LucyMood } from "../types";
 
-const RAIL_ICONS: Record<string, string> = {
-  history: "M4 6H18M4 11H14M4 16H18",
-  new: "M5 10H15M10 5V15",
-  read: "M4 9v6h4l5 4V5L8 9H4zM15.5 8.5a5 5 0 0 1 0 7",
-  call: "M4 2.5h3l1.6 4.6L6.2 8.6a12.5 12.5 0 0 0 5.2 5.2l1.5-2.4 4.6 1.6v3a2 2 0 0 1-2.1 2A16.5 16.5 0 0 1 2 4.6a2 2 0 0 1 2-2.1z",
-  tools: "M3 5 H17 M3 10 H17 M3 15 H17 M7 3 V7 M13 8 V12 M8 13 V17",
+/**
+ * CHAT, AS SHE COMPOSED IT (v32 — her reference image is the layout
+ * authority: "Make the chat window look just like this"). The page
+ * is her picture, made real:
+ *
+ * - A dark top bar with rounded bottom corners carries four slots.
+ *   Far left, the button that opens the list of chats hidden on the
+ *   side (her explicit reminder — the drawer's button, wearing a
+ *   list glyph in the gear's old slot). Then her status mark, lit
+ *   purple while a call is live or she is speaking, dim otherwise.
+ *   Then the funnel: the Read aloud toggle. Far right, the phone:
+ *   it starts the call, and ends it while one is live.
+ * - LUCY'S CIRCLE overlaps the bar at its center, hanging below its
+ *   bottom edge — a thick white ring, Lucy herself inside it, in
+ *   her bowl, living loop and all. "Circle at the top is where
+ *   Lucy goes." Tapping her starts the call, as everywhere.
+ * - Her messages sit RIGHT in filled purple bubbles (the violet
+ *   family of the house, deepened to #7C3AED so white text stays
+ *   legible); Lucy's sit LEFT in dark near-black bubbles. Every
+ *   bubble carries its timestamp INSIDE, at the lower right, in a
+ *   softened tone of its own text color. (The shell has no Lucy
+ *   reply source yet — the pipe is dormant by design — so in live
+ *   use the stream is the owner's until Lucy is connected; the
+ *   left treatment is hers, ready, and the message model carries
+ *   the author to prove it.)
+ * - The composer is a full-width dark pill: emoji face at her
+ *   left inside, "Type a message", paperclip and camera at her
+ *   right inside (the camera toggles the real front-camera
+ *   preview in the call area; the paperclip and the emoji ride
+ *   as quiet glyphs, as her picture shows them — this shell gives
+ *   them no invented function). OUTSIDE the pill, the big round
+ *   purple button, softly glowing: a microphone when the pill is
+ *   empty (it starts the call, the shell's voice route), a send
+ *   arrow the moment it holds text.
+ * - The old left rail is superseded by this composition; nothing
+ *   real was lost. History plus New live in the drawer, Read aloud
+ *   on the funnel, Call on the phone — and while a call is live a
+ *   strip of the old call stack (Front, Back, Mute, Record,
+ *   Silence, End call) rides above the composer. The one rail item
+ *   not carried over is Share, which was a permanently disabled
+ *   placeholder and never a function.
+ *
+ * THE KEYBOARD LAW (v25, her word: "When you go to write the
+ * keyboard covers the text being typed") stands untouched: the
+ * page takes the keyboard's own reported height as bottom
+ * padding, so the composer and the words being typed ride above
+ * the keys and the message list shrinks in the space that remains.
+ */
+
+const PURPLE = "#8B5CF6";
+const PURPLE_DEEP = "#7C3AED";
+const PURPLE_SOFT = "#A78BFA";
+
+const GLYPHS: Record<string, string> = {
+  // The list of chats: three ruled lines with their dots.
+  chats: "M7.2 5.4 H17 M7.2 10 H17 M7.2 14.6 H13 M3.9 5.4 H4 M3.9 10 H4 M3.9 14.6 H4",
+  // The funnel, echoing her picture's mark, with its dot below.
+  funnel: "M4 4.6 H16 L11.3 10.1 V13.9 L8.7 15.5 V10.1 Z M10 17.4 H10.05",
+  emoji: "M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0 M7.2 8.8 H7.25 M12.8 8.8 H12.85 M6.8 12.1a4.4 4.4 0 0 0 6.4 0",
+  paperclip: "M15.2 8.4 L9.1 14.5a3.18 3.18 0 0 1-4.5-4.5 L11 3.6a4.77 4.77 0 1 1 6.75 6.75 L11.6 16.9a3.18 3.18 0 0 1-4.5-4.5 L13.2 6.3",
+  camera: "M3.5 7.6 A1.6 1.6 0 0 1 5.1 6 H6.9 L8.1 4.1 H11.9 L13.1 6 H14.9 A1.6 1.6 0 0 1 16.5 7.6 V14.9 A1.6 1.6 0 0 1 14.9 16.5 H5.1 A1.6 1.6 0 0 1 3.5 14.9 Z M10 13.4 a2.8 2.8 0 1 0 0-5.6 a2.8 2.8 0 0 0 0 5.6",
 };
 
-function RailButton({ label, icon, selected = false, disabled = false, onPress }: {
-  label: string;
-  icon: string;
-  selected?: boolean;
-  disabled?: boolean;
-  onPress: () => void;
-}) {
+/** Her status mark: a small flame, filled — purple at full light
+ *  while she is live (a call up, or speaking), dim violet at rest. */
+function StatusFlame({ lit }: { lit: boolean }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ selected, disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [styles.railButton, selected && styles.railButtonSelected, (disabled || pressed) && styles.pressed]}
-    >
-      <Icon d={RAIL_ICONS[icon]} size={23} color={selected ? ink.accent : "#E9E9EB"} width={1.5} />
-      <Text subhead style={[styles.railLabel, selected && styles.railLabelSelected]}>{label}</Text>
-    </Pressable>
+    <Svg accessible={false} width={27} height={27} viewBox="0 0 20 20">
+      <Path
+        d="M10 1.9c.7 3.3-1.1 5.1-2.6 6.9C5.8 10.7 4.9 12.1 4.9 14A5.1 5.1 0 0 0 10 19.1 5.1 5.1 0 0 0 15.1 14c0-1.6-.7-2.9-1.6-4.1-.5 1-1.2 1.8-2.2 2.2.4-2.4-.2-5.6-1.3-8.2z"
+        fill={lit ? PURPLE : "rgba(139,92,246,0.32)"}
+      />
+    </Svg>
   );
 }
 
-function RailAction({ label, selected = false, disabled = false, onPress }: {
+/** The handset, filled as her picture draws it. */
+function PhoneGlyph({ active }: { active: boolean }) {
+  return (
+    <Svg accessible={false} width={25} height={25} viewBox="0 0 20 20">
+      <Path
+        d="M4 2.5h3l1.6 4.6L6.2 8.6a12.5 12.5 0 0 0 5.2 5.2l1.5-2.4 4.6 1.6v3a2 2 0 0 1-2.1 2A16.5 16.5 0 0 1 2 4.6a2 2 0 0 1 2-2.1z"
+        fill={active ? PURPLE_SOFT : "#F2F3F5"}
+      />
+    </Svg>
+  );
+}
+
+/** The microphone on the round button, white on purple. */
+function MicGlyph() {
+  return (
+    <Svg accessible={false} width={27} height={27} viewBox="0 0 20 20">
+      <Path
+        d="M10 2.6a1.9 1.9 0 0 1 1.9 1.9v4.7a1.9 1.9 0 1 1-3.8 0V4.5A1.9 1.9 0 0 1 10 2.6z M5.7 8.4a4.3 4.3 0 0 0 8.6 0 M10 12.7v3.1 M7.3 17.6h5.4"
+        fill="none" stroke="#FFFFFF" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+/** The send arrow-plane on the round button, white on purple. */
+function SendGlyph() {
+  return (
+    <Svg accessible={false} width={25} height={25} viewBox="0 0 20 20">
+      <Path
+        d="M17.6 2.4 L9.2 10.8 M17.6 2.4 L12.9 17.6 L9.2 10.8 L2.4 7.6 Z"
+        fill="none" stroke="#FFFFFF" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+function CallChip({ label, selected = false, disabled = false, onPress }: {
   label: string;
   selected?: boolean;
   disabled?: boolean;
@@ -55,39 +138,23 @@ function RailAction({ label, selected = false, disabled = false, onPress }: {
       accessibilityState={{ disabled, selected }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.railAction, selected && styles.railActionSelected, (disabled || pressed) && styles.pressed]}
+      style={({ pressed }) => [styles.chip, selected && styles.chipSelected, (disabled || pressed) && styles.pressed]}
     >
-      <Text style={styles.railActionLabel}>{label}</Text>
+      <GlassFill intensity={34} radius={radius.sm} />
+      <Text style={[styles.chipLabel, selected && styles.chipLabelSelected]}>{label}</Text>
     </Pressable>
   );
 }
 
 type Chat = ReturnType<typeof useConversations>;
 
-/**
- * Chat. A slim header rides above this page in the shell (Lucy
- * alone, centered — tapping her starts a call). The page itself is a
- * row: every tool lives down the LEFT RAIL, and the conversation owns
- * the rest of the space.
- *
- * The rail is glass, sized to its contents — no empty column under
- * the tools — and it folds away entirely on her tap, leaving a slim
- * glass edge handle; the conversation takes the full width while it
- * is folded. When a call is live the rail grows the full call stack.
- * The welcome bubble in the empty conversation is the page's second
- * sanctioned Lucy, and tapping it starts a call like every Lucy.
- *
- * THE KEYBOARD LAW (v25, her word: "When you go to write the
- * keyboard covers the text being typed"): the composer NEVER sits
- * under the keyboard. The page listens for the keyboard's own
- * reported height and gives the screen exactly that much bottom
- * padding while it is up, so the composer and the words being typed
- * ride above the keyboard's top edge and the message list shrinks
- * and scrolls in the space that remains. When the keyboard closes,
- * the padding returns to the dock clearance. (The first build of
- * this page had no keyboard handling at all — on her phone the
- * composer simply vanished behind the keys.)
- */
+/** Stored times arrive as the device wrote them ("4:09 PM"); her
+ *  picture writes them soft — "4:09 pm". Display-side only; the
+ *  stored string is never rewritten. */
+function softTime(time: string) {
+  return time.replace(/([AP])M\b/g, match => match.toLowerCase());
+}
+
 export function ChatPage({ chat, mood, pulse, speak, stopSpeech, callActive, halted, onReport, onStartCall, onEndCall }: {
   chat: Chat;
   mood: LucyMood;
@@ -103,8 +170,6 @@ export function ChatPage({ chat, mood, pulse, speak, stopSpeech, callActive, hal
   const { messages, draft, setDraft } = chat;
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [railOpen, setRailOpen] = useState(true);
-  const railAnim = useRef(new Animated.Value(1)).current;
   const [facing, setFacing] = useState<CameraType | null>(null);
   const [muted, setMuted] = useState(false);
   const [silenced, setSilenced] = useState(false);
@@ -112,17 +177,6 @@ export function ChatPage({ chat, mood, pulse, speak, stopSpeech, callActive, hal
   const microphone = useMicrophone();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const { speaking, reducedMotion } = mood;
-
-  useEffect(() => {
-    Animated.timing(railAnim, {
-      toValue: railOpen ? 1 : 0,
-      duration: reducedMotion ? 0 : 280,
-      easing: Easing.inOut(Easing.ease),
-      useNativeDriver: false,
-    }).start();
-  }, [railOpen, reducedMotion, railAnim]);
-  const railWidth = railAnim.interpolate({ inputRange: [0, 1], outputRange: [30, 92] });
-  const handleOpacity = railAnim.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
 
   useEffect(() => {
     if (messages.length === 0) return;
@@ -193,6 +247,18 @@ export function ChatPage({ chat, mood, pulse, speak, stopSpeech, callActive, hal
     void cameraGate.ensure(() => setFacing(next));
   };
 
+  // The camera inside the pill toggles the front preview in the
+  // call area. Outside a call it does the one thing that can show
+  // her a preview: it starts the call and opens the front camera.
+  const togglePillCamera = () => {
+    if (!callActive) {
+      onStartCall();
+      void cameraGate.ensure(() => setFacing("front"));
+      return;
+    }
+    toggleFacing("front");
+  };
+
   const toggleRecord = () => {
     if (microphone.mic) void microphone.toggle(false);
     else if (!muted) void microphone.toggle(true);
@@ -211,127 +277,153 @@ export function ChatPage({ chat, mood, pulse, speak, stopSpeech, callActive, hal
   };
 
   const lastMessage = messages[messages.length - 1];
+  const hasText = draft.trim().length > 0;
+  const live = callActive || speaking;
 
   return (
     <View style={[styles.screen, keyboardHeight > 0 && { paddingBottom: keyboardHeight }]}>
-      <Animated.View style={[styles.railWrap, { width: railWidth }]}>
-        <Animated.View pointerEvents={railOpen ? "auto" : "none"} style={{ opacity: railAnim }}>
-          <GlassPanel radius={radius.lg} intensity={48} style={styles.rail} contentStyle={styles.railContent}>
-          <RailButton label="History" icon="history" onPress={() => { Keyboard.dismiss(); setHistoryOpen(true); }} />
-          <RailButton label="New" icon="new" onPress={() => changeConversation()} />
-          <RailButton
-            label={speaking ? "Stop" : "Read"}
-            icon="read"
-            selected={speaking}
+      {/* Her top bar, with Lucy's circle hanging off its heart. */}
+      <View style={styles.header}>
+        <View style={styles.bar}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open chats"
+            onPress={() => { Keyboard.dismiss(); setHistoryOpen(true); }}
+            style={({ pressed }) => [styles.slot, styles.slotChats, pressed && styles.pressed]}
+          >
+            <View style={styles.chatsRing}>
+              <Icon d={GLYPHS.chats} size={23} color="#F2F3F5" width={1.6} />
+            </View>
+          </Pressable>
+          <View
+            accessible
+            accessibilityLabel={live ? "Lucy is live" : "Lucy is quiet"}
+            style={[styles.slot, styles.slotFlame]}
+          >
+            <StatusFlame lit={live} />
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={speaking ? "Stop reading" : "Read aloud"}
+            accessibilityState={{ disabled: messages.length === 0 || silenced, selected: speaking }}
             disabled={messages.length === 0 || silenced}
             onPress={speaking ? stopSpeech : () => lastMessage && speak(lastMessage.text)}
-          />
-          <RailButton label="Call" icon="call" selected={callActive} onPress={callActive ? onEndCall : onStartCall} />
-          {callActive && (
-            <View style={styles.callStack}>
-              <RailAction label="Front" disabled={halted || cameraGate.pending} selected={facing === "front"} onPress={() => toggleFacing("front")} />
-              <RailAction label="Back" disabled={halted || cameraGate.pending} selected={facing === "back"} onPress={() => toggleFacing("back")} />
-              <RailAction label="Share" disabled />
-              <RailAction label={muted ? "Unmute" : "Mute"} selected={muted} onPress={toggleMute} />
-              <RailAction label={microphone.mic ? "Stop rec" : "Record"} selected={microphone.mic} disabled={halted || microphone.pending || muted} onPress={toggleRecord} />
-              <RailAction label="Silence" selected={silenced} onPress={toggleSilence} />
-              <RailAction label="End call" disabled={cameraGate.pending} onPress={onEndCall} />
-              <Text style={styles.railNote}>Camera stays on this device.</Text>
-            </View>
-          )}
+            style={({ pressed }) => [styles.slot, styles.slotFunnel, pressed && styles.pressed]}
+          >
+            <Icon d={GLYPHS.funnel} size={25} color={speaking ? PURPLE_SOFT : "#F2F3F5"} width={1.6} />
+          </Pressable>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Fold chat tools away"
-            onPress={() => setRailOpen(false)}
-            style={({ pressed }) => [styles.fold, pressed && styles.pressed]}
+            accessibilityLabel={callActive ? "End call" : "Call Lucy"}
+            accessibilityState={{ selected: callActive }}
+            onPress={callActive ? onEndCall : onStartCall}
+            style={({ pressed }) => [styles.slot, styles.slotPhone, pressed && styles.pressed]}
           >
-            <Text style={styles.foldText}>‹ Fold</Text>
+            <PhoneGlyph active={callActive} />
           </Pressable>
-          </GlassPanel>
-        </Animated.View>
-        <Animated.View pointerEvents={railOpen ? "none" : "auto"} style={[styles.handleWrap, { opacity: handleOpacity }]}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Show chat tools"
-            onPress={() => setRailOpen(true)}
-            style={({ pressed }) => [styles.handle, pressed && styles.pressed]}
-          >
-            <GlassFill intensity={44} radius={radius.sm} />
-            <Icon d={RAIL_ICONS.tools} size={17} color="#E9E9EB" width={1.5} />
-            <Text style={styles.handleChevron}>›</Text>
-          </Pressable>
-        </Animated.View>
-      </Animated.View>
-
-      <View style={styles.main}>
-        <View style={styles.titleBar}>
-          <Text accessibilityRole="header" style={styles.title}>{chat.active?.title ?? "Chat"}</Text>
-          <Text numberOfLines={1} style={styles.status}>
-            {chat.storageFailed ? "System · History could not be saved on this device" : "On this device"}
-          </Text>
         </View>
-        {callActive && facing && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Call Lucy"
+          onPress={onStartCall}
+          style={({ pressed }) => [styles.circleWrap, pressed && styles.pressed]}
+        >
+          <View style={styles.circle}>
+            <LucyBubble pulse={pulse} {...mood} />
+          </View>
+        </Pressable>
+      </View>
+
+      {chat.storageFailed && (
+        <Text style={styles.storageNote}>History could not be saved on this device</Text>
+      )}
+
+      {callActive && facing && (
+        <View style={styles.previewWrap}>
           <CameraView
             key={facing}
             style={styles.cameraPreview}
             facing={facing}
             onMountError={({ message }) => { setFacing(null); Alert.alert("Camera unavailable", message); }}
           />
+          <Text style={styles.previewNote}>Camera stays on this device.</Text>
+        </View>
+      )}
+
+      <ScrollView
+        ref={scroll}
+        style={styles.window}
+        contentContainerStyle={styles.windowContent}
+        onContentSizeChange={() => { if (messages.length > 0 && !speaking) scroll.current?.scrollToEnd({ animated: false }); }}
+        keyboardShouldPersistTaps="handled"
+      >
+        {messages.length === 0 && !callActive && (
+          <View style={styles.welcome}>
+            <Text style={styles.welcomeText}>Start a conversation</Text>
+          </View>
         )}
-        <ScrollView
-          ref={scroll}
-          style={styles.window}
-          contentContainerStyle={styles.windowContent}
-          onContentSizeChange={() => { if (messages.length > 0 && !speaking) scroll.current?.scrollToEnd({ animated: false }); }}
-          keyboardShouldPersistTaps="handled"
-        >
-          {messages.length === 0 && !callActive && (
-            <View style={styles.welcome}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Call Lucy"
-                onPress={onStartCall}
-                style={({ pressed }) => [styles.welcomeBubble, pressed && styles.pressed]}
-              >
-                <LucyBubble pulse={pulse} {...mood} />
-              </Pressable>
-              <Text accessibilityRole="header" style={styles.welcomeTitle}>Start a conversation</Text>
-            </View>
-          )}
-          {messages.map(message => (
-            <View key={message.id} style={styles.messageWrap}>
-              <Text style={styles.messageTime}>{message.time}</Text>
-              <View style={styles.messageBubble}>
-                <FlatFill radius={radius.md} />
-                <Text style={styles.messageText}>{message.text}</Text>
+        {messages.map(message => {
+          const hers = message.from === "lucy";
+          return (
+            <View key={message.id} style={[styles.bubble, hers ? styles.bubbleLucy : styles.bubbleOwner]}>
+              <View style={styles.bubbleInner}>
+                <Text style={[styles.messageText, hers ? styles.messageTextLucy : styles.messageTextOwner]}>{message.text}</Text>
+                <Text style={[styles.messageTime, hers ? styles.messageTimeLucy : styles.messageTimeOwner]}>{softTime(message.time)}</Text>
               </View>
             </View>
-          ))}
-        </ScrollView>
-        <GlassPanel radius={radius.lg} intensity={54} contentStyle={styles.composerContent}>
-          <TextInput
-            accessibilityLabel="Write a local preview message"
-            value={draft}
-            onChangeText={setDraft}
-            maxLength={4000}
-            placeholder="Write a message…"
-            placeholderTextColor={ink.muted}
-            style={styles.input}
-            multiline
-            textAlignVertical="top"
-            keyboardAppearance="dark"
-          />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Add local message"
-            accessibilityState={{ disabled: !chat.ready || !draft.trim() }}
-            disabled={!chat.ready || !draft.trim()}
-            onPress={chat.send}
-            style={({ pressed }) => [styles.send, (!chat.ready || !draft.trim()) && styles.sendDisabled, pressed && styles.pressed]}
-          >
-            <Text style={styles.sendGlyph}>↑</Text>
-          </Pressable>
-        </GlassPanel>
+          );
+        })}
+      </ScrollView>
+
+      {callActive && (
+        <View style={styles.callStrip}>
+          <CallChip label="Front" disabled={halted || cameraGate.pending} selected={facing === "front"} onPress={() => toggleFacing("front")} />
+          <CallChip label="Back" disabled={halted || cameraGate.pending} selected={facing === "back"} onPress={() => toggleFacing("back")} />
+          <CallChip label={muted ? "Unmute" : "Mute"} selected={muted} onPress={toggleMute} />
+          <CallChip label={microphone.mic ? "Stop rec" : "Record"} selected={microphone.mic} disabled={halted || microphone.pending || muted} onPress={toggleRecord} />
+          <CallChip label="Silence" selected={silenced} onPress={toggleSilence} />
+          <CallChip label="End call" disabled={cameraGate.pending} onPress={onEndCall} />
+        </View>
+      )}
+
+      <View style={styles.composerRow}>
+        <View style={styles.pill}>
+          <GlassFill intensity={54} radius={999} />
+          <View style={styles.pillInner}>
+            <Icon d={GLYPHS.emoji} size={25} color={PURPLE} width={1.5} />
+            <TextInput
+              accessibilityLabel="Type a message"
+              value={draft}
+              onChangeText={setDraft}
+              maxLength={4000}
+              placeholder="Type a message"
+              placeholderTextColor={ink.muted}
+              style={styles.input}
+              multiline
+              keyboardAppearance="dark"
+            />
+            <Icon d={GLYPHS.paperclip} size={23} color={PURPLE} width={1.5} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Toggle front camera preview"
+              accessibilityState={{ disabled: cameraGate.pending, selected: facing === "front" }}
+              disabled={cameraGate.pending}
+              onPress={togglePillCamera}
+              style={({ pressed }) => [styles.pillCamera, pressed && styles.pressed]}
+            >
+              <Icon d={GLYPHS.camera} size={24} color={facing === "front" ? PURPLE_SOFT : PURPLE} width={1.5} />
+            </Pressable>
+          </View>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={hasText ? "Send message" : "Start a voice call"}
+          accessibilityState={{ disabled: hasText && !chat.ready }}
+          onPress={hasText ? chat.send : onStartCall}
+          style={({ pressed }) => [styles.roundButton, pressed && styles.pressed]}
+        >
+          {hasText ? <SendGlyph /> : <MicGlyph />}
+        </Pressable>
       </View>
 
       {historyOpen && (
@@ -349,66 +441,108 @@ export function ChatPage({ chat, mood, pulse, speak, stopSpeech, callActive, hal
 }
 
 const styles = StyleSheet.create({
-  // The Chat screen is not a scrolling page, so its dock clearance is
-  // carried here instead: the composer and the rail both finish
-  // above the floating dock, never beneath it.
+  // The Chat screen is not a scrolling page, so its dock clearance
+  // is carried here instead: the composer row finishes above the
+  // floating tab dock, never beneath it.
   screen: {
     flex: 1, width: "100%", maxWidth: 680, alignSelf: "center",
-    flexDirection: "row", gap: 10, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 92,
+    flexDirection: "column", paddingBottom: 92,
   },
-  railWrap: { overflow: "hidden", alignSelf: "stretch", maxHeight: "100%" },
-  rail: { width: 92, alignSelf: "flex-start" },
-  railContent: { alignItems: "stretch", gap: 6, paddingVertical: 10, paddingHorizontal: 7 },
-  railButton: { alignItems: "center", justifyContent: "center", gap: 4, minHeight: 62, paddingVertical: 7, borderRadius: radius.sm },
-  railButtonSelected: { backgroundColor: "rgba(255,255,255,0.09)" },
-  railLabel: { color: ink.body, fontSize: 12, lineHeight: 15, fontWeight: "600", textAlign: "center" },
-  railLabelSelected: { color: ink.accent },
-  callStack: {
-    gap: 5, marginTop: 4, paddingTop: 9,
-    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: glass.edge,
+  // The header block reserves the bar plus the part of Lucy's
+  // circle that hangs below it, so the messages begin under her.
+  header: { height: 134, position: "relative" },
+  bar: {
+    position: "absolute", top: 0, left: 0, right: 0, height: 70,
+    backgroundColor: "#1F232C",
+    borderBottomLeftRadius: 22, borderBottomRightRadius: 22,
+    boxShadow: "0 12px 28px rgba(0,0,0,0.45)",
   },
-  railAction: {
-    minHeight: 40, justifyContent: "center", paddingHorizontal: 4, borderRadius: radius.sm,
-    backgroundColor: glass.fill, borderWidth: 1, borderColor: glass.edge,
+  slot: {
+    position: "absolute", top: 13, width: 44, height: 44,
+    alignItems: "center", justifyContent: "center",
   },
-  railActionSelected: { backgroundColor: "rgba(255,255,255,0.12)" },
-  railActionLabel: { color: ink.primary, fontSize: 12.5, textAlign: "center", fontWeight: "600" },
-  railNote: { color: ink.muted, fontSize: 10.5, lineHeight: 14, textAlign: "center", paddingTop: 3 },
-  fold: {
-    alignItems: "center", justifyContent: "center", minHeight: 38, marginTop: 2,
-    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: glass.edge,
+  slotChats: { left: 14 },
+  slotFlame: { left: "25%" },
+  slotFunnel: { right: "25%" },
+  slotPhone: { right: 14 },
+  // The chats button announces itself as a button: a quiet ring
+  // around the list glyph, where her picture's gear sat bare.
+  chatsRing: {
+    width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center",
+    backgroundColor: "rgba(255,255,255,0.07)", borderWidth: 1, borderColor: "rgba(255,255,255,0.14)",
   },
-  foldText: { color: ink.body, fontSize: 12.5, fontWeight: "600" },
-  handleWrap: { position: "absolute", left: 0, top: 0 },
-  handle: {
-    width: 28, minHeight: 118, alignItems: "center", justifyContent: "center", gap: 7,
-    paddingVertical: 12, borderRadius: radius.sm, overflow: "hidden",
-    borderWidth: 1, borderColor: glass.edgeBright, boxShadow: glass.shadowSoft,
+  circleWrap: {
+    position: "absolute", top: 15, left: "50%", marginLeft: -55,
+    width: 110, height: 110, zIndex: 2,
   },
-  handleChevron: { color: ink.accent, fontSize: 19, lineHeight: 20, fontWeight: "700" },
-  main: { flex: 1, minWidth: 0 },
-  titleBar: { paddingHorizontal: 4, paddingBottom: 8 },
-  title: { color: ink.display, fontWeight: "700", fontSize: 21, letterSpacing: -0.26 },
-  status: { color: ink.muted, fontSize: 12, fontWeight: "600" },
-  cameraPreview: { width: "100%", height: 200, borderRadius: radius.sm, overflow: "hidden", marginBottom: 8 },
-  window: { flex: 1, marginBottom: 10 },
-  windowContent: { flexGrow: 1, paddingBottom: 4 },
+  circle: {
+    width: 110, height: 110, borderRadius: 55, overflow: "hidden",
+    borderWidth: 4, borderColor: "#FFFFFF", backgroundColor: "#1B1D23",
+    boxShadow: "0 12px 26px rgba(0,0,0,0.5)",
+  },
+  storageNote: { color: ink.muted, fontSize: 12, fontWeight: "600", textAlign: "center", paddingVertical: 4, paddingHorizontal: 16 },
+  previewWrap: { paddingHorizontal: 12, marginBottom: 8 },
+  cameraPreview: { width: "100%", height: 200, borderRadius: radius.sm, overflow: "hidden" },
+  previewNote: { color: ink.muted, fontSize: 10.5, lineHeight: 14, textAlign: "center", paddingTop: 4 },
+  window: { flex: 1 },
+  windowContent: { flexGrow: 1, paddingHorizontal: 14, paddingTop: 6, paddingBottom: 8 },
   welcome: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 16 },
-  // The welcome Lucy is container-sized: a wide share of the
-  // conversation column, and she fills the square herself.
-  welcomeBubble: { width: "68%", aspectRatio: 1, alignItems: "center", justifyContent: "center", marginBottom: 14 },
-  welcomeTitle: { color: ink.body, fontWeight: "500", fontSize: 17, textAlign: "center" },
-  messageWrap: { alignItems: "flex-end", paddingHorizontal: 4, marginVertical: 5 },
-  messageTime: { color: ink.muted, fontSize: 14, marginBottom: 4, marginRight: 3 },
-  messageBubble: {
-    maxWidth: "88%", overflow: "hidden", borderWidth: 1, borderColor: glass.edge,
-    paddingHorizontal: 12, paddingVertical: 9, borderRadius: radius.md,
+  welcomeText: { color: ink.body, fontWeight: "500", fontSize: 16, textAlign: "center" },
+  // Her bubbles: moderately rounded rectangles, tighter than
+  // pills, hugging their text — hers right in filled purple,
+  // Lucy's left in dark near-black. The timestamp rides inside,
+  // at the lower right, softened from the bubble's own text.
+  bubble: { maxWidth: "80%", borderRadius: 14, paddingHorizontal: 13, paddingTop: 9, paddingBottom: 8, marginVertical: 4 },
+  bubbleOwner: { alignSelf: "flex-end", backgroundColor: PURPLE_DEEP },
+  bubbleLucy: {
+    alignSelf: "flex-start", backgroundColor: "#161A22",
+    borderWidth: 1, borderColor: "rgba(240,244,250,0.08)",
   },
-  messageText: { color: ink.primary, fontSize: 19, lineHeight: 25 },
-  composerContent: { flexDirection: "row", alignItems: "flex-end", gap: 4, padding: 5 },
-  input: { flex: 1, color: ink.primary, fontFamily: BODY_FONT, fontSize: 19, minHeight: 44, maxHeight: 110, paddingHorizontal: 9, paddingTop: 11, paddingBottom: 8 },
-  send: { width: 44, height: 44, borderRadius: 22, backgroundColor: ink.accent, alignItems: "center", justifyContent: "center", marginLeft: 5 },
-  sendDisabled: { opacity: 0.42 },
-  sendGlyph: { color: "#27212B", fontSize: 23, fontWeight: "700" },
+  bubbleInner: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end" },
+  messageText: { flexShrink: 1, fontSize: 16.5, lineHeight: 22 },
+  messageTextOwner: { color: "#FFFFFF" },
+  messageTextLucy: { color: "#E8EAEE" },
+  // The timestamp rides at the lower right: an auto left margin
+  // (zero while the line is being measured, so the bubble still
+  // hugs its text) pushes it to the end of whichever line it
+  // lands on — beside a short text, or alone under a long one.
+  messageTime: { fontSize: 11, lineHeight: 14, marginLeft: "auto", paddingLeft: 8, marginBottom: 1 },
+  messageTimeOwner: { color: "rgba(255,255,255,0.72)" },
+  messageTimeLucy: { color: "rgba(232,234,238,0.55)" },
+  // The call strip: the old rail's live-call stack, riding above
+  // the composer while a call is up.
+  callStrip: {
+    flexDirection: "row", flexWrap: "wrap", gap: 6,
+    paddingHorizontal: 12, paddingTop: 8,
+  },
+  chip: {
+    minHeight: 38, justifyContent: "center", paddingHorizontal: 11, borderRadius: radius.sm,
+    overflow: "hidden", borderWidth: 1, borderColor: glass.edge,
+  },
+  chipSelected: { borderColor: glass.edgeBright, backgroundColor: "rgba(255,255,255,0.10)" },
+  chipLabel: { color: ink.primary, fontSize: 12.5, textAlign: "center", fontWeight: "600" },
+  chipLabelSelected: { color: ink.accent },
+  // The composer: her pill, plus the round purple button outside
+  // it at its right, softly glowing.
+  composerRow: {
+    flexDirection: "row", alignItems: "flex-end", gap: 10,
+    paddingHorizontal: 12, paddingTop: 8,
+  },
+  pill: {
+    flex: 1, minHeight: 56, borderRadius: 999, overflow: "hidden",
+    borderWidth: 1, borderColor: glass.edge, boxShadow: glass.shadowSoft,
+    justifyContent: "center",
+  },
+  pillInner: { flexDirection: "row", alignItems: "center", gap: 9, paddingHorizontal: 14, paddingVertical: 7 },
+  pillCamera: { width: 36, height: 36, alignItems: "center", justifyContent: "center", marginRight: -6 },
+  input: {
+    flex: 1, color: ink.primary, fontFamily: BODY_FONT, fontSize: 16.5,
+    minHeight: 40, maxHeight: 110, paddingVertical: 8,
+  },
+  roundButton: {
+    width: 54, height: 54, borderRadius: 27, backgroundColor: PURPLE_DEEP,
+    alignItems: "center", justifyContent: "center",
+    boxShadow: "0 0 20px rgba(139,92,246,0.55)",
+  },
   pressed: { opacity: 0.72 },
 });

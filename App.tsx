@@ -6,7 +6,6 @@ import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
 import { SurfaceText as Text } from "./src/components/SurfaceText";
 import { SkyBackdrop } from "./src/components/SkyBackdrop";
-import { LucyBubble } from "./src/components/LucyBubble";
 import { GlassPanel } from "./src/components/Glass";
 import { Icon } from "./src/components/primitives";
 import { EcosystemPage } from "./src/pages/EcosystemPage";
@@ -31,9 +30,11 @@ const TABS: Tab[] = ["Ecosystem", "Chat", "Presence", "Controls"];
 /**
  * The shell. The living sky — blue in the morning, orange in the
  * afternoon, black storm at night, chosen by the device's local
- * hour — and over it: a slim header on Chat alone, the page, and
- * a floating dock of true glass, frosted and translucent, the
- * sky's light showing through it blurred. Ecosystem opens on its
+ * hour — and over it: the page, and a floating dock of true
+ * glass, frosted and translucent, the sky's light showing through
+ * it blurred. (Chat carried a slim shell header until v32, when
+ * the page took its own top bar with Lucy in the circle.)
+ * Ecosystem opens on its
  * own masthead instead of the header, Presence on its own hero —
  * Lucy big and centered with her sense lights beside her — and
  * Controls carries no Lucy at all: its room boxes pack to the top
@@ -68,7 +69,6 @@ export default function App() {
   const [killed, setKilled] = useState(false);
   const [silentPresence, setSilentPresence] = useState(true);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const [viewport, setViewport] = useState({ width: 0, height: 0 });
   const chat = useConversations();
   const speech = useSpeech();
   const pulse = useRef(new Animated.Value(0)).current;
@@ -176,31 +176,14 @@ export default function App() {
   };
   const endCall = () => setCallActive(false);
 
-  const headerHeight = viewport.height > 0 ? Math.round(viewport.height * 0.09) : 72;
-
   return (
     <FontReadyContext.Provider value={fontsLoaded}>
-      <SafeAreaView
-        style={styles.root}
-        onLayout={event => {
-          const { width, height } = event.nativeEvent.layout;
-          setViewport(previous => (previous.width === width && previous.height === height ? previous : { width, height }));
-        }}
-      >
+      <SafeAreaView style={styles.root}>
         <StatusBar style="light" />
         <SkyBackdrop reducedMotion={stilled} />
-        {tab === "Chat" && (
-          <View style={[styles.header, { height: headerHeight }]}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Call Lucy"
-              onPress={startCall}
-              style={({ pressed }) => [styles.headerBubble, pressed && styles.pressed]}
-            >
-              <LucyBubble pulse={pulse} {...mood} />
-            </Pressable>
-          </View>
-        )}
+        {/* No shell header on Chat (v32): the page carries its own
+            top bar now, with Lucy in the white-ringed circle at its
+            heart — her picture's composition, one Lucy on the page. */}
         <View style={styles.body}>
           {tab === "Ecosystem" && <EcosystemPage mood={mood} pulse={pulse} onCallLucy={startCall} />}
           {tab === "Chat" && (
@@ -265,15 +248,6 @@ export default function App() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#040405" },
-  // The slim unified header: 9% of the viewport, Lucy alone and
-  // centered — the page's only Lucy, and the whole bubble is the
-  // call button.
-  header: {
-    width: "100%", maxWidth: 680, alignSelf: "center",
-    flexDirection: "row", alignItems: "center", justifyContent: "center",
-    paddingHorizontal: 17,
-  },
-  headerBubble: { height: "96%", aspectRatio: 1, alignItems: "center", justifyContent: "center" },
   body: { flex: 1 },
   dock: { position: "absolute", left: 12, right: 12, bottom: 10, maxWidth: 640, alignSelf: "center" },
   dockContent: { flexDirection: "row", justifyContent: "space-around", paddingVertical: 7, paddingHorizontal: 6 },

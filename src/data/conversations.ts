@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-export type Message = { id: string; text: string; time: string };
+/**
+ * A message carries its author (v32 — her chat picture is a
+ * two-party conversation: the owner's words on the right, Lucy's
+ * on the left). The field is optional so every thread written
+ * before it existed still decodes; a message without an author is
+ * the owner's. Today the composer stamps "owner" — Lucy's own
+ * messages arrive when she is connected, through the dormant pipe.
+ */
+export type Message = { id: string; text: string; time: string; from?: "owner" | "lucy" };
 export type Conversation = { id: string; title: string; messages: Message[] };
 type History = { threads: Conversation[]; activeId: string | null };
 
@@ -75,8 +83,8 @@ export function useConversations() {
   const send = () => {
     const text = draft.trim();
     if (!text || !ready) return;
-    const message = {
-      id: identifier(), text,
+    const message: Message = {
+      id: identifier(), text, from: "owner",
       time: new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }),
     };
     const newId = identifier();
