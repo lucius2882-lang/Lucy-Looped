@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Stop } from "react-native-svg";
+import Svg, { Circle, G, Path } from "react-native-svg";
 import { buildAtlasNetwork, buildCrossLinks, type AtlasEntry, type Point3 } from "../data/atlas-network";
 import { radius } from "../theme";
 import { REGIONS } from "../data/ecosystem";
@@ -12,10 +12,46 @@ const CENTER = { x: WIDTH / 2, y: HEIGHT * .5 };
 /** The deepest the atlas UI will grow from a focus, matched to what the network can actually grow. */
 export const ATLAS_MAX_DEPTH = 4;
 
-/** The hues of the fractal core at the network's heart: the Mandelbulb
- *  colorway, with the luminous violet neural glow concentrated here.
- *  Inside the brain, and only inside the brain, color may be strong. */
-const CORE_HUES = ["#A4133C", "#8B5CF6", "#1E9E75", "#4C1D95", "#EFE3C0"];
+/* ------------------------------------------------------------------ */
+/* THE WEB, MODERN (v31 — her word: "Make the fractal web modern     */
+/* too. 2026"). The DATA did not change: same seeded tree, same      */
+/* derived cross-links, same twigs, same label ring, same flights.   */
+/* Only the drawing changed, and it changed by subtraction:          */
+/*                                                                   */
+/* - HAIRLINE LINES. Every stroke is a thin precise line (~1px at    */
+/*   phone scale, twigs finer). No glow, no underlay spokes, no      */
+/*   layered highlight pass.                                         */
+/* - ONE ACCENT. The palette collapsed to a single violet family     */
+/*   plus a near-white for the nearest generation. The per-region    */
+/*   rainbow and the rotating Mandelbulb lobes are GONE. Depth       */
+/*   reads as opacity falloff: near is bright, deep is faint.        */
+/* - EXACT POINT NODES. Nodes are small filled points, sized by      */
+/*   generation, the level-1 points ringed by one hairline at most.  */
+/*   No orbs, no gradient blobs, no halo discs, no traveling motes.  */
+/* - THE CORE IS A POINT CLUSTER. The violet heart orb and its       */
+/*   gradient discs retired. In their place, the seed heart of the   */
+/*   same seeded branching family drawn as exact points plus         */
+/*   hairlines: dense at the center, falling off by opacity. It      */
+/*   breathes slowly and does NOT spin.                              */
+/* - MOTION IS A DRIFT. Constant rotation retired; the only ambient  */
+/*   motion is the core's breath and a slow opacity tide washing     */
+/*   across the generations. Camera flights stay — they are          */
+/*   navigation, not decoration. Every motion derives from the       */
+/*   view clock, so reduced motion (and Pause/Kill, which the shell  */
+/*   folds into it) freezes the web completely.                      */
+/* ------------------------------------------------------------------ */
+
+/** The one accent: a restrained violet. Depth is read through its opacity. */
+const ACCENT = "#8B5CF6";
+/** Near-white: the nearest generation, the label ink, the core's heart. */
+const NEAR_WHITE = "#F4F1FA";
+
+/** Link weight plus presence by generation: hairlines that fade as they deepen. */
+const LINK_WIDTH = [1, 0.85, 0.7];
+const LINK_OPACITY = [0.8, 0.52, 0.34];
+/** Node point radius by generation. */
+const NODE_RADIUS = [3.3, 2.3, 1.6];
+const NODE_OPACITY = [1, 0.9, 0.62];
 
 /* ------------------------------------------------------------------ */
 /* The gold fractal sparkles that once ringed this frame are GONE    */
@@ -156,7 +192,7 @@ function fitCamera(focus: AtlasEntry, framed: AtlasEntry[]) {
 function placeLabels<T extends { to: Projected; level: number; entry: AtlasEntry }>(limbs: T[]) {
   const occupied: { x: number; y: number; width: number }[] = [];
   return limbs.map(limb => {
-    const width = limb.level === 1 ? 88 : Math.min(118, Math.max(54, limb.entry.label.length * 6.4 + 18));
+    const width = limb.level === 1 ? 120 : Math.min(118, Math.max(54, limb.entry.label.length * 6.4 + 18));
     const x = Math.max(2, Math.min(WIDTH - width - 2, limb.to.x - width / 2));
     const top = Math.max(0, Math.min(HEIGHT - 44, limb.to.y));
     const choices = [top, top - 36, top + 32, top - 59, top + 54].filter(y => y >= 0 && y <= HEIGHT - 44);
@@ -177,6 +213,49 @@ function hash01(value: string) {
   for (let i = 0; i < value.length; i++) result = Math.imul(result ^ value.charCodeAt(i), 16777619);
   return (result >>> 0) / 4294967296;
 }
+
+/* ------------------------------------------------------------------ */
+/* THE CORE CLUSTER (v31). The seed heart of the same branching      */
+/* family, drawn exactly: six generations of points on seeded        */
+/* rings around one heart point, each point hairlined to its         */
+/* nearest parent in the ring inside it. Density falls outward,      */
+/* opacity falls with it. Geometry is fixed — computed once, here —  */
+/* so the cluster never reshuffles between frames; only its breath   */
+/* moves. Positions are fractions of the core radius.                */
+/* ------------------------------------------------------------------ */
+type ClusterPoint = { dx: number; dy: number; r: number; gen: number; parent: number };
+const CLUSTER: { points: ClusterPoint[]; links: [number, number][] } = (() => {
+  const counts = [1, 5, 10, 17, 26, 38];
+  const radii = [3.4, 2.2, 1.8, 1.5, 1.2, 1.0];
+  const points: ClusterPoint[] = [];
+  const links: [number, number][] = [];
+  const ringStart: number[] = [];
+  counts.forEach((count, gen) => {
+    ringStart.push(points.length);
+    const ringRadius = gen === 0 ? 0 : Math.pow(gen / (counts.length - 1), 1.25);
+    for (let i = 0; i < count; i++) {
+      if (gen === 0) {
+        points.push({ dx: 0, dy: 0, r: radii[0], gen, parent: -1 });
+        continue;
+      }
+      const angle = (i / count) * Math.PI * 2 + (hash01(`core:${gen}:${i}`) - 0.5) * 0.55;
+      const jittered = ringRadius * (0.9 + hash01(`core:r:${gen}:${i}`) * 0.2);
+      const index = points.length;
+      points.push({ dx: Math.cos(angle) * jittered, dy: Math.sin(angle) * jittered, r: radii[gen], gen, parent: -1 });
+      // Hairline to the angularly nearest point of the ring inside.
+      let parent = ringStart[gen - 1];
+      let best = Infinity;
+      for (let p = ringStart[gen - 1]; p < ringStart[gen - 1] + counts[gen - 1]; p++) {
+        const delta = Math.abs(Math.atan2(points[p].dy, points[p].dx) - angle);
+        const wrapped = Math.min(delta, Math.PI * 2 - delta);
+        if (wrapped < best) { best = wrapped; parent = p; }
+      }
+      points[index].parent = parent;
+      links.push([parent, index]);
+    }
+  });
+  return { points, links };
+})();
 
 export function AtlasMap({ focusId, depth, reducedMotion, seed, onSelect }: Props) {
   const network = useMemo(() => buildAtlasNetwork(seed), [seed]);
@@ -220,16 +299,15 @@ export function AtlasMap({ focusId, depth, reducedMotion, seed, onSelect }: Prop
     return { ...node, from, to, reveal };
   });
   // The tangle: derived cross-links (see buildCrossLinks) whose two
-  // endpoints are both placed. Drawn thin and faint under the tree's
-  // own limbs, curving across branches — the sideways threads that
-  // turn a tidy tree into a web.
+  // endpoints are both placed. Drawn as the finest hairlines in the
+  // frame, under the tree's own limbs — set apart from the tree by
+  // weight and quiet, never by a second color.
   const crossLinks = CROSS_LINKS
     .filter(link => link.score >= crossFloor && positions.has(link.a) && positions.has(link.b))
     .map(link => ({
       link,
       from: positions.get(link.a)!,
       to: positions.get(link.b)!,
-      color: network.entries.get(link.a)?.color ?? "#B3C1D3",
     }));
   // Fine sub-branches: every leaf sprouts two short twigs, grown from
   // the leaf's own 3D position by the same seeded branching the tree
@@ -247,7 +325,7 @@ export function AtlasMap({ focusId, depth, reducedMotion, seed, onSelect }: Prop
         z: node.entry.position.z + (hash01(`${node.entry.id}:twigz${k}`) - 0.5) * len,
       };
       const to = mixPoint(node.to, project(tip, camera, time), 0.55 * growth);
-      return { from: node.to, to, color: node.entry.color, key: `${node.entry.id}:twig${k}`, angle };
+      return { from: node.to, to, key: `${node.entry.id}:twig${k}`, angle };
     }));
   const twigs2 = levelCap >= 3 ? twigs.flatMap(twig => [0, 1].map(k => {
     const angle = twig.angle + (k === 0 ? -0.62 : 0.62) + hash01(`${twig.key}:${k}`) * 0.4;
@@ -255,7 +333,6 @@ export function AtlasMap({ focusId, depth, reducedMotion, seed, onSelect }: Prop
     return {
       from: twig.to,
       to: { ...twig.to, x: twig.to.x + Math.cos(angle) * len, y: twig.to.y + Math.sin(angle) * len },
-      color: twig.color,
       key: `${twig.key}:${k}`,
     };
   })) : [];
@@ -264,112 +341,93 @@ export function AtlasMap({ focusId, depth, reducedMotion, seed, onSelect }: Prop
     .filter(id => region.id.localeCompare(id) < 0)
     .map(id => [network.entries.get(region.id)!, network.entries.get(id)!] as const)) : [];
 
-  // Her brain sits BIG at center frame: the core's diameter is about a
-  // third of the map's width at overview, with the web radiating from
-  // it — the composition of her mockup, where the fractal fills the
-  // middle of the page and the labels ring its edge. Mind & cognition
-  // crowns the top, Knowledge holds the left, World Systems the right,
-  // Identity & continuity the bottom-left, Creation the bottom-right:
-  // the ring holds by construction in the seeded network layout.
+  // Her brain sits at center frame as a point cluster: the web
+  // radiates from it — the composition of her mockup, where the
+  // heart fills the middle of the page and the labels ring its
+  // edge. Mind & cognition crowns the top, Knowledge holds the
+  // left, World Systems the right, Identity & continuity the
+  // bottom-left, Creation the bottom-right: the ring holds by
+  // construction in the seeded network layout.
   const coreRadius = overview ? 58 : 34;
-  const spin = (time * 5) % 360;
-  const breathe = 1 + .05 * Math.sin(time * .85);
+  // The breath: a slow scale drift on the view clock, nothing more.
+  // No spin — the cluster's geometry is fixed, and when the clock
+  // stops (reduced motion, Pause, Kill) the breath stops with it.
+  const breathe = 1 + .022 * Math.sin(time * .5);
+  // The tide: a slow opacity swell that washes outward through the
+  // generations — each level peaks a beat after the one inside it.
+  const tide = (level: number) => 0.9 + 0.1 * Math.sin(time * .4 - (level - 1) * 1.05);
 
   return (
     <View style={styles.frame} testID="atlas-network">
       <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox={`0 0 ${WIDTH} ${HEIGHT}`}>
-        <Defs>
-          <RadialGradient id="atlas-aura">
-            <Stop offset="0" stopColor={focus.color} stopOpacity={.24} />
-            <Stop offset=".155" stopColor={focus.color} stopOpacity={.13} />
-            <Stop offset="1" stopColor={focus.color} stopOpacity={0} />
-          </RadialGradient>
-          <RadialGradient id="atlas-core" cx="42%" cy="38%" r="66%">
-            <Stop offset="0" stopColor="#FFFFFF" />
-            <Stop offset=".18" stopColor="#DDD0FF" />
-            <Stop offset=".38" stopColor="#8B5CF6" />
-            <Stop offset=".56" stopColor={focus.color} stopOpacity={.75} />
-            <Stop offset=".74" stopColor="#3B1470" />
-            <Stop offset=".9" stopColor="#0D0A18" />
-            <Stop offset="1" stopColor="#0D0A18" stopOpacity={0} />
-          </RadialGradient>
-          <RadialGradient id="atlas-violet">
-            <Stop offset="0" stopColor="#8B5CF6" stopOpacity={.5} />
-            <Stop offset=".4" stopColor="#7C3AED" stopOpacity={.24} />
-            <Stop offset="1" stopColor="#7C3AED" stopOpacity={0} />
-          </RadialGradient>
-        </Defs>
         {regionLinks.map(([first, second]) => (
           <Path key={first.id + second.id} d={curve(project(first.position, camera, time), project(second.position, camera, time), .17)}
-            stroke="#B3C1D3" strokeWidth={.68} strokeOpacity={.31 * primaryGrowth} fill="none" strokeDasharray="2 5" />
+            stroke={NEAR_WHITE} strokeWidth={.6} strokeOpacity={.2 * primaryGrowth} fill="none" strokeDasharray="2 5" />
         ))}
-        {crossLinks.map(({ link, from, to, color }, index) => (
+        {crossLinks.map(({ link, from, to }, index) => (
           <Path key={`${link.a}:${link.b}`} d={curve(from, to, index % 2 ? .24 : -.21)}
-            stroke={color} strokeWidth={.72} strokeOpacity={(link.score >= 0.5 ? .20 : .12) * growth} fill="none" />
+            stroke={ACCENT} strokeWidth={.6} strokeOpacity={(link.score >= 0.5 ? .17 : .1) * growth} fill="none" />
         ))}
         {twigs.map((twig, index) => (
-          <G key={twig.key} opacity={.5 * growth}>
-            <Path d={curve(twig.from, twig.to, index % 2 ? .19 : -.16)} fill="none" stroke={twig.color} strokeWidth={.73} />
-            <Circle cx={twig.to.x} cy={twig.to.y} r={1.22} fill={twig.color} />
+          <G key={twig.key} opacity={growth}>
+            <Path d={curve(twig.from, twig.to, index % 2 ? .19 : -.16)} fill="none" stroke={ACCENT} strokeWidth={.5} strokeOpacity={.3} />
+            <Circle cx={twig.to.x} cy={twig.to.y} r={.8} fill={ACCENT} opacity={.45} />
           </G>
         ))}
         {twigs2.map((twig, index) => (
-          <G key={twig.key} opacity={.34 * growth}>
-            <Path d={curve(twig.from, twig.to, index % 2 ? .15 : -.13)} fill="none" stroke={twig.color} strokeWidth={.6} />
-            <Circle cx={twig.to.x} cy={twig.to.y} r={0.95} fill={twig.color} />
+          <G key={twig.key} opacity={growth}>
+            <Path d={curve(twig.from, twig.to, index % 2 ? .15 : -.13)} fill="none" stroke={ACCENT} strokeWidth={.45} strokeOpacity={.2} />
+            <Circle cx={twig.to.x} cy={twig.to.y} r={.6} fill={ACCENT} opacity={.35} />
           </G>
         ))}
         {limbs.map(({ from, to, entry, level, reveal }, index) => {
           // The links curve at every level — a little straighter at
           // level 1 so the regions read, deeper branches keeping
           // most of the sweep so the web weaves and crosses the way
-          // she asked: tangled, not tidied.
+          // she asked: tangled, not tidied. One hairline per limb:
+          // near-white at the first generation, then the one accent,
+          // quieting as the generations deepen.
           const bend = (index % 2 ? -.15 : .13) * to.depth * (level === 1 ? 1 : level === 2 ? .85 : .7);
           const d = curve(from, to, bend);
-          const mote = mixPoint(from, to, .23 + .54 * (.5 + .5 * Math.sin(time * 1.1 + index * 1.8)));
-          const baseSize = level === 1 ? 7 : level === 2 ? 4.6 : 3.4;
-          const size = baseSize * Math.min(1.35, to.depth) * reveal;
+          const size = NODE_RADIUS[level - 1] * Math.min(1.35, to.depth) * reveal;
+          const swell = tide(level);
           return (
             <G key={entry.id} opacity={reveal} strokeLinecap="round">
-              <Path d={d} fill="none" stroke={entry.color} strokeWidth={level === 1 ? 8 : 4} strokeOpacity={.075} />
-              <Path d={d} fill="none" stroke={entry.color} strokeWidth={level === 1 ? 1.9 : 1.08} strokeOpacity={level === 1 ? .82 : .57} />
-              <Path d={d} fill="none" stroke="#FCFFFF" strokeWidth={.54} strokeOpacity={level === 1 ? .71 : .34} />
-              <Circle cx={mote.x + (from.y - to.y) * bend * .4} cy={mote.y + (to.x - from.x) * bend * .4} r={1.35}
-                fill={entry.color} opacity={.85} />
-              <Circle cx={to.x} cy={to.y} r={size + 7} fill={entry.color} opacity={.078} />
-              <Circle cx={to.x} cy={to.y} r={size} fill="#121519" stroke={entry.color} strokeWidth={1} />
-              <Circle cx={to.x - 1} cy={to.y - 1.2} r={size * .38} fill={entry.color} />
+              <Path d={d} fill="none"
+                stroke={level === 1 ? NEAR_WHITE : ACCENT}
+                strokeWidth={LINK_WIDTH[level - 1]}
+                strokeOpacity={LINK_OPACITY[level - 1] * swell} />
+              {level === 1 && (
+                <Circle cx={to.x} cy={to.y} r={size + 1.9} fill="none" stroke={ACCENT} strokeWidth={.6} strokeOpacity={.55 * swell} />
+              )}
+              <Circle cx={to.x} cy={to.y} r={size}
+                fill={level === 1 ? NEAR_WHITE : ACCENT}
+                opacity={NODE_OPACITY[level - 1] * swell} />
             </G>
           );
         })}
-        <Circle cx={core.x} cy={core.y} r={overview ? 104 : 84} fill="url(#atlas-aura)" />
-        <Circle cx={core.x} cy={core.y} r={overview ? 160 : 142} fill="url(#atlas-violet)" />
-        {/* The fractal core: her brain at the center of the web. A
-            radiant violet heart — white to lavender to violet —
-            with Mandelbulb-hued lobes turning slowly inside it,
-            opaque against the branches it feeds. Violet lives at
-            strength here and nowhere else. */}
-        <G transform={`translate(${core.x} ${core.y}) scale(${breathe}) translate(${-core.x} ${-core.y})`}>
-          <G transform={`rotate(${spin} ${core.x} ${core.y})`}>
-            <Ellipse cx={core.x - coreRadius * .36} cy={core.y - coreRadius * .2} rx={coreRadius * .66} ry={coreRadius * .42}
-              fill={CORE_HUES[0]} opacity={.92} transform={`rotate(-24 ${core.x - coreRadius * .36} ${core.y - coreRadius * .2})`} />
-            <Ellipse cx={core.x + coreRadius * .38} cy={core.y + coreRadius * .26} rx={coreRadius * .6} ry={coreRadius * .38}
-              fill={CORE_HUES[2]} opacity={.85} transform={`rotate(31 ${core.x + coreRadius * .38} ${core.y + coreRadius * .26})`} />
-            <Ellipse cx={core.x + coreRadius * .1} cy={core.y - coreRadius * .44} rx={coreRadius * .5} ry={coreRadius * .3}
-              fill={CORE_HUES[1]} opacity={.84} transform={`rotate(12 ${core.x + coreRadius * .1} ${core.y - coreRadius * .44})`} />
-          </G>
-          <G transform={`rotate(${-spin * 1.45} ${core.x} ${core.y})`}>
-            <Ellipse cx={core.x - coreRadius * .12} cy={core.y + coreRadius * .34} rx={coreRadius * .42} ry={coreRadius * .24}
-              fill={CORE_HUES[3]} opacity={.92} transform={`rotate(-38 ${core.x - coreRadius * .12} ${core.y + coreRadius * .34})`} />
-            <Ellipse cx={core.x + coreRadius * .3} cy={core.y - coreRadius * .08} rx={coreRadius * .34} ry={coreRadius * .2}
-              fill={CORE_HUES[4]} opacity={.72} transform={`rotate(48 ${core.x + coreRadius * .3} ${core.y - coreRadius * .08})`} />
-          </G>
-          <Circle cx={core.x} cy={core.y} r={coreRadius} fill="url(#atlas-core)" opacity={.86} />
-          <Circle cx={core.x - 5} cy={core.y - 6} r={3.4} fill="#FFFFFF" opacity={.76} />
+        {/* The core: a point cluster, the seed heart of the web.
+            Exact points plus hairlines, dense and bright at the
+            center, falling off by opacity toward its edge. It
+            breathes on the view clock and never spins. */}
+        <G transform={`translate(${core.x} ${core.y}) scale(${breathe})`}>
+          {CLUSTER.links.map(([parent, child]) => {
+            const a = CLUSTER.points[parent];
+            const b = CLUSTER.points[child];
+            return (
+              <Path key={`${parent}:${child}`}
+                d={`M${a.dx * coreRadius} ${a.dy * coreRadius}L${b.dx * coreRadius} ${b.dy * coreRadius}`}
+                stroke={ACCENT} strokeWidth={.55} strokeOpacity={.34 - b.gen * .035} fill="none" />
+            );
+          })}
+          {CLUSTER.points.map((point, index) => (
+            <Circle key={index} cx={point.dx * coreRadius} cy={point.dy * coreRadius} r={point.r}
+              fill={point.gen <= 2 ? NEAR_WHITE : ACCENT} opacity={1 - point.gen * .11} />
+          ))}
         </G>
         {active.filter(item => Math.abs(item.labelY - item.to.y) > 15).map(item => (
           <Path key={item.entry.id + "-label"} d={`M${item.to.x} ${item.to.y}L${item.labelX + item.width / 2} ${item.labelY + 8}`}
-            fill="none" stroke={item.entry.color} strokeOpacity={.37} strokeWidth={.7} strokeDasharray="2 2" />
+            fill="none" stroke={NEAR_WHITE} strokeOpacity={.22} strokeWidth={.6} strokeDasharray="2 2" />
         ))}
       </Svg>
       {!overview && <View pointerEvents="none" style={[styles.coreLabel, { left: `${(core.x / WIDTH) * 100 - 25}%`, top: `${((core.y + 23) / HEIGHT) * 100}%` }]}>
@@ -382,7 +440,7 @@ export function AtlasMap({ focusId, depth, reducedMotion, seed, onSelect }: Prop
             style={[styles.node, {
               opacity: reveal, left: `${labelX / WIDTH * 100}%`, top: `${labelY / HEIGHT * 100}%`, width: `${width / WIDTH * 100}%`,
             }]}>
-            {({ pressed }) => <Text subhead style={[styles.label, level === 1 && styles.majorLabel, level >= 3 && styles.deepLabel, pressed && { color: entry.color }]}
+            {({ pressed }) => <Text subhead style={[styles.label, entry.isRegion && styles.majorLabel, level >= 3 && styles.deepLabel, pressed && { color: ACCENT }]}
               maxFontSizeMultiplier={1.2} numberOfLines={2}>{entry.label}</Text>}
           </Pressable>
       ))}
@@ -394,11 +452,11 @@ const styles = StyleSheet.create({
   frame: { width: "100%", maxWidth: 470, aspectRatio: WIDTH / HEIGHT, alignSelf: "center", overflow: "hidden" },
   node: { position: "absolute", minHeight: 44, alignItems: "center", paddingHorizontal: 1, paddingTop: 12, marginTop: -8 },
   label: {
-    color: "#CFD6DC", fontSize: 11, lineHeight: 13, fontWeight: "600", textAlign: "center",
-    paddingHorizontal: 5, paddingVertical: 2, borderRadius: radius.chip, overflow: "hidden", backgroundColor: "rgba(9,10,13,0.74)",
+    color: "rgba(221,217,232,0.85)", fontSize: 11, lineHeight: 13, fontWeight: "600", textAlign: "center",
+    paddingHorizontal: 5, paddingVertical: 2, borderRadius: radius.chip, overflow: "hidden", backgroundColor: "rgba(6,6,9,0.55)",
   },
-  majorLabel: { color: "#F7F9FB", fontSize: 13, lineHeight: 16 },
-  deepLabel: { fontSize: 10, lineHeight: 12 },
+  majorLabel: { color: "#F7F5FC", fontSize: 13, lineHeight: 16, textTransform: "uppercase", letterSpacing: 1.1 },
+  deepLabel: { fontSize: 10, lineHeight: 12, color: "rgba(221,217,232,0.6)" },
   coreLabel: { position: "absolute", width: "50%", alignItems: "center" },
-  focusLabel: { fontWeight: "700", fontSize: 14, lineHeight: 17, color: "#EDF1F2" },
+  focusLabel: { fontWeight: "700", fontSize: 14, lineHeight: 17, color: "#F2F0F7" },
 });
