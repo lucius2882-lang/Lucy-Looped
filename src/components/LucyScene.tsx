@@ -11,7 +11,7 @@ import type { CompanionState } from "../scene/types";
 // Both assets are SQUARE crops taken from inside the source bubble's disc,
 // carrying a circular alpha matte inscribed in the square (opaque inside
 // the disc, transparent outside it, feathered at the rim). They render
-// with cover-fit at exactly the glass's size, so the artwork meets the
+// with cover-fit at 105% inside the glass, so the artwork meets the
 // rim of her glass at every size: no rectangle inside the ring, no
 // pillar bands, no black box. (The v20 assets were portrait frames
 // squeezed in with contain-fit over a flood-fill matte whose gray
@@ -76,11 +76,16 @@ export default function LucyScene({ speaking, reducedMotion }: CompanionState) {
 
 const styles = StyleSheet.create({
   wrap: { width: "100%", height: "100%" },
-  // No clip, no mask, no overscan: the assets are square, cover-fit maps
-  // them 1:1 onto the glass, and their inscribed circular matte is the
-  // edge — the artwork itself arrives at the rim.
+  // A whisper of overscan (v22): the scene renders at 105% inside the
+  // bubble's circular glass, so the artwork's disc edge passes just
+  // beneath the glass rim instead of stopping a rounding-hairline
+  // short of it. At every size the artwork meets the ring with nothing
+  // between — no gap for any backing tone to show through. The glass's
+  // own rounded clip is the only edge; the assets' inscribed matte
+  // still keeps the corners empty outside the disc.
   scene: {
     width: "100%", height: "100%", alignSelf: "center",
+    transform: [{ scale: 1.05 }],
   },
   layer: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
 });

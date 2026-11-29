@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { Animated, StyleSheet, View, type LayoutChangeEvent } from "react-native";
-import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, RadialGradient, Stop } from "react-native-svg";
+import Svg, { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
 import LucyScene from "./LucyScene";
 import type { CompanionState } from "../scene/types";
 
@@ -26,9 +26,6 @@ export function LucyBubble({ size: fixedSize, pulse, speaking, boundary, reduced
       }
     : undefined;
   const id = useId().replace(/[^a-zA-Z0-9-]/g, "");
-  const tint = id + "-transmission";
-  const rim = id + "-rim";
-  const reflection = id + "-reflection";
   const halo = id + "-halo";
   return (
     <View pointerEvents="none" onLayout={onLayout}
@@ -52,18 +49,14 @@ export function LucyBubble({ size: fixedSize, pulse, speaking, boundary, reduced
         <Circle cx="70" cy="70" r="69" fill={`url(#${halo})`} />
       </Svg>
       <View style={[styles.glass, StyleSheet.absoluteFill, { borderRadius: size / 2 }]}>
-      <Svg width="100%" height="100%" viewBox="0 0 120 120" style={StyleSheet.absoluteFill}>
-        <Defs>
-          <RadialGradient id={tint} cx="49%" cy="43%" rx="61%" ry="65%">
-            <Stop offset="0" stopColor="#88939F" stopOpacity={.045} />
-            <Stop offset=".68" stopColor="#C4D7E3" stopOpacity={.06} />
-            <Stop offset=".89" stopColor="#CFDCE2" stopOpacity={.17} />
-            <Stop offset=".985" stopColor="#E3EEF2" stopOpacity={.40} />
-            <Stop offset="1" stopColor="#F0F8FF" stopOpacity={.27} />
-          </RadialGradient>
-        </Defs>
-        <Circle cx="60" cy="60" r="59.1" fill={`url(#${tint})`} />
-      </Svg>
+      {/* No backing disc and no rim ring (v22): the old light blue-gray
+          transmission tint filled the whole glass behind the artwork,
+          so wherever the artwork's alpha feathered or a hairline gap
+          opened, the bubble read GRAY — gray flanks inside the circle
+          and a pale ring at the edge. Both are gone. Behind the artwork
+          there is now only the black mirror and the black gradient
+          halo: the artwork meets the glass edge with nothing between,
+          and the halo is the bubble's only outline treatment. */}
       <Animated.View style={[styles.caustic, {
         transform: [
           { translateY: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, -3] }) },
@@ -72,28 +65,10 @@ export function LucyBubble({ size: fixedSize, pulse, speaking, boundary, reduced
         opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [.22, .44] }),
       }]} />
       <LucyScene speaking={speaking} boundary={boundary} reducedMotion={reducedMotion} />
-      <Svg width="100%" height="100%" viewBox="0 0 120 120" style={StyleSheet.absoluteFill}>
-        <Defs>
-          <LinearGradient id={rim} x1="12%" y1="7%" x2="86%" y2="94%">
-            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={.92} />
-            <Stop offset=".32" stopColor="#E3EAF0" stopOpacity={.32} />
-            <Stop offset=".60" stopColor="#D1DCE9" stopOpacity={.14} />
-            <Stop offset=".84" stopColor="#ECF4F8" stopOpacity={.8} />
-            <Stop offset="1" stopColor="#FFFFFF" stopOpacity={.47} />
-          </LinearGradient>
-          <LinearGradient id={reflection} x1="8%" x2="91%" y1="45%" y2="63%">
-            <Stop offset="0" stopColor="#F0F5FF" stopOpacity={0} />
-            <Stop offset=".35" stopColor="#FFFFFF" stopOpacity={.57} />
-            <Stop offset=".69" stopColor="#FFFFFF" stopOpacity={.83} />
-            <Stop offset="1" stopColor="#E2E9EE" stopOpacity={0} />
-          </LinearGradient>
-        </Defs>
-        <Circle cx="60" cy="60" r="59" fill="none" stroke={`url(#${rim})`} strokeWidth="1.05" />
-        <Path d="M12 39C21 19 38 10 59 10C50 13 40 17 32 23C24 29 17 38 12 39Z"
-          fill={`url(#${reflection})`} />
-        <Path d="M63 115C86 113 100 103 109 90" fill="none" stroke={`url(#${rim})`} strokeWidth="1.35" strokeLinecap="round" />
-        <Ellipse cx="53" cy="112" rx="21" ry="2.8" fill={`url(#${reflection})`} opacity={.4} />
-      </Svg>
+      {/* No overlay ring either (v22): the near-white rim stroke drew
+          the light circle she kept seeing around the artwork. The
+          artwork carries its own glass highlights; the component adds
+          none at the edge. */}
       </View>
       </>}
     </View>

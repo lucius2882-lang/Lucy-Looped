@@ -549,13 +549,25 @@ function LucyInterface() {
           <ScrollView key={tab} ref={screenScroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             {tab === "Ecosystem" && <>
               <View style={styles.card}>
-                {/* Ecosystem's masthead is type alone (fix 8): no header
-                    above it, no hero bubble beside it — the eyebrow plus
-                    the Living Atlas title carry the page. */}
-                <View style={styles.masthead}>
-                  <SectionLabel>Ecosystem</SectionLabel>
-                  <Text accessibilityRole="header" style={styles.sectionTitle}>Living Atlas</Text>
-                  <Text style={styles.metricLabel}>{atlasFocused ? (REGION_NAMES[region.id] ?? region.label) : `${REGIONS.length} regions · ${concepts.length} concepts`}</Text>
+                {/* Ecosystem's masthead carries her (v22, her own Freeform
+                    composition): still no separate header bar above it —
+                    instead the masthead itself is the arrangement she
+                    drew: her bubble at top-left, beside it the Ecosystem
+                    eyebrow, the Living Atlas title, and the one regions
+                    line. She is the page's single Lucy, and the bubble
+                    taps through to her call exactly as the header bubble
+                    does on the other pages. */}
+                <View style={styles.mastheadRow}>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Call Lucy"
+                    onPress={openCall}
+                    style={({ pressed }) => [styles.mastheadBubble, pressed && styles.pressed]}>
+                    <LucyBubble size={96} pulse={pulse} speaking={speaking} boundary={wordBoundary} reducedMotion={reduceMotion} />
+                  </Pressable>
+                  <View style={styles.heroCopy}>
+                    <SectionLabel>Ecosystem</SectionLabel>
+                    <Text accessibilityRole="header" style={styles.sectionTitle}>Living Atlas</Text>
+                    <Text style={styles.metricLabel}>{atlasFocused ? (REGION_NAMES[region.id] ?? region.label) : `${REGIONS.length} regions · ${concepts.length} concepts`}</Text>
+                  </View>
                 </View>
                 <View style={styles.atlasToolbar}>
                   {atlasFocused ? (
@@ -863,6 +875,8 @@ const styles = StyleSheet.create({
     boxShadow: glass.shadowSoft,
   },
   masthead: { paddingHorizontal: 2, marginBottom: 10 },
+  mastheadRow: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 2, marginBottom: 10 },
+  mastheadBubble: { width: 96, height: 96, alignItems: "center", justifyContent: "center" },
   cameraPreview: { width: "100%", height: 200, borderRadius: 14, overflow: "hidden", marginTop: 8 },
   chatScreen: {
     flex: 1, width: "100%", maxWidth: 680, alignSelf: "center",

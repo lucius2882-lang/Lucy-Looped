@@ -79,11 +79,13 @@ export default function LucyScene({ speaking, reducedMotion }: CompanionState) {
 }
 
 const styles = StyleSheet.create({
-  // No clip and no mask: the assets are square with an inscribed
-  // circular alpha matte, cover-fit 1:1 onto the glass, matching the
-  // native scene — the artwork itself arrives at the rim.
+  // Matching the native scene (v22): the assets are square with an
+  // inscribed circular alpha matte, cover-fit onto the glass at 105%,
+  // so the artwork's disc edge passes just beneath the glass rim and
+  // meets the ring with nothing between at every size.
   scene: {
     width: "100%", height: "100%", alignSelf: "center",
+    transform: [{ scale: 1.05 }],
   },
   still: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
 });

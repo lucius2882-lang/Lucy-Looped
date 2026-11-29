@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import Svg, { Circle, Defs, Ellipse, G, Path, RadialGradient, Stop } from "react-native-svg";
+import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Stop } from "react-native-svg";
 import { buildAtlasNetwork, type AtlasEntry, type Point3 } from "../data/atlas-network";
 import { REGIONS } from "../data/ecosystem";
 import { SurfaceText as Text } from "./SurfaceText";
@@ -15,6 +15,35 @@ export const ATLAS_MAX_DEPTH = 4;
  *  Mandelbulb colorway, with the vibe reference's luminous violet neural
  *  glow concentrated here — inside the brain, color may be strong. */
 const CORE_HUES = ["#A4133C", "#8B5CF6", "#1E9E75", "#4C1D95", "#EFE3C0"];
+
+/** Her gold sparkles (v22, from her own Freeform composition of this
+ *  page): large four-point stars with elongated points, drawn around
+ *  the brain where she placed them — a tall one at the far left
+ *  mid-height, one at top-center-right, a very large one at the far
+ *  right spanning mid-height, smaller ones lower-left and lower-right,
+ *  a small one upper-left of the core, and a tall thin one dropping
+ *  below the core. Coordinates are in the map's 360×370 frame, scaled
+ *  from her canvas proportions; the two tallest run off the frame's
+ *  edges exactly as hers do. Vector shapes with a soft gold halo —
+ *  decoration she art-directed, sitting in the mirror behind the web,
+ *  never over a label and never touchable. */
+const SPARKLES: { cx: number; cy: number; tall: number; wide: number; phase: number }[] = [
+  { cx: 4, cy: 192, tall: 152, wide: 27, phase: 0 },
+  { cx: 238, cy: 44, tall: 47, wide: 17, phase: 1.7 },
+  { cx: 359, cy: 188, tall: 158, wide: 54, phase: 3.1 },
+  { cx: 60, cy: 270, tall: 57, wide: 21, phase: 2.3 },
+  { cx: 252, cy: 274, tall: 49, wide: 18, phase: 4.2 },
+  { cx: 126, cy: 82, tall: 33, wide: 12, phase: 5.3 },
+  { cx: 180, cy: 322, tall: 54, wide: 13, phase: 0.9 },
+];
+
+/** A four-point sparkle: long vertical points, shorter horizontal
+ *  points, waists pinched toward the center. */
+function sparklePath(cx: number, cy: number, tall: number, wide: number) {
+  const wx = wide * .15;
+  const wy = tall * .15;
+  return `M${cx} ${cy - tall}Q${cx + wx} ${cy - wy} ${cx + wide} ${cy}Q${cx + wx} ${cy + wy} ${cx} ${cy + tall}Q${cx - wx} ${cy + wy} ${cx - wide} ${cy}Q${cx - wx} ${cy - wy} ${cx} ${cy - tall}Z`;
+}
 
 type Props = {
   focusId?: string;
@@ -204,7 +233,11 @@ export function EcosystemMap({ focusId, depth, reducedMotion, seed, onSelect }: 
     .filter(id => region.id.localeCompare(id) < 0)
     .map(id => [network.entries.get(region.id)!, network.entries.get(id)!] as const)) : [];
 
-  const coreRadius = overview ? 30 : 24;
+  // Her brain sits BIG at center frame (v22): the core's diameter is
+  // over a quarter of the map's width at overview, with the web
+  // radiating from it — the composition of her mockup, where the
+  // fractal fills the middle of the page and the labels ring its edge.
+  const coreRadius = overview ? 58 : 34;
   const spin = (time * 5) % 360;
   const breathe = 1 + .05 * Math.sin(time * .85);
 
@@ -231,7 +264,25 @@ export function EcosystemMap({ focusId, depth, reducedMotion, seed, onSelect }: 
             <Stop offset=".4" stopColor="#7C3AED" stopOpacity={.24} />
             <Stop offset="1" stopColor="#7C3AED" stopOpacity={0} />
           </RadialGradient>
+          <RadialGradient id="sparkle-halo">
+            <Stop offset="0" stopColor="#FFC93D" stopOpacity={.24} />
+            <Stop offset=".55" stopColor="#F5B921" stopOpacity={.09} />
+            <Stop offset="1" stopColor="#F5B921" stopOpacity={0} />
+          </RadialGradient>
+          <LinearGradient id="sparkle-gold" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#FFF3C4" />
+            <Stop offset=".38" stopColor="#FFD34D" />
+            <Stop offset=".72" stopColor="#F0A51A" />
+            <Stop offset="1" stopColor="#9A6206" />
+          </LinearGradient>
         </Defs>
+        {overview && SPARKLES.map((star, index) => (
+          <G key={index} opacity={reducedMotion ? .92 : .8 + .2 * Math.sin(time * 1.35 + star.phase)}>
+            <Ellipse cx={star.cx} cy={star.cy} rx={star.wide * 1.7} ry={star.tall * .95} fill="url(#sparkle-halo)" />
+            <Path d={sparklePath(star.cx, star.cy, star.tall, star.wide)} fill="url(#sparkle-gold)" />
+            <Path d={sparklePath(star.cx, star.cy, star.tall * .46, star.wide * .46)} fill="#FFF7DC" opacity={.55} />
+          </G>
+        ))}
         {regionLinks.map(([first, second]) => (
           <Path key={first.id + second.id} d={curve(project(first.position, camera, time), project(second.position, camera, time), .17)}
             stroke="#B3C1D3" strokeWidth={.68} strokeOpacity={.31 * primaryGrowth} fill="none" strokeDasharray="2 5" />
@@ -265,28 +316,28 @@ export function EcosystemMap({ focusId, depth, reducedMotion, seed, onSelect }: 
             </G>
           );
         })}
-        <Circle cx={core.x} cy={core.y} r={overview ? 84 : 70} fill="url(#atlas-aura)" />
-        <Circle cx={core.x} cy={core.y} r={overview ? 128 : 106} fill="url(#atlas-violet)" />
+        <Circle cx={core.x} cy={core.y} r={overview ? 128 : 98} fill="url(#atlas-aura)" />
+        <Circle cx={core.x} cy={core.y} r={overview ? 160 : 142} fill="url(#atlas-violet)" />
         {/* The rendered fractal core: her brain at the center of the web.
             Violet-lit lobes turn slowly inside the gradient sphere,
             opaque against the transparent branches they feed. */}
         <G transform={`translate(${core.x} ${core.y}) scale(${breathe}) translate(${-core.x} ${-core.y})`}>
           <G transform={`rotate(${spin} ${core.x} ${core.y})`}>
             <Ellipse cx={core.x - coreRadius * .36} cy={core.y - coreRadius * .2} rx={coreRadius * .66} ry={coreRadius * .42}
-              fill={CORE_HUES[0]} opacity={.74} transform={`rotate(-24 ${core.x - coreRadius * .36} ${core.y - coreRadius * .2})`} />
+              fill={CORE_HUES[0]} opacity={.92} transform={`rotate(-24 ${core.x - coreRadius * .36} ${core.y - coreRadius * .2})`} />
             <Ellipse cx={core.x + coreRadius * .38} cy={core.y + coreRadius * .26} rx={coreRadius * .6} ry={coreRadius * .38}
-              fill={CORE_HUES[2]} opacity={.68} transform={`rotate(31 ${core.x + coreRadius * .38} ${core.y + coreRadius * .26})`} />
+              fill={CORE_HUES[2]} opacity={.85} transform={`rotate(31 ${core.x + coreRadius * .38} ${core.y + coreRadius * .26})`} />
             <Ellipse cx={core.x + coreRadius * .1} cy={core.y - coreRadius * .44} rx={coreRadius * .5} ry={coreRadius * .3}
-              fill={CORE_HUES[1]} opacity={.66} transform={`rotate(12 ${core.x + coreRadius * .1} ${core.y - coreRadius * .44})`} />
+              fill={CORE_HUES[1]} opacity={.84} transform={`rotate(12 ${core.x + coreRadius * .1} ${core.y - coreRadius * .44})`} />
           </G>
           <G transform={`rotate(${-spin * 1.45} ${core.x} ${core.y})`}>
             <Ellipse cx={core.x - coreRadius * .12} cy={core.y + coreRadius * .34} rx={coreRadius * .42} ry={coreRadius * .24}
-              fill={CORE_HUES[3]} opacity={.76} transform={`rotate(-38 ${core.x - coreRadius * .12} ${core.y + coreRadius * .34})`} />
+              fill={CORE_HUES[3]} opacity={.92} transform={`rotate(-38 ${core.x - coreRadius * .12} ${core.y + coreRadius * .34})`} />
             <Ellipse cx={core.x + coreRadius * .3} cy={core.y - coreRadius * .08} rx={coreRadius * .34} ry={coreRadius * .2}
-              fill={CORE_HUES[4]} opacity={.56} transform={`rotate(48 ${core.x + coreRadius * .3} ${core.y - coreRadius * .08})`} />
+              fill={CORE_HUES[4]} opacity={.72} transform={`rotate(48 ${core.x + coreRadius * .3} ${core.y - coreRadius * .08})`} />
           </G>
-          <Circle cx={core.x} cy={core.y} r={coreRadius} fill="url(#atlas-core)" opacity={.96} />
-          <Circle cx={core.x - 3} cy={core.y - 4} r={2.5} fill="#FFFFFF" opacity={.76} />
+          <Circle cx={core.x} cy={core.y} r={coreRadius} fill="url(#atlas-core)" opacity={.86} />
+          <Circle cx={core.x - 5} cy={core.y - 6} r={3.4} fill="#FFFFFF" opacity={.76} />
         </G>
         {active.filter(item => Math.abs(item.labelY - item.to.y) > 15).map(item => (
           <Path key={item.entry.id + "-label"} d={`M${item.to.x} ${item.to.y}L${item.labelX + item.width / 2} ${item.labelY + 8}`}
