@@ -10,12 +10,12 @@ import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, 
 import { StatusBar } from "expo-status-bar";
 import * as Speech from "expo-speech";
 import { useFonts } from "expo-font";
-import { EBGaramond_500Medium, EBGaramond_600SemiBold, EBGaramond_700Bold } from "@expo-google-fonts/eb-garamond";
+import { PlayfairDisplay_500Medium, PlayfairDisplay_700Bold, PlayfairDisplay_800ExtraBold, PlayfairDisplay_900Black } from "@expo-google-fonts/playfair-display";
 import { ConversationDrawer } from "./src/components/ConversationDrawer";
 import { useConversations } from "./src/data/conversations";
 import { SurfaceText as Text } from "./src/components/SurfaceText";
 import { MirrorSurface } from "./src/components/MirrorSurface";
-import { DISPLAY_FONT, DISPLAY_FONT_BOLD, DISPLAY_FONT_MEDIUM, FontReadyContext, glass, ink, mirror } from "./src/theme";
+import { DISPLAY_FONT, DISPLAY_FONT_BLACK, DISPLAY_FONT_BOLD, DISPLAY_FONT_MEDIUM, FontReadyContext, glass, ink, mirror } from "./src/theme";
 import { CallPopover } from "./src/components/CallPopover";
 import { LucyBubble } from "./src/components/LucyBubble";
 import { EcosystemMap } from "./src/components/EcosystemMap";
@@ -53,13 +53,13 @@ const ROOMS: Room[] = [
 ];
 
 function SectionLabel({ children }: { children: string }) {
-  return <Text style={styles.sectionEyebrow}>{children.toUpperCase()}</Text>;
+  return <Text serif style={styles.sectionEyebrow}>{children.toUpperCase()}</Text>;
 }
 
 function ActionPill({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.pill, pressed && styles.pressed]}>
-      <Text style={styles.pillText}>{label}</Text>
+      <Text serif style={styles.pillText}>{label}</Text>
     </Pressable>
   );
 }
@@ -77,7 +77,7 @@ function TabButton({ label, selected, onPress }: { label: Tab; selected: boolean
       <Svg accessible={false} width={19} height={19} viewBox="0 0 20 20">
         <Path d={TAB_ICONS[label]} fill="none" stroke={selected ? colors.accent : colors.muted} strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" />
       </Svg>
-      <Text style={[styles.tabText, selected && styles.tabTextSelected]}>{label}</Text>
+      <Text serif style={[styles.tabText, selected && styles.tabTextSelected]}>{label}</Text>
     </Pressable>
   );
 }
@@ -97,7 +97,7 @@ function CallAction({ label, selected = false, disabled = false, compact = false
       onPress={onPress}
       style={({ pressed }) => [styles.callAction, compact && styles.callButton, selected && styles.callActionSelected, (disabled || pressed) && styles.pressed]}
     >
-      <Text style={[styles.callActionLabel, compact && styles.callButtonLabel]}>{label}</Text>
+      <Text serif style={[styles.callActionLabel, compact && styles.callButtonLabel]}>{label}</Text>
     </Pressable>
   );
 }
@@ -125,14 +125,15 @@ function useVisibleHeight() {
 
 function LucyInterface() {
   const [fontsLoaded, fontError] = useFonts({
-    [DISPLAY_FONT_MEDIUM]: EBGaramond_500Medium,
-    [DISPLAY_FONT]: EBGaramond_600SemiBold,
-    [DISPLAY_FONT_BOLD]: EBGaramond_700Bold,
+    [DISPLAY_FONT_MEDIUM]: PlayfairDisplay_500Medium,
+    [DISPLAY_FONT]: PlayfairDisplay_700Bold,
+    [DISPLAY_FONT_BOLD]: PlayfairDisplay_800ExtraBold,
+    [DISPLAY_FONT_BLACK]: PlayfairDisplay_900Black,
   });
   const visibleHeight = useVisibleHeight();
   const { height: windowHeight } = useWindowDimensions();
   const viewportHeight = visibleHeight ?? windowHeight;
-  const bubbleSize = Math.min(96, Math.max(68, Math.floor(viewportHeight * .121)));
+  const bubbleSize = Math.min(132, Math.max(96, Math.floor(viewportHeight * .16)));
   const [tab, setTab] = useState<Tab>("Ecosystem");
   const [regionId, setRegionId] = useState("mind");
   const [atlasFocused, setAtlasFocused] = useState(false);
@@ -390,7 +391,7 @@ function LucyInterface() {
             </View>
           </View>
         ) : (
-          <Text style={styles.brand}>Lucy</Text>
+          <Text style={styles.brand}>LUCY</Text>
         )}
 
         <Pressable accessibilityRole="button" accessibilityLabel={callActive && tab === "Chat" ? "Close Lucy call preview" : "Call Lucy"}
@@ -446,7 +447,7 @@ function LucyInterface() {
                   {index === messages.length - 1 && (
                     <Pressable accessibilityRole="button" accessibilityLabel={speaking ? "Stop reading" : "Read message aloud"}
                       style={styles.readButton} onPress={speaking ? stopSpeech : () => speakMessage(message.text)}>
-                      <Text style={styles.readLabel}>{speaking ? "Stop reading" : "Read aloud"}</Text>
+                      <Text serif style={styles.readLabel}>{speaking ? "Stop reading" : "Read aloud"}</Text>
                     </Pressable>
                   )}
                 </View>
@@ -471,30 +472,30 @@ function LucyInterface() {
                   <View style={styles.cardHeading}>
                     <Text accessibilityRole="header" style={styles.sectionTitle}>Living Atlas</Text>
                     <View style={styles.depthControl}>
-                      <Text style={styles.depthLabel}>Depth</Text>
+                      <Text serif style={styles.depthLabel}>Depth</Text>
                       <Pressable accessibilityRole="button" accessibilityLabel="Decrease map depth" accessibilityState={{ disabled: depth === 1 }} disabled={depth === 1} onPress={() => setDepth(value => Math.max(1, value - 1))} style={[styles.depthButton, depth === 1 && styles.depthButtonDisabled]}><Text style={styles.depthButtonText}>−</Text></Pressable>
-                      <Text style={styles.depthValue}>{depth}</Text>
+                      <Text serif style={styles.depthValue}>{depth}</Text>
                       <Pressable accessibilityRole="button" accessibilityLabel="Increase map depth" accessibilityState={{ disabled: depth === 4 }} disabled={depth === 4} onPress={() => setDepth(value => Math.min(4, value + 1))} style={[styles.depthButton, depth === 4 && styles.depthButtonDisabled]}><Text style={styles.depthButtonText}>+</Text></Pressable>
                     </View>
                   </View>
                   {atlasFocused ? (
                     <Pressable accessibilityRole="button" accessibilityLabel="Back to atlas overview"
                       onPress={() => { setAtlasFocused(false); setConceptId(null); }} style={styles.overviewBack}>
-                      <Text style={styles.backButtonText}>‹ All regions</Text>
+                      <Text serif style={styles.backButtonText}>‹ All regions</Text>
                     </Pressable>
                   ) : <Text style={styles.metricLabel}>{REGIONS.length} regions · {concepts.length} concepts</Text>}
                 </View>
                 {selectedConcept && (
                   <View style={styles.breadcrumbs}>
                     <Pressable accessibilityRole="button" accessibilityLabel="Go up one concept level" onPress={goUp} style={styles.backButton}>
-                      <Text style={styles.backButtonText}>‹ Back</Text>
+                      <Text serif style={styles.backButtonText}>‹ Back</Text>
                     </Pressable>
                     <Pressable accessibilityRole="button" accessibilityLabel={`Return to ${region.label}`} onPress={() => setConceptId(null)} style={styles.breadcrumbLink}>
-                      <Text style={styles.breadcrumbText}>{REGION_NAMES[region.id] ?? region.label}</Text>
+                      <Text serif style={styles.breadcrumbText}>{REGION_NAMES[region.id] ?? region.label}</Text>
                     </Pressable>
                     {selectedTrail.slice(0, -1).map(item => (
                       <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`Go to ${item.label}`} onPress={() => setConceptId(item.id)} style={styles.breadcrumbLink}>
-                        <Text style={styles.breadcrumbText}>› {item.label}</Text>
+                        <Text serif style={styles.breadcrumbText}>› {item.label}</Text>
                       </Pressable>
                     ))}
                   </View>
@@ -520,7 +521,7 @@ function LucyInterface() {
                       screenScroll.current?.scrollTo({ y: 0 });
                     }} style={styles.resultRow}>
                       <View style={[styles.resultMark, { backgroundColor: parentRegion.color }]} />
-                      <View style={{ flex: 1 }}><Text style={styles.resultTitle}>{result.label}</Text><Text numberOfLines={2} style={styles.resultMeta}>{parentRegion.label} · {result.description}</Text></View>
+                      <View style={{ flex: 1 }}><Text serif style={styles.resultTitle}>{result.label}</Text><Text numberOfLines={2} style={styles.resultMeta}>{parentRegion.label} · {result.description}</Text></View>
                       <Text style={styles.arrow}>↗</Text>
                     </Pressable>;
                   })}
@@ -533,7 +534,7 @@ function LucyInterface() {
                 <Text style={styles.detailBody}>{selectedConcept ? selectedConcept.description : region.description}</Text>
                 {branches.length > 0 && (
                   <>
-                    <Text style={styles.branchHeading}>{selectedConcept ? "Sub-branches" : "Explore a branch"}</Text>
+                    <Text serif style={styles.branchHeading}>{selectedConcept ? "Sub-branches" : "Explore a branch"}</Text>
                     <View style={styles.branchWrap}>
                       {branches.map(child => <ActionPill key={child.id} label={child.label} onPress={() => chooseConcept(child.id)} />)}
                     </View>
@@ -541,7 +542,7 @@ function LucyInterface() {
                 )}
                 {branches.length === 0 && <Text style={styles.leafNote}>End of this branch</Text>}
                 <View style={styles.connectionArea}>
-                  <Text style={styles.branchHeading}>Connected regions</Text>
+                  <Text serif style={styles.branchHeading}>Connected regions</Text>
                   <View style={styles.branchWrap}>
                     {region.connections.map(id => {
                       const connected = REGIONS.find(item => item.id === id)!;
@@ -567,7 +568,7 @@ function LucyInterface() {
               <View style={styles.settingsCard}>
                 <View style={styles.settingRow}>
                   <View style={styles.settingCopy}>
-                    <Text style={styles.settingTitle}>Microphone</Text>
+                    <Text serif style={styles.settingTitle}>Microphone</Text>
                     <Text style={styles.settingSub}>{mic ? "Recording on this device" : "Records audio locally when enabled"}</Text>
                   </View>
                   <Switch accessibilityLabel="Live microphone input" disabled={micPending} value={mic}
@@ -575,7 +576,7 @@ function LucyInterface() {
                 </View>
                 <View style={styles.settingRow}>
                   <View style={styles.settingCopy}>
-                    <Text style={styles.settingTitle}>Camera</Text>
+                    <Text serif style={styles.settingTitle}>Camera</Text>
                     <Text style={styles.settingSub}>Live front camera preview on this screen</Text>
                   </View>
                   <Switch accessibilityLabel="Live camera preview" disabled={cameraPending} value={camera}
@@ -584,20 +585,20 @@ function LucyInterface() {
                 </View>
                 <View style={styles.settingRow}>
                   <View style={styles.settingCopy}>
-                    <Text style={styles.settingTitle}>Screen preview</Text>
+                    <Text serif style={styles.settingTitle}>Screen preview</Text>
                     <Text style={styles.settingSub}>Screen sharing requires a native broadcast extension.</Text>
                   </View>
                   <Switch accessibilityLabel="Screen input, interface preview only" value={screen}
                     onValueChange={setScreen} trackColor={inputTrackColor} />
                 </View>
-                <View style={[styles.settingRow, styles.settingLast]}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Silent presence</Text><Text style={styles.settingSub}>Never initiates speech</Text></View><Switch accessibilityLabel="Silent presence preference" accessibilityHint="This is a local interface preference only." value={silent} onValueChange={setSilent} trackColor={inputTrackColor} /></View>
+                <View style={[styles.settingRow, styles.settingLast]}><View style={styles.settingCopy}><Text serif style={styles.settingTitle}>Silent presence</Text><Text style={styles.settingSub}>Never initiates speech</Text></View><Switch accessibilityLabel="Silent presence preference" accessibilityHint="This is a local interface preference only." value={silent} onValueChange={setSilent} trackColor={inputTrackColor} /></View>
               </View>
               {camera && (
                 <CameraView style={styles.cameraPreview} facing="front"
                   onMountError={({ message }) => { setCamera(false); Alert.alert("Camera unavailable", message); }} />
               )}
               <View style={styles.privacyCard}>
-                <Text style={styles.privacyTitle}>{mic || camera ? "Local inputs enabled" : "Local device inputs"}</Text>
+                <Text serif style={styles.privacyTitle}>{mic || camera ? "Local inputs enabled" : "Local device inputs"}</Text>
                 <Text style={styles.detailBody}>Microphone recordings and camera previews stay on this device. Use the switches to stop each input.</Text>
               </View>
             </View>}
@@ -617,10 +618,10 @@ function LucyInterface() {
                           <Path d={ROOM_ICONS[room.id]} fill="none" stroke={colors.muted} strokeWidth={1.3} strokeLinecap="round" strokeLinejoin="round" />
                         </Svg>
                       </View>
-                      <View style={styles.roomCopy}><Text style={styles.settingTitle}>{room.name}</Text><Text style={styles.settingSub}>{room.verbs}</Text></View>
+                      <View style={styles.roomCopy}><Text serif style={styles.settingTitle}>{room.name}</Text><Text style={styles.settingSub}>{room.verbs}</Text></View>
                       <Text style={styles.roomChevron}>{open ? "−" : "+"}</Text>
                     </Pressable>
-                    {open && <View style={styles.roomDetail}><Text style={styles.roomDescription}>{room.description}</Text><Text style={styles.roomState}>Room preview</Text></View>}
+                    {open && <View style={styles.roomDetail}><Text style={styles.roomDescription}>{room.description}</Text><Text serif style={styles.roomState}>Room preview</Text></View>}
                   </View>;
                 })}
               </View>
@@ -664,7 +665,7 @@ const styles = StyleSheet.create({
   safe: { backgroundColor: colors.surface },
   flex: { flex: 1 },
   header: {
-    alignSelf: "center", width: "100%", maxWidth: 680, paddingHorizontal: 14, paddingTop: 7, paddingBottom: 6,
+    alignSelf: "center", width: "100%", maxWidth: 680, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 8,
     flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 11,
     zIndex: 2,
   },
@@ -675,24 +676,24 @@ const styles = StyleSheet.create({
     boxShadow: glass.shadow,
     marginBottom: 6, paddingHorizontal: 6, paddingTop: 4, paddingBottom: 5,
   },
-  brand: { ...displayType, fontSize: 22, lineHeight: 25, letterSpacing: -0.3 },
+  brand: { color: ink.display, fontWeight: "900", fontSize: 44, lineHeight: 48, letterSpacing: 0.4 },
   tab: {
     flex: 1, alignItems: "center", justifyContent: "center", gap: 4,
     minHeight: 47, paddingHorizontal: 2, paddingVertical: 5,
   },
   tabIndicator: { position: "absolute", top: 0, width: 32, height: 2, borderRadius: 2, backgroundColor: colors.accent },
-  tabText: { color: colors.muted, fontSize: 12, lineHeight: 16, fontWeight: "600", textAlign: "center" },
+  tabText: { color: colors.muted, fontSize: 13, lineHeight: 17, fontWeight: "600", textAlign: "center" },
   tabTextSelected: { color: colors.accent },
   pressed: { opacity: 0.72 },
   content: { width: "100%", maxWidth: 680, alignSelf: "center", paddingHorizontal: 17, paddingTop: 12, paddingBottom: 26 },
-  heroTitle: { ...displayType, fontSize: 32, letterSpacing: -0.6, flexShrink: 1 },
+  heroTitle: { ...displayType, fontSize: 38, letterSpacing: -0.6, flexShrink: 1 },
   card: { paddingVertical: 4 },
   cardHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 4 },
   atlasMasthead: { paddingHorizontal: 2, marginBottom: 1 },
   metricLabel: { color: colors.muted, fontSize: 13, fontWeight: "500", marginBottom: 3 },
   overviewBack: { alignSelf: "flex-start", minHeight: 40, justifyContent: "center" },
   sectionEyebrow: { color: colors.accent, fontSize: 14, letterSpacing: 1.3, fontWeight: "700" },
-  sectionTitle: { ...displayType, fontSize: 27, flexShrink: 1, marginRight: 6, letterSpacing: -0.55 },
+  sectionTitle: { ...displayType, fontSize: 32, flexShrink: 1, marginRight: 6, letterSpacing: -0.55 },
   depthControl: { flexDirection: "row", alignItems: "center", gap: 2, flexShrink: 0 },
   depthLabel: { color: colors.muted, fontSize: 14, fontWeight: "600", marginRight: 3 },
   depthButton: { width: 40, height: 44, alignItems: "center", justifyContent: "center" },

@@ -12,8 +12,27 @@ export function LucyBubble({ size, pulse, speaking, boundary, reducedMotion }: C
   const tint = id + "-transmission";
   const rim = id + "-rim";
   const reflection = id + "-reflection";
+  const halo = id + "-halo";
   return (
-    <View pointerEvents="none" style={[styles.glass, { width: size, height: size, borderRadius: size / 2 }]}>
+    <View pointerEvents="none" style={{ width: size, height: size }}>
+      {/* Her outline: a black gradient halo behind the glass — darkest
+          just outside the bubble's rim, fading to nothing, never a hard
+          border line — so the transparent bubble's edge reads against
+          the mirror wherever she floats. */}
+      <Svg width={size * 1.34} height={size * 1.34} viewBox="0 0 140 140"
+        style={{ position: "absolute", left: -size * 0.17, top: -size * 0.17 }}>
+        <Defs>
+          <RadialGradient id={halo} cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor="#000000" stopOpacity={0} />
+            <Stop offset=".74" stopColor="#000000" stopOpacity={0} />
+            <Stop offset=".82" stopColor="#000000" stopOpacity={.55} />
+            <Stop offset=".92" stopColor="#000000" stopOpacity={.24} />
+            <Stop offset="1" stopColor="#000000" stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Circle cx="70" cy="70" r="69" fill={`url(#${halo})`} />
+      </Svg>
+      <View style={[styles.glass, StyleSheet.absoluteFill, { borderRadius: size / 2 }]}>
       <Svg width="100%" height="100%" viewBox="0 0 120 120" style={StyleSheet.absoluteFill}>
         <Defs>
           <RadialGradient id={tint} cx="49%" cy="43%" rx="61%" ry="65%">
@@ -56,6 +75,7 @@ export function LucyBubble({ size, pulse, speaking, boundary, reducedMotion }: C
         <Path d="M63 115C86 113 100 103 109 90" fill="none" stroke={`url(#${rim})`} strokeWidth="1.35" strokeLinecap="round" />
         <Ellipse cx="53" cy="112" rx="21" ry="2.8" fill={`url(#${reflection})`} opacity={.4} />
       </Svg>
+      </View>
     </View>
   );
 }

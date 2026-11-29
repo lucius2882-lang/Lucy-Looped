@@ -10,8 +10,11 @@ import { createContext, useContext } from "react";
  *   across the app only at extremely high transparency, almost
  *   imperceptible — a tint inside the mirror. Inside the fractal brain
  *   the same hues may be opaque.
- * - Display lettering is Garamond, recessed into the black and lit from
- *   within. Small labels stay in the system face, where Garamond blurs.
+ * - Display lettering is Playfair Display — the heavy high-contrast
+ *   Didone of her wordmark mockup — carved deep into the black and lit
+ *   from within, its light spilling slightly out of the cut. The same
+ *   serif carries headings, tab labels and card titles; small body copy
+ *   stays in the system face, where it reads cleaner at length.
  */
 
 export const mirror = {
@@ -22,6 +25,11 @@ export const mirror = {
   tintMagenta: "#C13584",
   tintEmerald: "#1E9E75",
   tintCream: "#EFE3C0",
+  /** The vibe reference's violet, a whisper in the mirror only; its glow
+   *  lives at full strength inside the fractal brain, never across the app. */
+  tintViolet: "#7C5CD6",
+  /** Cool steel white for the mirror's chrome specular highlights. */
+  chrome: "#E8EEF7",
 };
 
 /** Translucent dark glass for controls that hover over the mirror. */
@@ -47,20 +55,22 @@ export const ink = {
   accent: "#F4F1EA",
 };
 
-/** EB Garamond faces, bundled from the open-licensed @expo-google-fonts package. */
-export const DISPLAY_FONT_MEDIUM = "EBGaramond_500Medium";
-export const DISPLAY_FONT = "EBGaramond_600SemiBold";
-export const DISPLAY_FONT_BOLD = "EBGaramond_700Bold";
+/** Playfair Display faces, bundled from the open-licensed @expo-google-fonts package. */
+export const DISPLAY_FONT_MEDIUM = "PlayfairDisplay_500Medium";
+export const DISPLAY_FONT = "PlayfairDisplay_700Bold";
+export const DISPLAY_FONT_BOLD = "PlayfairDisplay_800ExtraBold";
+export const DISPLAY_FONT_BLACK = "PlayfairDisplay_900Black";
 
-/** Picks the bundled Garamond face that matches a requested weight. */
+/** Picks the bundled Playfair face that matches a requested weight. */
 export function displayFaceForWeight(fontWeight?: string | number) {
   const weight = typeof fontWeight === "number" ? fontWeight : Number.parseInt(fontWeight ?? "", 10);
+  if (Number.isFinite(weight) && weight >= 850) return DISPLAY_FONT_BLACK;
   if (Number.isFinite(weight) && weight >= 700) return DISPLAY_FONT_BOLD;
   if (Number.isFinite(weight) && weight >= 550) return DISPLAY_FONT;
   return DISPLAY_FONT_MEDIUM;
 }
 
-/** True once the bundled Garamond faces are ready (or failed, so text never waits forever). */
+/** True once the bundled Playfair faces are ready (or failed, so text never waits forever). */
 export const FontReadyContext = createContext(false);
 export function useFontReady() {
   return useContext(FontReadyContext);

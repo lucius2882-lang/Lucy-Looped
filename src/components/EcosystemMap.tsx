@@ -11,8 +11,10 @@ const CENTER = { x: WIDTH / 2, y: HEIGHT * .47 };
 /** The deepest the atlas UI will grow from a focus, matched to what the network can actually grow. */
 export const ATLAS_MAX_DEPTH = 4;
 
-/** The Mandelbulb hues of the rendered fractal core at the network's heart. */
-const CORE_HUES = ["#A4133C", "#C13584", "#1E9E75", "#0B5345", "#EFE3C0"];
+/** The hues of the rendered fractal core at the network's heart: the
+ *  Mandelbulb colorway, with the vibe reference's luminous violet neural
+ *  glow concentrated here — inside the brain, color may be strong. */
+const CORE_HUES = ["#A4133C", "#8B5CF6", "#1E9E75", "#4C1D95", "#EFE3C0"];
 
 type Props = {
   focusId?: string;
@@ -191,10 +193,16 @@ export function EcosystemMap({ focusId, depth, reducedMotion, seed, onSelect }: 
           <RadialGradient id="atlas-core" cx="37%" cy="33%" r="64%">
             <Stop offset="0" stopColor="#F9FFFF" />
             <Stop offset=".28" stopColor={focus.color} />
+            <Stop offset=".45" stopColor="#7C3AED" stopOpacity={.55} />
             <Stop offset=".63" stopColor="#233733" />
             <Stop offset=".83" stopColor="#0A1114" />
             <Stop offset=".98" stopColor={focus.color} stopOpacity={.8} />
             <Stop offset="1" stopColor="#0A1114" stopOpacity={0} />
+          </RadialGradient>
+          <RadialGradient id="atlas-violet">
+            <Stop offset="0" stopColor="#8B5CF6" stopOpacity={.34} />
+            <Stop offset=".4" stopColor="#7C3AED" stopOpacity={.16} />
+            <Stop offset="1" stopColor="#7C3AED" stopOpacity={0} />
           </RadialGradient>
         </Defs>
         {regionLinks.map(([first, second]) => (
@@ -227,23 +235,24 @@ export function EcosystemMap({ focusId, depth, reducedMotion, seed, onSelect }: 
           );
         })}
         <Circle cx={core.x} cy={core.y} r={overview ? 73 : 62} fill="url(#atlas-aura)" />
+        <Circle cx={core.x} cy={core.y} r={overview ? 96 : 82} fill="url(#atlas-violet)" />
         {/* The rendered fractal core: her brain at the center of the web.
-            Mandelbulb-hued lobes turn slowly inside the gradient sphere,
+            Violet-lit lobes turn slowly inside the gradient sphere,
             opaque against the transparent branches they feed. */}
         <G transform={`translate(${core.x} ${core.y}) scale(${breathe}) translate(${-core.x} ${-core.y})`}>
           <G transform={`rotate(${spin} ${core.x} ${core.y})`}>
             <Ellipse cx={core.x - coreRadius * .36} cy={core.y - coreRadius * .2} rx={coreRadius * .66} ry={coreRadius * .42}
-              fill={CORE_HUES[0]} opacity={.68} transform={`rotate(-24 ${core.x - coreRadius * .36} ${core.y - coreRadius * .2})`} />
+              fill={CORE_HUES[0]} opacity={.74} transform={`rotate(-24 ${core.x - coreRadius * .36} ${core.y - coreRadius * .2})`} />
             <Ellipse cx={core.x + coreRadius * .38} cy={core.y + coreRadius * .26} rx={coreRadius * .6} ry={coreRadius * .38}
-              fill={CORE_HUES[2]} opacity={.62} transform={`rotate(31 ${core.x + coreRadius * .38} ${core.y + coreRadius * .26})`} />
+              fill={CORE_HUES[2]} opacity={.68} transform={`rotate(31 ${core.x + coreRadius * .38} ${core.y + coreRadius * .26})`} />
             <Ellipse cx={core.x + coreRadius * .1} cy={core.y - coreRadius * .44} rx={coreRadius * .5} ry={coreRadius * .3}
-              fill={CORE_HUES[1]} opacity={.58} transform={`rotate(12 ${core.x + coreRadius * .1} ${core.y - coreRadius * .44})`} />
+              fill={CORE_HUES[1]} opacity={.66} transform={`rotate(12 ${core.x + coreRadius * .1} ${core.y - coreRadius * .44})`} />
           </G>
           <G transform={`rotate(${-spin * 1.45} ${core.x} ${core.y})`}>
             <Ellipse cx={core.x - coreRadius * .12} cy={core.y + coreRadius * .34} rx={coreRadius * .42} ry={coreRadius * .24}
-              fill={CORE_HUES[3]} opacity={.7} transform={`rotate(-38 ${core.x - coreRadius * .12} ${core.y + coreRadius * .34})`} />
+              fill={CORE_HUES[3]} opacity={.76} transform={`rotate(-38 ${core.x - coreRadius * .12} ${core.y + coreRadius * .34})`} />
             <Ellipse cx={core.x + coreRadius * .3} cy={core.y - coreRadius * .08} rx={coreRadius * .34} ry={coreRadius * .2}
-              fill={CORE_HUES[4]} opacity={.5} transform={`rotate(48 ${core.x + coreRadius * .3} ${core.y - coreRadius * .08})`} />
+              fill={CORE_HUES[4]} opacity={.56} transform={`rotate(48 ${core.x + coreRadius * .3} ${core.y - coreRadius * .08})`} />
           </G>
           <Circle cx={core.x} cy={core.y} r={coreRadius} fill="url(#atlas-core)" opacity={.88} />
           <Circle cx={core.x - 3} cy={core.y - 4} r={2.5} fill="#FFFFFF" opacity={.76} />

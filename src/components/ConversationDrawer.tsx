@@ -38,7 +38,7 @@ export function ConversationDrawer({ threads, active, reducedMotion, onClose, on
             </View>
             <Pressable accessibilityRole="button" onPress={onCreate} style={styles.newChat}>
               <Svg width={20} height={20} viewBox="0 0 20 20"><Path d="M5 10H15M10 5V15" stroke="#F4F6F8" strokeWidth={1.7} strokeLinecap="round" /></Svg>
-              <Text style={styles.action}>New chat</Text>
+              <Text serif style={styles.action}>New chat</Text>
             </Pressable>
             <FlatList
               data={threads}

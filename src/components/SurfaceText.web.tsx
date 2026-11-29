@@ -3,12 +3,15 @@ import { StyleSheet, Text, type TextProps, type TextStyle } from "react-native";
 import { displayFaceForWeight, useFontReady } from "../theme";
 
 /**
- * Recessed lettering, lit from within, on web. The browser can do what
- * native cannot: the heading's interior is a real vertical light gradient
- * clipped to the glyphs, dropped into a dark groove by stacked shadows.
- * Headings are set in the bundled EB Garamond once it has loaded; small
- * text keeps the system face and the shallow groove shadow, so body copy
- * reads recessed rather than raised.
+ * Deeply recessed lettering, lit from within, on web. The browser can do
+ * what native cannot: the heading's interior is a real vertical light
+ * gradient clipped to the glyphs, travelling deep — dark at the top of
+ * the cut, bright at its lit heart, dimming again at the floor — dropped
+ * into a dark groove by stacked shadows, with a soft glow spilling
+ * slightly out of the letters. Headings are set in the bundled Playfair
+ * Display once it has loaded; small text marked `serif` takes the same
+ * face with the groove shadow, and unmarked small text keeps the system
+ * face, so body copy reads recessed rather than raised.
  */
 
 const groove = {
@@ -16,19 +19,19 @@ const groove = {
 } as TextStyle;
 
 const interior: CSSProperties = {
-  backgroundImage: "linear-gradient(180deg, #7A7E88 10%, #E9EAF0 38%, #FFFDF4 62%, #D8D2C2 88%, #B9BDC8 98%)",
+  backgroundImage: "linear-gradient(180deg, #565A64 2%, #8E929C 22%, #E9EAF0 42%, #FFFDF4 58%, #E3DCC8 74%, #9BA0AB 90%, #6E727C 100%)",
   WebkitBackgroundClip: "text",
   backgroundClip: "text",
   WebkitTextFillColor: "transparent",
-  filter: "drop-shadow(0 -2px 1px #000) drop-shadow(-1px 0 0 #020204) drop-shadow(0 2px 0 rgba(120,124,134,.55)) drop-shadow(0 0 9px rgba(255,252,240,.30))",
+  filter: "drop-shadow(0 -3px 2px #000) drop-shadow(-1px 0 0 #020204) drop-shadow(0 3px 0 rgba(120,124,134,.55)) drop-shadow(0 0 14px rgba(255,252,240,.34))",
   textShadow: "none",
 };
 
-export function SurfaceText({ style, children, accessibilityRole, ...props }: TextProps) {
+export function SurfaceText({ style, children, accessibilityRole, serif, ...props }: TextProps & { serif?: boolean }) {
   const fontsReady = useFontReady();
   const flat = StyleSheet.flatten(style);
   const heading = (flat?.fontSize ?? 14) >= 20 || accessibilityRole === "header";
-  const face = heading && fontsReady ? displayFaceForWeight(flat?.fontWeight) : undefined;
+  const face = (heading || serif) && fontsReady ? displayFaceForWeight(flat?.fontWeight) : undefined;
   return (
     <Text {...props} accessibilityRole={accessibilityRole} style={[style, groove, face ? { fontFamily: face } : null]}>
       {heading ? <span style={face ? { ...interior, fontFamily: face } : interior}>{children}</span> : children}

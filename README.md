@@ -10,19 +10,28 @@ Lucy-Looped is a private, standalone, mobile-first interface shell. This reposit
 - Expandable concept trees, tappable ancestry breadcrumbs, cross-region links, and ranked local concept search.
 - Adjustable atlas depth, one to four generations of the real concept network.
 - A glossy black mirror surface: coded light sweeps the black glass, the
-  Mandelbulb colorway (deep crimson/magenta, emerald, cream) lives inside it
-  at almost imperceptible transparency, and every control hovers over it as
-  translucent dark glass with lit edges.
-- Display lettering in bundled EB Garamond, recessed into the mirror and lit
-  from within; small labels stay in the system face.
-- The atlas center is a rendered fractal core — Mandelbulb-hued lobes turning
-  slowly — feeding the live seeded branch network grown from the real
-  concepts, where the fractal hues may burn at full strength.
+  Mandelbulb colorway (deep crimson/magenta, emerald, cream) and a whisper
+  of violet live inside it at almost imperceptible transparency, narrow
+  chrome specular lines cross it like light on liquid metal, and every
+  control hovers over it as translucent dark glass with lit edges.
+- Display lettering in bundled Playfair Display — the heavy high-contrast
+  serif of the LUCY wordmark — carved deep into the mirror and lit from
+  within, its light spilling slightly out of the cut. The same serif
+  carries headings, tab labels and card titles; small body copy stays in
+  the system face.
+- The atlas center is a rendered fractal core — violet-lit lobes turning
+  slowly inside a violet neural glow — feeding the live seeded branch
+  network grown from the real concepts, where the hues may burn at full
+  strength.
 - Local-only chat with on-device history.
 - Real presence switches: the microphone and cameras actually capture on this
   device when switched on, under the owner's hand alone.
 - Lucy's approved face: the pinned bubble carries her master still as the
   resting face and a living loop rendered from that same still as her motion.
+  The bubble is transparent — no black background — fills its glass
+  full-bleed, and is outlined by a black gradient halo that fades into the
+  mirror. The same bubble, at the same size and treatment, rides the header
+  of every tab.
 
 ## Important boundaries
 
