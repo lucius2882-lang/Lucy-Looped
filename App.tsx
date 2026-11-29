@@ -52,12 +52,15 @@ const TABS: Tab[] = ["Ecosystem", "Chat", "Presence", "Controls"];
  */
 export default function App() {
   const [fontsLoaded] = useFonts({
-    // Her three faces (v28 — see theme.ts), each registered under
-    // its file's own internal family name, the name iOS resolves.
-    // Playfair Display is out entirely: nothing references it.
-    "IT ASTRENIX DEMO": require("./assets/fonts/Astrenix.otf"),
-    "Plan De La Maison": require("./assets/fonts/PlanDeLaMaison.ttf"),
-    Homoarakhn: require("./assets/fonts/Homoarakhn.ttf"),
+    // The Grotesk Tech faces (v30 — see theme.ts), each registered
+    // under the clear key its role constant names: Space Grotesk
+    // 700 for headers, Space Grotesk 500 for sub-headers, Inter 400
+    // for body plus Inter 500 for body emphasis. The v28 novelty
+    // faces are out entirely: nothing references them.
+    "SpaceGrotesk-Bold": require("./assets/fonts/SpaceGrotesk-700.ttf"),
+    "SpaceGrotesk-Medium": require("./assets/fonts/SpaceGrotesk-500.ttf"),
+    "Inter-Regular": require("./assets/fonts/Inter-400.ttf"),
+    "Inter-Medium": require("./assets/fonts/Inter-500.ttf"),
   });
   const [tab, setTab] = useState<Tab>("Ecosystem");
   const [callActive, setCallActive] = useState(false);

@@ -18,19 +18,18 @@ import { createContext, useContext } from "react";
  *   exists across the app only at almost imperceptible transparency —
  *   a tint inside the mirror. Inside the fractal brain the same hues
  *   may burn opaque. Violet lives at strength only inside that core.
- * - Type is her three faces (v28, her picks, one per role):
- *   HEADERS in Astrenix, SUB-HEADERS in Plan De La Maison, BODY in
- *   Homoarakhn — set FLAT by SurfaceText since v29 (the 2026
- *   pass): the recessed carve retired, letterforms carry the
- *   design, headers lit by at most one soft tight shadow.
- *   All three are single-weight basic-Latin display faces, and
- *   their limits are stated, never hidden: Astrenix's free file is
- *   the foundry's Demo Italic cut and carries NO digits and only
- *   .,!,- punctuation; Plan's lowercase codepoints draw cap-height
- *   forms (an all-caps face in effect); Homoarakhn's lowercase is
- *   largely cap-height too. A character a face does not carry —
- *   a digit in a header, a ·, ‹, ›, × or — anywhere — falls back
- *   to the system face for that character alone.
+ * - Type is the Grotesk Tech system (v30, her pick from rendered
+ *   specimens, replacing the v28 novelty faces she rejected):
+ *   HEADERS in Space Grotesk 700, SUB-HEADERS in Space Grotesk 500,
+ *   BODY in Inter 400 with Inter 500 where the design calls for
+ *   medium — set FLAT by SurfaceText since v29 (the 2026 pass):
+ *   the recessed carve retired, letterforms carry the design,
+ *   headers lit by at most one soft tight shadow. Both families
+ *   are SIL Open Font License 1.1 with full coverage — lowercase,
+ *   digits, apostrophes, ·, —, …, ‹ › — verified glyph by glyph;
+ *   no character in her copy needs a fallback face. Weights are
+ *   honest: each role resolves to a real loaded file, and no
+ *   platform ever fakes a bold (see the face constants below).
  */
 
 export const mirror = {
@@ -138,23 +137,34 @@ export const layout = {
 };
 
 /**
- * Her three faces, by role (v28). Each constant is the font file's
- * own internal family name, and App.tsx registers the bundled file
- * under exactly that name — iOS resolves fontFamily against the
- * font's real family, so a prettier alias would silently fall back
- * on her phone.
+ * The Grotesk Tech faces, by role (v30 — her pick, system A of the
+ * specimen sheet). App.tsx registers each bundled TTF under the
+ * clear key below, and fontFamily resolves against that key.
+ * Every role maps to exactly one real file, so a rendered weight
+ * is always a drawn weight, never a synthesized one:
  *
- * Headers: Astrenix by Indotype Foundry (assets/fonts/Astrenix.otf,
- * the package's ItAstrenixDemoItalic file). The source page states
- * "free for PERSONAL USE" / "License: Personal Use Only!" — and
- * the free file is the DEMO Italic cut: true lowercase, no digits,
- * punctuation .,!,- only.
+ * - HEADERS: Space Grotesk Bold (assets/fonts/SpaceGrotesk-700.ttf,
+ *   OS/2 weight 700).
+ * - SUB-HEADERS: Space Grotesk Medium (SpaceGrotesk-500.ttf, 500) —
+ *   eyebrows, section titles, card titles, labels that act as
+ *   sub-heads. The sub-header role carries this one weight; a
+ *   bolder request inside the role still renders this file.
+ * - BODY: Inter Regular (Inter-400.ttf, 400) — body copy, messages,
+ *   descriptions, inputs. Where a body element's style asks for
+ *   emphasis (fontWeight 500 and up), SurfaceText resolves it to
+ *   Inter Medium (Inter-500.ttf, 500) instead — see BODY_FONT_MEDIUM.
+ *
+ * Both families: SIL Open Font License 1.1, served by Google Fonts;
+ * coverage verified on the bundled files (full lowercase, digits,
+ * ' and ', ·, —, …, ‹, ›, «, »).
  */
-export const HEADER_FACE = "IT ASTRENIX DEMO";
-/** Sub-headers: eyebrows, section titles, card titles, labels that act as sub-heads. Plan De La Maison by Southype — "Free for personal use" per the designer's note on the source page. */
-export const SUBHEAD_FONT = "Plan De La Maison";
-/** Normal text: body copy, messages, descriptions, button labels. Homoarakhn by Southype. */
-export const BODY_FONT = "Homoarakhn";
+export const HEADER_FACE = "SpaceGrotesk-Bold";
+/** Sub-headers: eyebrows, section titles, card titles, labels that act as sub-heads. Space Grotesk Medium, the 500 file. */
+export const SUBHEAD_FONT = "SpaceGrotesk-Medium";
+/** Normal text: body copy, messages, descriptions, button labels, inputs. Inter Regular, the 400 file. */
+export const BODY_FONT = "Inter-Regular";
+/** Body emphasis: a body element whose style calls for medium or heavier renders this real 500 file (Inter Medium), never a faux bold. */
+export const BODY_FONT_MEDIUM = "Inter-Medium";
 
 /** True once the bundled faces are ready (or failed, so text never waits forever). */
 export const FontReadyContext = createContext(false);
