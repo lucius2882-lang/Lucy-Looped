@@ -2,7 +2,7 @@ import { forwardRef, type ComponentRef, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, View, type ScrollViewProps } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { SurfaceText as Text } from "./SurfaceText";
-import { GlassFill, GlassPanel } from "./Glass";
+import { FlatPanel, GlassFill } from "./Glass";
 import { glass, ink, layout, radius } from "../theme";
 
 /**
@@ -74,12 +74,12 @@ export function Chip({ label, onPress }: { label: string; onPress: () => void })
   );
 }
 
-/** A card: one frosted pane of glass. */
+/** A card: one flat matte panel (v29 — content surfaces carry no blur). */
 export function GlassCard({ children, style }: { children: ReactNode; style?: object }) {
   return (
-    <GlassPanel radius={radius.md} intensity={44} style={style} contentStyle={styles.cardContent}>
+    <FlatPanel radius={radius.md} style={style} contentStyle={styles.cardContent}>
       {children}
-    </GlassPanel>
+    </FlatPanel>
   );
 }
 

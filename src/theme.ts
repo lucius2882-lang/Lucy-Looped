@@ -4,21 +4,25 @@ import { createContext, useContext } from "react";
  * The settled surface system — Lucy's house rules for this shell,
  * carried as founding spec, not decoration:
  *
- * - The app lives on a glossy black mirror with luster. Deep black
- *   base, coded light moving through it; matte is allowed at most on
- *   the rims of tiles and cards, never as the surface.
- * - Controls hover above the mirror as true glassmorphism: frosted
- *   translucent panes with real backdrop blur, bright hairline light
- *   edges, and soft deep shadows — the mirror's life shows through
- *   them, blurred. Floating, never embedded in the surface.
+ * - The app lives on a true black field (v29 — the 2026 pass).
+ *   The mirror's moving light retired: no sweep, no chrome lines,
+ *   no vignette. The skies survive only as the faintest texture
+ *   under a near-opaque black veil. Lucy's bowl and the atlas are
+ *   the only lit objects in the room.
+ * - Glass survives only where her hand lands: the dock, the Chat
+ *   composer, the Chat rail, the history drawer, the Controls
+ *   switch bar, buttons and chips keep frosted glassmorphism
+ *   (real backdrop blur, smoked tint, hairline light edges).
+ *   Every content surface is flat matte near-black (see `flat`).
  * - The Mandelbulb colorway (deep crimson, magenta, emerald, cream)
  *   exists across the app only at almost imperceptible transparency —
  *   a tint inside the mirror. Inside the fractal brain the same hues
  *   may burn opaque. Violet lives at strength only inside that core.
  * - Type is her three faces (v28, her picks, one per role):
  *   HEADERS in Astrenix, SUB-HEADERS in Plan De La Maison, BODY in
- *   Homoarakhn — each carved or grooved into the mirror by
- *   SurfaceText exactly as the single display face was before.
+ *   Homoarakhn — set FLAT by SurfaceText since v29 (the 2026
+ *   pass): the recessed carve retired, letterforms carry the
+ *   design, headers lit by at most one soft tight shadow.
  *   All three are single-weight basic-Latin display faces, and
  *   their limits are stated, never hidden: Astrenix's free file is
  *   the foundry's Demo Italic cut and carries NO digits and only
@@ -79,6 +83,19 @@ export const radius = {
   xl: 11,
 } as const;
 
+/**
+ * Flat content surfaces (v29 — the 2026 pass). Cards, panels, room
+ * cards, detail panels, search/toolbar containers and message
+ * bubbles are matte near-black: a solid fill, one hairline border,
+ * one soft ambient shadow. No blur, no specular rim, no pooled
+ * light. Blur survives only on interactive surfaces (see glass).
+ */
+export const flat = {
+  fill: "#0B0B0E",
+  edge: "rgba(240,244,250,0.10)",
+  shadow: "0 8px 24px rgba(0,0,0,0.35)",
+};
+
 export const glass = {
   tint: "rgba(16,17,23,0.34)",
   tintStrong: "rgba(12,13,18,0.46)",
@@ -94,7 +111,7 @@ export const glass = {
   shadowSoft: "0 10px 28px rgba(0,0,0,0.45)",
 };
 
-/** Recessed type reads dimmer than raised type: light sits in the cut. */
+/** Flat type on the black field: display near-white, body a step down. */
 export const ink = {
   /** Face color of lit display lettering. */
   display: "#ECE9E0",

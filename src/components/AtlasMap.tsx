@@ -280,8 +280,8 @@ export function AtlasMap({ focusId, depth, reducedMotion, seed, onSelect }: Prop
       <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox={`0 0 ${WIDTH} ${HEIGHT}`}>
         <Defs>
           <RadialGradient id="atlas-aura">
-            <Stop offset="0" stopColor={focus.color} stopOpacity={.31} />
-            <Stop offset=".155" stopColor={focus.color} stopOpacity={.18} />
+            <Stop offset="0" stopColor={focus.color} stopOpacity={.24} />
+            <Stop offset=".155" stopColor={focus.color} stopOpacity={.13} />
             <Stop offset="1" stopColor={focus.color} stopOpacity={0} />
           </RadialGradient>
           <RadialGradient id="atlas-core" cx="42%" cy="38%" r="66%">
@@ -342,7 +342,7 @@ export function AtlasMap({ focusId, depth, reducedMotion, seed, onSelect }: Prop
             </G>
           );
         })}
-        <Circle cx={core.x} cy={core.y} r={overview ? 128 : 98} fill="url(#atlas-aura)" />
+        <Circle cx={core.x} cy={core.y} r={overview ? 104 : 84} fill="url(#atlas-aura)" />
         <Circle cx={core.x} cy={core.y} r={overview ? 160 : 142} fill="url(#atlas-violet)" />
         {/* The fractal core: her brain at the center of the web. A
             radiant violet heart — white to lavender to violet —

@@ -1,26 +1,30 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { BlurView } from "expo-blur";
-import { glass, radius as radiusScale } from "../theme";
+import { flat, glass, radius as radiusScale } from "../theme";
 
 /**
- * TRUE GLASSMORPHISM — the style she named. A panel in this house is
- * not a tint pretending to be glass. It is a frosted pane:
+ * SURFACES AFTER THE 2026 PASS (v29) — glass only where her hand
+ * lands. The house now keeps two kinds of surface, and the line
+ * between them is touch:
  *
- * - a real backdrop blur (expo-blur's BlurView; on web it is the
- *   platform's backdrop-filter), so the mirror's life behind the
- *   panel — the specular sweep, the chrome lines, the atlas, her
- *   bubble's glow — shows THROUGH it, softened;
- * - a translucent smoked tint over the blur, never opaque;
- * - bright hairline light edges catching on the top and the left,
- *   the way light catches a real pane's rim;
- * - a soft, deep shadow under the pane, so it floats.
+ * - INTERACTIVE surfaces (GlassPanel / GlassFill below) keep true
+ *   glassmorphism: a real backdrop blur (expo-blur's BlurView; on
+ *   web the platform's backdrop-filter) under a translucent smoked
+ *   tint, hairline light edges, a soft shadow. These are reserved
+ *   for what her hand actually lands on: the dock, the Chat
+ *   composer, the Chat rail, the history drawer, the Controls
+ *   switch bar, buttons and chips.
+ * - CONTENT surfaces (FlatPanel / FlatFill below) are FLAT: a
+ *   solid matte near-black fill, one hairline border, one soft
+ *   ambient shadow — no blur, no specular rim, no pooled light.
+ *   Cards, panels, room cards, detail panels, search and toolbar
+ *   containers, message bubbles. If a surface looks empty once
+ *   its effects leave, that emptiness is the design.
  *
- * Where a platform cannot blur, the translucent tint alone carries
- * the panel — the fallback is honest glass-tint, never a solid fill.
- * The palette stays hers: smoked glass over the black mirror.
- * Violet never tints the glass; it lives at strength only inside
- * the fractal brain.
+ * The palette stays hers: smoked glass and matte black over the
+ * black field. Violet never tints a surface; it lives at strength
+ * only inside the fractal brain.
  */
 export function GlassPanel({ children, radius = radiusScale.md, intensity = 46, tint = glass.tint, style, contentStyle }: {
   children: ReactNode;
@@ -67,7 +71,44 @@ export function GlassFill({ intensity = 40, tint = glass.tint, radius = 9999 }: 
   );
 }
 
+/**
+ * A flat content panel: solid matte near-black, one hairline
+ * border, one soft ambient shadow. No blur, no light edges.
+ */
+export function FlatPanel({ children, radius = radiusScale.md, style, contentStyle }: {
+  children: ReactNode;
+  radius?: number;
+  style?: StyleProp<ViewStyle>;
+  contentStyle?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <View style={[styles.flatShell, { borderRadius: radius }, style]}>
+      <View style={contentStyle}>{children}</View>
+    </View>
+  );
+}
+
+/**
+ * The flat fill alone, for content surfaces that carry their own
+ * layout (message bubbles): an absolutely filled matte layer,
+ * clipped by the parent's radius.
+ */
+export function FlatFill({ radius = radiusScale.md }: { radius?: number }) {
+  return (
+    <View
+      pointerEvents="none"
+      style={[StyleSheet.absoluteFill, { borderRadius: radius, backgroundColor: flat.fill }]}
+    />
+  );
+}
+
 const styles = StyleSheet.create({
+  flatShell: {
+    borderWidth: 1,
+    borderColor: flat.edge,
+    backgroundColor: flat.fill,
+    boxShadow: flat.shadow,
+  },
   shell: {
     borderWidth: 1,
     borderColor: glass.edge,

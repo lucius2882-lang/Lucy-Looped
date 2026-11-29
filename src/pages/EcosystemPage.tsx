@@ -4,7 +4,7 @@ import { SurfaceText as Text } from "../components/SurfaceText";
 import { AtlasMap } from "../components/AtlasMap";
 import { LucyBubble } from "../components/LucyBubble";
 import { Chip, Eyebrow, PageScroll } from "../components/primitives";
-import { GlassPanel } from "../components/Glass";
+import { FlatPanel } from "../components/Glass";
 import { allConcepts, findConcept, findConceptTrail, REGIONS } from "../data/ecosystem";
 import { BODY_FONT, glass, ink, radius } from "../theme";
 import type { LucyMood } from "../types";
@@ -93,7 +93,7 @@ export function EcosystemPage({ mood, pulse, onCallLucy }: {
         </View>
       </View>
 
-      <GlassPanel radius={radius.md} intensity={42} style={styles.toolbar} contentStyle={styles.toolbarContent}>
+      <FlatPanel radius={radius.md} style={styles.toolbar} contentStyle={styles.toolbarContent}>
         {focused ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Back to atlas overview" onPress={toOverview} style={styles.toolbarBack}>
             <Text style={styles.backText}>‹ All regions</Text>
@@ -113,7 +113,7 @@ export function EcosystemPage({ mood, pulse, onCallLucy }: {
             <Text style={styles.depthGlyph}>+</Text>
           </Pressable>
         </View>
-      </GlassPanel>
+      </FlatPanel>
 
       {selectedConcept && (
         <View style={styles.breadcrumbs}>
@@ -139,7 +139,7 @@ export function EcosystemPage({ mood, pulse, onCallLucy }: {
         onSelect={(id, owner) => id === owner ? chooseRegion(id) : chooseConcept(id, owner)}
       />
 
-      <GlassPanel radius={radius.md} intensity={42} style={styles.searchCard} contentStyle={styles.searchCardContent}>
+      <FlatPanel radius={radius.md} style={styles.searchCard} contentStyle={styles.searchCardContent}>
         <View style={styles.searchRow}>
           <Text style={styles.searchGlyph}>⌕</Text>
           <TextInput
@@ -187,10 +187,10 @@ export function EcosystemPage({ mood, pulse, onCallLucy }: {
             })}
           </View>
         )}
-      </GlassPanel>
+      </FlatPanel>
 
       {focused && (
-        <GlassPanel radius={radius.md} intensity={46} style={styles.detailCard} contentStyle={styles.detailCardContent}>
+        <FlatPanel radius={radius.md} style={styles.detailCard} contentStyle={styles.detailCardContent}>
           <Eyebrow>{selectedConcept ? "Concept" : "Region"}</Eyebrow>
           <Text accessibilityRole="header" style={styles.detailTitle}>{selectedConcept?.label ?? region.label}</Text>
           <Text style={styles.detailBody}>{selectedConcept ? selectedConcept.description : region.description}</Text>
@@ -213,7 +213,7 @@ export function EcosystemPage({ mood, pulse, onCallLucy }: {
               })}
             </View>
           </View>
-        </GlassPanel>
+        </FlatPanel>
       )}
     </PageScroll>
   );

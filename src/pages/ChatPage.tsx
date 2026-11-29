@@ -6,7 +6,7 @@ import { CameraView, type CameraType } from "expo-camera";
 import { SurfaceText as Text } from "../components/SurfaceText";
 import { LucyBubble } from "../components/LucyBubble";
 import { HistoryDrawer } from "../components/HistoryDrawer";
-import { GlassFill, GlassPanel } from "../components/Glass";
+import { FlatFill, GlassFill, GlassPanel } from "../components/Glass";
 import { Icon } from "../components/primitives";
 import type { useConversations } from "../data/conversations";
 import { useCameraGate, useMicrophone } from "../hooks/useSenses";
@@ -302,7 +302,7 @@ export function ChatPage({ chat, mood, pulse, speak, stopSpeech, callActive, hal
             <View key={message.id} style={styles.messageWrap}>
               <Text style={styles.messageTime}>{message.time}</Text>
               <View style={styles.messageBubble}>
-                <GlassFill intensity={22} tint={glass.tintSoft} radius={radius.md} />
+                <FlatFill radius={radius.md} />
                 <Text style={styles.messageText}>{message.text}</Text>
               </View>
             </View>

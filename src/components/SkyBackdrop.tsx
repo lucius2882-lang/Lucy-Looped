@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { Animated, AppState, Image, StyleSheet, View } from "react-native";
-import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { MirrorSurface } from "./MirrorSurface";
 
 /**
@@ -18,30 +17,25 @@ import { MirrorSurface } from "./MirrorSurface";
  * motion the swap is instant. The choice is re-checked on a slow
  * timer and whenever the app returns to the foreground.
  *
- * THE OPAQUE SHINY FILTER (v25, her word: "Obscure the background
- * more. I don't want it to be crystal clear — it needs an overlay.
- * Opaque shiny filter."). The dimming veil this file once carried
- * (0.48–0.58) left her storm clouds readable enough to compete with
- * everything on the page. Now each sky lies under a near-opaque
- * dark filter with a glossy sheen finish: the photograph survives
- * only as faint atmosphere and texture moving behind the glass —
- * never a readable picture. Each filter color carries a whisper of
- * its sky's character (morning cool blue-black, afternoon warm
- * brown-black, night neutral black) at strengths tuned per sky:
- * morning 0.90 (the brightest photograph needs the deepest filter),
- * afternoon 0.88, night 0.85. The sheen is a fixed diagonal gloss
- * laid over the filter — light resting on a dark polished surface —
- * and the mirror's own light (chrome lines, the slow sweep, the
- * vignette) rides above it. The UI owns the frame; the sky is
- * weather behind glass.
+ * THE VEIL (v25's opaque filter, deepened in v29 — the 2026
+ * pass). Each sky lies under a near-opaque black veil so the
+ * photograph survives only as the faintest texture — roughly
+ * 5–7% of its light reaches the eye: morning 0.95 (the brightest
+ * photograph needs the deepest veil), afternoon 0.94, night 0.93.
+ * Each filter color carries a whisper of its sky's character
+ * (morning cool blue-black, afternoon warm brown-black, night
+ * neutral black). The v25 diagonal gloss and the mirror's moving
+ * light (MirrorSurface) are RETIRED: the field is true black,
+ * texture never picture, and nothing shines behind the pages.
+ * The UI owns the frame; the sky is a whisper under it.
  */
 
 export type SkyName = "morning" | "afternoon" | "night";
 
 const SKIES: Record<SkyName, { source: number; filter: string; filterOpacity: number }> = {
-  morning: { source: require("../../assets/sky-morning.jpg"), filter: "#04060B", filterOpacity: 0.90 },
-  afternoon: { source: require("../../assets/sky-afternoon.jpg"), filter: "#0A0503", filterOpacity: 0.88 },
-  night: { source: require("../../assets/sky-night.jpg"), filter: "#020203", filterOpacity: 0.85 },
+  morning: { source: require("../../assets/sky-morning.jpg"), filter: "#04060B", filterOpacity: 0.95 },
+  afternoon: { source: require("../../assets/sky-afternoon.jpg"), filter: "#0A0503", filterOpacity: 0.94 },
+  night: { source: require("../../assets/sky-night.jpg"), filter: "#020203", filterOpacity: 0.93 },
 };
 
 /** The bands, by local hour: blue morning, orange afternoon, black night. */
@@ -75,24 +69,10 @@ function SkyLayer({ sky, opacity }: { sky: SkyName; opacity: Animated.Value | nu
           frame exactly — the whole photograph always visible,
           never cropped, never letterboxed. */}
       <Image source={source} style={StyleSheet.absoluteFill} resizeMode="stretch" accessible={false} />
-      {/* The opaque filter: near-solid dark, faintly tinted with
-          its sky's character, so the photograph reads as texture
-          and atmosphere only. */}
+      {/* The veil: near-opaque black, faintly tinted with its
+          sky's character, so the photograph reads as texture
+          only — a whisper of presence, never a picture. */}
       <View style={[StyleSheet.absoluteFill, { backgroundColor: filter, opacity: filterOpacity }]} />
-      {/* The shiny finish: a diagonal gloss resting on the filter,
-          brightest toward the top-left, so the dark reads as a
-          polished surface and not a flat matte. */}
-      <Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style={StyleSheet.absoluteFill}>
-        <Defs>
-          <LinearGradient id={`sky-gloss-${sky}`} x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.055} />
-            <Stop offset="0.38" stopColor="#FFFFFF" stopOpacity={0.018} />
-            <Stop offset="0.62" stopColor="#FFFFFF" stopOpacity={0} />
-            <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0.026} />
-          </LinearGradient>
-        </Defs>
-        <Rect x="0" y="0" width="100" height="100" fill={`url(#sky-gloss-${sky})`} />
-      </Svg>
     </Animated.View>
   );
 }
