@@ -1,20 +1,39 @@
-import { useId } from "react";
-import { Animated, StyleSheet, View } from "react-native";
+import { useId, useState } from "react";
+import { Animated, StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, RadialGradient, Stop } from "react-native-svg";
 import LucyScene from "./LucyScene";
 import type { CompanionState } from "../scene/types";
 
-export function LucyBubble({ size, pulse, speaking, boundary, reducedMotion }: CompanionState & {
-  size: number;
+/**
+ * Lucy's bubble auto-sizes to the space it is given. Pass `size` only
+ * where a fixed medallion is truly wanted; everywhere else the bubble
+ * measures its own container (onLayout) and takes the smaller of the
+ * container's width and height, so she is large where a page is open
+ * and fitted where it is tight — the same glass, halo and fill at
+ * every size, on every screen.
+ */
+export function LucyBubble({ size: fixedSize, pulse, speaking, boundary, reducedMotion }: CompanionState & {
+  size?: number;
   pulse: Animated.Value;
 }) {
+  const [measured, setMeasured] = useState(0);
+  const size = fixedSize ?? measured;
+  const onLayout = fixedSize === undefined
+    ? (event: LayoutChangeEvent) => {
+        const { width, height } = event.nativeEvent.layout;
+        const next = Math.floor(Math.min(width, height));
+        if (next > 0 && next !== measured) setMeasured(next);
+      }
+    : undefined;
   const id = useId().replace(/[^a-zA-Z0-9-]/g, "");
   const tint = id + "-transmission";
   const rim = id + "-rim";
   const reflection = id + "-reflection";
   const halo = id + "-halo";
   return (
-    <View pointerEvents="none" style={{ width: size, height: size }}>
+    <View pointerEvents="none" onLayout={onLayout}
+      style={fixedSize !== undefined ? { width: fixedSize, height: fixedSize } : styles.auto}>
+      {size > 0 && <>
       {/* Her outline: a black gradient halo behind the glass — darkest
           just outside the bubble's rim, fading to nothing, never a hard
           border line — so the transparent bubble's edge reads against
@@ -76,11 +95,13 @@ export function LucyBubble({ size, pulse, speaking, boundary, reducedMotion }: C
         <Ellipse cx="53" cy="112" rx="21" ry="2.8" fill={`url(#${reflection})`} opacity={.4} />
       </Svg>
       </View>
+      </>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  auto: { flex: 1, width: "100%", height: "100%" },
   glass: { alignItems: "center", justifyContent: "center", overflow: "hidden", boxShadow: "0 4px 13px rgba(0,0,0,0.42)" },
   caustic: {
     position: "absolute", left: "9%", right: "6%", bottom: "10%", height: "9%", borderRadius: 30,

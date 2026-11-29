@@ -41,7 +41,8 @@
       ],
       "expo-asset",
       "expo-video",
-      "expo-font"
+      "expo-font",
+      "expo-image"
     ],
     "runtimeVersion": {
       "policy": "fingerprint"

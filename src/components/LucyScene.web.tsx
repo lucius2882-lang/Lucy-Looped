@@ -10,15 +10,13 @@ import type { CompanionState } from "../scene/types";
 // crossfades into its head, so the end frame meets the start frame).
 // On web the loop ships as a VP9 video with a real alpha channel
 // (assets/lucy-living-loop.webm, alpha verified by decode), so the
-// bubble floats over the surface with true transparency. A browser
-// that cannot play the alpha WebM falls back to the seamless mp4, and
-// the circular host below masks either source, so no black box can
-// appear. The scene is scaled up so the bubble fills its space and
-// the frame's dark rim-fade falls outside the glass edge. All assets
-// are bundled with the app and stay on this device; nothing is fetched.
+// bubble floats over the surface with true transparency — unmasked:
+// nothing clips it and nothing black backs it. A browser that cannot
+// play the alpha WebM simply keeps her resting face, the alpha still.
+// All assets are bundled with the app and stay on this device; nothing
+// is fetched.
 const still = require("../../assets/lucy-master-still.webp");
 const loopAlpha = require("../../assets/lucy-living-loop.webm");
-const loop = require("../../assets/lucy-living-loop.mp4");
 
 export default function LucyScene({ speaking, reducedMotion }: CompanionState) {
   const host = useRef<HTMLDivElement>(null);
@@ -32,17 +30,8 @@ export default function LucyScene({ speaking, reducedMotion }: CompanionState) {
     element.playsInline = true;
     element.autoplay = true;
     element.style.cssText =
-      "position:absolute;left:-6%;top:-6%;width:112%;height:112%;object-fit:contain;pointer-events:none";
-    let fellBack = false;
-    element.addEventListener("error", () => {
-      if (!fellBack) {
-        fellBack = true;
-        element.src = Asset.fromModule(loop).uri;
-        void element.play().catch(() => { element.style.display = "none"; });
-      } else {
-        element.style.display = "none";
-      }
-    });
+      "position:absolute;left:-3%;top:-3%;width:106%;height:106%;object-fit:contain;pointer-events:none";
+    element.addEventListener("error", () => { element.style.display = "none"; });
     element.src = Asset.fromModule(loopAlpha).uri;
     host.current.appendChild(element);
     video.current = element;
@@ -82,7 +71,6 @@ export default function LucyScene({ speaking, reducedMotion }: CompanionState) {
         ref={host}
         style={{
           position: "absolute", inset: 0, pointerEvents: "none",
-          borderRadius: "50%", overflow: "hidden",
           transition: "transform 700ms ease",
         }}
       />
@@ -91,12 +79,12 @@ export default function LucyScene({ speaking, reducedMotion }: CompanionState) {
 }
 
 const styles = StyleSheet.create({
-  // Fills the glass (was 88%) and scales a further 12%, so the bubble
-  // disc overfills the circular glass; the circular clip is the mask
-  // that keeps the opaque fallback layer box-free.
+  // No clip and no mask: the WebM's own alpha is the edge. Scaled a
+  // touch past the frame so the bubble disc meets the rim of her
+  // glass, matching the native scene.
   scene: {
-    width: "100%", height: "100%", alignSelf: "center", overflow: "hidden",
-    borderRadius: 9999, transform: [{ scale: 1.12 }],
+    width: "100%", height: "100%", alignSelf: "center",
+    transform: [{ scale: 1.06 }],
   },
   still: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
 });
