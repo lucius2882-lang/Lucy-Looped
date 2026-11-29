@@ -7,7 +7,7 @@ import { SurfaceText as Text } from "./SurfaceText";
 
 const WIDTH = 360;
 const HEIGHT = 370;
-const CENTER = { x: WIDTH / 2, y: HEIGHT * .47 };
+const CENTER = { x: WIDTH / 2, y: HEIGHT * .5 };
 /** The deepest the atlas UI will grow from a focus, matched to what the network can actually grow. */
 export const ATLAS_MAX_DEPTH = 4;
 
@@ -156,11 +156,38 @@ export function EcosystemMap({ focusId, depth, reducedMotion, seed, onSelect }: 
   // Each generation grows out of its parent's current position, so the
   // whole web breathes outward from the core instead of snapping open.
   const positions = new Map<string, Projected>([[focus.id, core]]);
+  const placed: Projected[] = [core];
   const limbs = visible.map(node => {
     const from = positions.get(node.parent.id) ?? core;
     const reveal = node.level === 1 ? primaryGrowth : growth;
-    const to = mixPoint(from, project(node.entry.position, camera, time), reveal);
+    let to = mixPoint(from, project(node.entry.position, camera, time), reveal);
+    // De-knot (fix 6): once grown, deeper nodes hold a minimum
+    // separation from everything already placed except their own
+    // parent, so branches radiate cleanly from the core instead of
+    // converging into a tangled blob of overlapping dots at center.
+    // Deterministic: nodes are placed in breadth-first order, parents
+    // first, and children grow from the separated point, so links,
+    // dots and labels all agree.
+    if (node.level >= 2 && reveal > 0.85) {
+      const MIN_SEP = 15;
+      for (let pass = 0; pass < 2; pass++) {
+        for (const other of placed) {
+          if (other === from) continue;
+          const dx = to.x - other.x;
+          const dy = to.y - other.y;
+          const d2 = dx * dx + dy * dy;
+          if (d2 > 0.01 && d2 < MIN_SEP * MIN_SEP) {
+            const d = Math.sqrt(d2);
+            const push = (MIN_SEP - d) / d;
+            to = { ...to, x: to.x + dx * push, y: to.y + dy * push };
+          } else if (d2 <= 0.01) {
+            to = { ...to, x: to.x + MIN_SEP * 0.7, y: to.y + MIN_SEP * 0.4 };
+          }
+        }
+      }
+    }
     positions.set(node.entry.id, to);
+    placed.push(to);
     return { ...node, from, to, reveal };
   });
   // One generation past the cap stays as faint unlabeled twigs: a promise
@@ -177,7 +204,7 @@ export function EcosystemMap({ focusId, depth, reducedMotion, seed, onSelect }: 
     .filter(id => region.id.localeCompare(id) < 0)
     .map(id => [network.entries.get(region.id)!, network.entries.get(id)!] as const)) : [];
 
-  const coreRadius = overview ? 15 : 12;
+  const coreRadius = overview ? 30 : 24;
   const spin = (time * 5) % 360;
   const breathe = 1 + .05 * Math.sin(time * .85);
 
@@ -190,18 +217,18 @@ export function EcosystemMap({ focusId, depth, reducedMotion, seed, onSelect }: 
             <Stop offset=".155" stopColor={focus.color} stopOpacity={.18} />
             <Stop offset="1" stopColor={focus.color} stopOpacity={0} />
           </RadialGradient>
-          <RadialGradient id="atlas-core" cx="37%" cy="33%" r="64%">
-            <Stop offset="0" stopColor="#F9FFFF" />
-            <Stop offset=".28" stopColor={focus.color} />
-            <Stop offset=".45" stopColor="#7C3AED" stopOpacity={.55} />
-            <Stop offset=".63" stopColor="#233733" />
-            <Stop offset=".83" stopColor="#0A1114" />
-            <Stop offset=".98" stopColor={focus.color} stopOpacity={.8} />
-            <Stop offset="1" stopColor="#0A1114" stopOpacity={0} />
+          <RadialGradient id="atlas-core" cx="42%" cy="38%" r="66%">
+            <Stop offset="0" stopColor="#FFFFFF" />
+            <Stop offset=".18" stopColor="#DDD0FF" />
+            <Stop offset=".38" stopColor="#8B5CF6" />
+            <Stop offset=".56" stopColor={focus.color} stopOpacity={.75} />
+            <Stop offset=".74" stopColor="#3B1470" />
+            <Stop offset=".9" stopColor="#0D0A18" />
+            <Stop offset="1" stopColor="#0D0A18" stopOpacity={0} />
           </RadialGradient>
           <RadialGradient id="atlas-violet">
-            <Stop offset="0" stopColor="#8B5CF6" stopOpacity={.34} />
-            <Stop offset=".4" stopColor="#7C3AED" stopOpacity={.16} />
+            <Stop offset="0" stopColor="#8B5CF6" stopOpacity={.5} />
+            <Stop offset=".4" stopColor="#7C3AED" stopOpacity={.24} />
             <Stop offset="1" stopColor="#7C3AED" stopOpacity={0} />
           </RadialGradient>
         </Defs>
@@ -216,13 +243,17 @@ export function EcosystemMap({ focusId, depth, reducedMotion, seed, onSelect }: 
           </G>
         ))}
         {limbs.map(({ from, to, entry, level, reveal }, index) => {
-          const bend = (index % 2 ? -.15 : .13) * to.depth;
+          // Straighter runs the deeper the branch: level-1 limbs sweep,
+          // deeper links run nearly direct, so lines radiate from the
+          // core instead of crossing into a knot.
+          const bend = (index % 2 ? -.15 : .13) * to.depth * (level === 1 ? 1 : level === 2 ? .5 : .25);
           const d = curve(from, to, bend);
           const mote = mixPoint(from, to, .23 + .54 * (.5 + .5 * Math.sin(time * 1.1 + index * 1.8)));
           const baseSize = level === 1 ? 7 : level === 2 ? 4.6 : 3.4;
           const size = baseSize * Math.min(1.35, to.depth) * reveal;
           return (
             <G key={entry.id} opacity={reveal} strokeLinecap="round">
+              {level === 1 && <Path d={d} fill="none" stroke="#7C3AED" strokeWidth={11} strokeOpacity={.13} />}
               <Path d={d} fill="none" stroke={entry.color} strokeWidth={level === 1 ? 8 : 4} strokeOpacity={.075} />
               <Path d={d} fill="none" stroke={entry.color} strokeWidth={level === 1 ? 1.9 : 1.08} strokeOpacity={level === 1 ? .82 : .57} />
               <Path d={d} fill="none" stroke="#FCFFFF" strokeWidth={.54} strokeOpacity={level === 1 ? .71 : .34} />
@@ -234,8 +265,8 @@ export function EcosystemMap({ focusId, depth, reducedMotion, seed, onSelect }: 
             </G>
           );
         })}
-        <Circle cx={core.x} cy={core.y} r={overview ? 73 : 62} fill="url(#atlas-aura)" />
-        <Circle cx={core.x} cy={core.y} r={overview ? 96 : 82} fill="url(#atlas-violet)" />
+        <Circle cx={core.x} cy={core.y} r={overview ? 84 : 70} fill="url(#atlas-aura)" />
+        <Circle cx={core.x} cy={core.y} r={overview ? 128 : 106} fill="url(#atlas-violet)" />
         {/* The rendered fractal core: her brain at the center of the web.
             Violet-lit lobes turn slowly inside the gradient sphere,
             opaque against the transparent branches they feed. */}
@@ -254,7 +285,7 @@ export function EcosystemMap({ focusId, depth, reducedMotion, seed, onSelect }: 
             <Ellipse cx={core.x + coreRadius * .3} cy={core.y - coreRadius * .08} rx={coreRadius * .34} ry={coreRadius * .2}
               fill={CORE_HUES[4]} opacity={.56} transform={`rotate(48 ${core.x + coreRadius * .3} ${core.y - coreRadius * .08})`} />
           </G>
-          <Circle cx={core.x} cy={core.y} r={coreRadius} fill="url(#atlas-core)" opacity={.88} />
+          <Circle cx={core.x} cy={core.y} r={coreRadius} fill="url(#atlas-core)" opacity={.96} />
           <Circle cx={core.x - 3} cy={core.y - 4} r={2.5} fill="#FFFFFF" opacity={.76} />
         </G>
         {active.filter(item => Math.abs(item.labelY - item.to.y) > 15).map(item => (

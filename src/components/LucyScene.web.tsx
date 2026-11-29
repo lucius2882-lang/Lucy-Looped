@@ -30,7 +30,7 @@ export default function LucyScene({ speaking, reducedMotion }: CompanionState) {
     element.playsInline = true;
     element.autoplay = true;
     element.style.cssText =
-      "position:absolute;left:-3%;top:-3%;width:106%;height:106%;object-fit:contain;pointer-events:none";
+      "position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;pointer-events:none";
     element.addEventListener("error", () => { element.style.display = "none"; });
     element.src = Asset.fromModule(loopAlpha).uri;
     host.current.appendChild(element);
@@ -65,7 +65,7 @@ export default function LucyScene({ speaking, reducedMotion }: CompanionState) {
 
   return (
     <View style={styles.scene} accessible accessibilityLabel="Lucy and her copper starfish companion, Starry">
-      <Image source={still} style={styles.still} resizeMode="contain" accessible={false} />
+      <Image source={still} style={styles.still} resizeMode="cover" accessible={false} />
       <div
         aria-hidden="true"
         ref={host}
@@ -79,12 +79,11 @@ export default function LucyScene({ speaking, reducedMotion }: CompanionState) {
 }
 
 const styles = StyleSheet.create({
-  // No clip and no mask: the WebM's own alpha is the edge. Scaled a
-  // touch past the frame so the bubble disc meets the rim of her
-  // glass, matching the native scene.
+  // No clip and no mask: the assets are square with an inscribed
+  // circular alpha matte, cover-fit 1:1 onto the glass, matching the
+  // native scene — the artwork itself arrives at the rim.
   scene: {
     width: "100%", height: "100%", alignSelf: "center",
-    transform: [{ scale: 1.06 }],
   },
   still: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
 });

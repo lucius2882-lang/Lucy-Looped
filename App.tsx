@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  AccessibilityInfo, Alert, Animated, AppState, Keyboard, ScrollView, View, Pressable, TextInput,
+  AccessibilityInfo, Alert, Animated, AppState, Easing, Keyboard, ScrollView, View, Pressable, TextInput,
   StyleSheet, Switch, Platform, KeyboardAvoidingView, useWindowDimensions,
 } from "react-native";
 import Svg, { Path } from "react-native-svg";
@@ -185,10 +185,12 @@ function LucyInterface() {
   const visibleHeight = useVisibleHeight();
   const { height: windowHeight } = useWindowDimensions();
   const viewportHeight = visibleHeight ?? windowHeight;
-  // The header is a proportion of the viewport, and Lucy sizes herself
-  // to the space it gives her — no fixed point cap anywhere. She is as
-  // large as the header is tall, on every screen.
-  const headerHeight = Math.round(viewportHeight * .18);
+  // The header is a slim proportion of the viewport, and Lucy sizes
+  // herself to the space it gives her — no fixed point cap anywhere.
+  // Half its former height: pages get their room back while she still
+  // scales to her space. Ecosystem has no header at all (fix 8): that
+  // page opens straight on its own masthead.
+  const headerHeight = Math.round(viewportHeight * .09);
   const [tab, setTab] = useState<Tab>("Ecosystem");
   const [regionId, setRegionId] = useState("mind");
   const [atlasFocused, setAtlasFocused] = useState(false);
@@ -221,9 +223,23 @@ function LucyInterface() {
   const [callRecording, setCallRecording] = useState(false);
   const [callSilenced, setCallSilenced] = useState(false);
   const [expandedRoom, setExpandedRoom] = useState<string | null>(null);
+  // The Chat rail folds away (fix 7): the conversation takes the full
+  // width, and a slim glass handle at the edge brings the tools back.
+  const [railOpen, setRailOpen] = useState(true);
+  const railAnim = useRef(new Animated.Value(1)).current;
   const [depth, setDepth] = useState(1);
   const pulse = useRef(new Animated.Value(0)).current;
   const [reduceMotion, setReduceMotion] = useState(true);
+  useEffect(() => {
+    Animated.timing(railAnim, {
+      toValue: railOpen ? 1 : 0,
+      duration: reduceMotion ? 0 : 280,
+      easing: Easing.inOut(Easing.ease),
+      useNativeDriver: false,
+    }).start();
+  }, [railOpen, reduceMotion, railAnim]);
+  const railWidth = railAnim.interpolate({ inputRange: [0, 1], outputRange: [30, 92] });
+  const railHandleOpacity = railAnim.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
 
   useEffect(() => {
     let subscribed = true;
@@ -423,6 +439,7 @@ function LucyInterface() {
     <SafeAreaView style={[styles.safe, visibleHeight === undefined ? styles.flex : { height: visibleHeight, flexShrink: 0 }]}>
       <StatusBar style="light" />
       <MirrorSurface reducedMotion={reduceMotion} />
+      {tab !== "Ecosystem" && (
       <View style={[styles.header, { minHeight: headerHeight }]}>
         <Text style={styles.brand}>LUCY</Text>
 
@@ -433,37 +450,60 @@ function LucyInterface() {
           <LucyBubble pulse={pulse} speaking={speaking} boundary={wordBoundary} reducedMotion={reduceMotion} />
         </Pressable>
       </View>
+      )}
 
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         {tab === "Chat" ? (
           <View style={styles.chatScreen}>
             {/* Every Chat tool lives down the left-hand side: history,
                 new chat, read aloud, and the call controls when a call
-                preview is open. The conversation takes the rest. */}
-            <View style={styles.chatRail}>
-              <RailButton label="History" icon="history" onPress={openHistory} />
-              <RailButton label="New" icon="new" onPress={() => changeConversation()} />
-              <RailButton label={speaking ? "Stop" : "Read"} icon="read" selected={speaking}
-                disabled={messages.length === 0}
-                onPress={speaking ? stopSpeech : () => speakMessage(messages[messages.length - 1].text)} />
-              <RailButton label="Call" icon="call" selected={callActive}
-                onPress={callActive ? closeCall : openCall} />
-              {callActive && (
-                <View style={styles.railCallStack}>
-                  <RailAction label="Front" disabled={cameraPending} selected={callFacing === "front"}
-                    onPress={() => callFacing === "front" ? setCallFacing(null) : void enableCamera(() => setCallFacing("front"))} />
-                  <RailAction label="Back" disabled={cameraPending} selected={callFacing === "back"}
-                    onPress={() => callFacing === "back" ? setCallFacing(null) : void enableCamera(() => setCallFacing("back"))} />
-                  <RailAction label="Share" disabled />
-                  <RailAction label={callMuted ? "Unmute" : "Mute"} selected={callMuted} onPress={() => setCallMuted(value => !value)} />
-                  <RailAction label={callRecording ? "Stop rec" : "Record"} selected={callRecording}
-                    onPress={() => setCallRecording(value => !value)} />
-                  <RailAction label="Silence" selected={callSilenced} onPress={() => setCallSilenced(value => !value)} />
-                  <RailAction label="End call" disabled={cameraPending} onPress={closeCall} />
-                  <Text style={styles.railNote}>Camera stays on this device.</Text>
-                </View>
-              )}
-            </View>
+                preview is open. The rail is sized to its tools — no
+                empty column under them — and it folds away entirely:
+                the conversation takes the full width, and a slim glass
+                handle at the edge brings the tools back on her tap. */}
+            <Animated.View style={[styles.chatRailWrap, { width: railWidth }]}>
+              <Animated.View pointerEvents={railOpen ? "auto" : "none"}
+                style={[styles.chatRail, { opacity: railAnim }]}>
+                <RailButton label="History" icon="history" onPress={openHistory} />
+                <RailButton label="New" icon="new" onPress={() => changeConversation()} />
+                <RailButton label={speaking ? "Stop" : "Read"} icon="read" selected={speaking}
+                  disabled={messages.length === 0}
+                  onPress={speaking ? stopSpeech : () => speakMessage(messages[messages.length - 1].text)} />
+                <RailButton label="Call" icon="call" selected={callActive}
+                  onPress={callActive ? closeCall : openCall} />
+                {callActive && (
+                  <View style={styles.railCallStack}>
+                    <RailAction label="Front" disabled={cameraPending} selected={callFacing === "front"}
+                      onPress={() => callFacing === "front" ? setCallFacing(null) : void enableCamera(() => setCallFacing("front"))} />
+                    <RailAction label="Back" disabled={cameraPending} selected={callFacing === "back"}
+                      onPress={() => callFacing === "back" ? setCallFacing(null) : void enableCamera(() => setCallFacing("back"))} />
+                    <RailAction label="Share" disabled />
+                    <RailAction label={callMuted ? "Unmute" : "Mute"} selected={callMuted} onPress={() => setCallMuted(value => !value)} />
+                    <RailAction label={callRecording ? "Stop rec" : "Record"} selected={callRecording}
+                      onPress={() => setCallRecording(value => !value)} />
+                    <RailAction label="Silence" selected={callSilenced} onPress={() => setCallSilenced(value => !value)} />
+                    <RailAction label="End call" disabled={cameraPending} onPress={closeCall} />
+                    <Text style={styles.railNote}>Camera stays on this device.</Text>
+                  </View>
+                )}
+                <Pressable accessibilityRole="button" accessibilityLabel="Fold chat tools away"
+                  onPress={() => setRailOpen(false)}
+                  style={({ pressed }) => [styles.railFold, pressed && styles.pressed]}>
+                  <Text serif style={styles.railFoldText}>‹ Fold</Text>
+                </Pressable>
+              </Animated.View>
+              <Animated.View pointerEvents={railOpen ? "none" : "auto"}
+                style={[styles.chatRailHandleWrap, { opacity: railHandleOpacity }]}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Show chat tools"
+                  onPress={() => setRailOpen(true)}
+                  style={({ pressed }) => [styles.chatRailHandle, pressed && styles.pressed]}>
+                  <Svg accessible={false} width={17} height={17} viewBox="0 0 20 20">
+                    <Path d={RAIL_ICONS.history} fill="none" stroke="#E9E9EB" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
+                  </Svg>
+                  <Text style={styles.chatRailHandleChevron}>›</Text>
+                </Pressable>
+              </Animated.View>
+            </Animated.View>
             <View style={styles.chatMain}>
               <View style={styles.chatTitleBar}>
                 <Text accessibilityRole="header" numberOfLines={1} style={styles.chatTitle}>{chat.active?.title ?? "Chat"}</Text>
@@ -509,15 +549,13 @@ function LucyInterface() {
           <ScrollView key={tab} ref={screenScroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             {tab === "Ecosystem" && <>
               <View style={styles.card}>
-                <View style={styles.heroRow}>
-                  <View style={styles.heroLucy}>
-                    <LucyBubble pulse={pulse} speaking={speaking} boundary={wordBoundary} reducedMotion={reduceMotion} />
-                  </View>
-                  <View style={styles.heroCopy}>
-                    <SectionLabel>Ecosystem</SectionLabel>
-                    <Text accessibilityRole="header" style={styles.sectionTitle}>Living Atlas</Text>
-                    <Text style={styles.metricLabel}>{atlasFocused ? (REGION_NAMES[region.id] ?? region.label) : `${REGIONS.length} regions · ${concepts.length} concepts`}</Text>
-                  </View>
+                {/* Ecosystem's masthead is type alone (fix 8): no header
+                    above it, no hero bubble beside it — the eyebrow plus
+                    the Living Atlas title carry the page. */}
+                <View style={styles.masthead}>
+                  <SectionLabel>Ecosystem</SectionLabel>
+                  <Text accessibilityRole="header" style={styles.sectionTitle}>Living Atlas</Text>
+                  <Text style={styles.metricLabel}>{atlasFocused ? (REGION_NAMES[region.id] ?? region.label) : `${REGIONS.length} regions · ${concepts.length} concepts`}</Text>
                 </View>
                 <View style={styles.atlasToolbar}>
                   {atlasFocused ? (
@@ -605,15 +643,10 @@ function LucyInterface() {
             </>}
 
             {tab === "Presence" && <View style={styles.flex}>
-              <View style={styles.heroRow}>
-                <View style={styles.heroLucySmall}>
-                  <LucyBubble pulse={pulse} speaking={speaking} boundary={wordBoundary} reducedMotion={reduceMotion} />
-                </View>
-                <View style={styles.heroCopy}>
-                  <SectionLabel>Presence</SectionLabel>
-                  <Text accessibilityRole="header" style={styles.heroTitle}>In the room</Text>
-                  <Text style={styles.introText}>{silent ? "Silent mode on" : "Silent mode off"}</Text>
-                </View>
+              <View style={styles.masthead}>
+                <SectionLabel>Presence</SectionLabel>
+                <Text accessibilityRole="header" style={styles.heroTitle}>In the room</Text>
+                <Text style={styles.introText}>{silent ? "Silent mode on" : "Silent mode off"}</Text>
               </View>
               <View style={styles.presenceAction}>
                 <CallAction label={presenceActive ? "Deactivate presence preview" : "Activate presence preview"}
@@ -659,15 +692,10 @@ function LucyInterface() {
             </View>}
 
             {tab === "Controls" && <View style={styles.flex}>
-              <View style={styles.heroRow}>
-                <View style={styles.heroLucySmall}>
-                  <LucyBubble pulse={pulse} speaking={speaking} boundary={wordBoundary} reducedMotion={reduceMotion} />
-                </View>
-                <View style={styles.heroCopy}>
-                  <SectionLabel>Controls</SectionLabel>
-                  <Text accessibilityRole="header" style={styles.heroTitle}>Rooms</Text>
-                  <Text style={styles.introText}>Tap a room to see what it’s for.</Text>
-                </View>
+              <View style={styles.masthead}>
+                <SectionLabel>Controls</SectionLabel>
+                <Text accessibilityRole="header" style={styles.heroTitle}>Rooms</Text>
+                <Text style={styles.introText}>Tap a room to see what it’s for.</Text>
               </View>
               <View style={styles.roomsCard}>
                 {ROOMS.map(room => {
@@ -746,7 +774,10 @@ const styles = StyleSheet.create({
   tabText: { color: colors.muted, fontSize: 13, lineHeight: 17, fontWeight: "600", textAlign: "center" },
   tabTextSelected: { color: colors.accent },
   pressed: { opacity: 0.72 },
-  content: { width: "100%", maxWidth: 680, alignSelf: "center", paddingHorizontal: 17, paddingTop: 12, paddingBottom: 26 },
+  // Bottom clearance is generous on purpose (fix 4): every scrollable
+  // page's last card finishes well clear of the floating tab dock —
+  // nothing is ever sliced by it.
+  content: { width: "100%", maxWidth: 680, alignSelf: "center", paddingHorizontal: 17, paddingTop: 12, paddingBottom: 112 },
   heroTitle: { ...displayType, fontSize: 38, letterSpacing: -0.6, flexShrink: 1 },
   card: { paddingVertical: 4 },
   cardHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 4 },
@@ -824,17 +855,37 @@ const styles = StyleSheet.create({
     backgroundColor: glass.fill, borderWidth: 1, borderColor: glass.edge, boxShadow: glass.shadowSoft,
   },
   toolbarNote: { color: colors.muted, fontSize: 14, fontWeight: "600" },
-  presenceAction: { alignSelf: "flex-start", marginTop: 8 },
+  // The presence preview toggle is a button, not a caption: glass fill,
+  // a lit edge, and pill shape give it a tappable affordance.
+  presenceAction: {
+    alignSelf: "flex-start", marginTop: 10, marginBottom: 14, paddingHorizontal: 12,
+    borderRadius: 999, backgroundColor: glass.fill, borderWidth: 1, borderColor: glass.edgeBright,
+    boxShadow: glass.shadowSoft,
+  },
+  masthead: { paddingHorizontal: 2, marginBottom: 10 },
   cameraPreview: { width: "100%", height: 200, borderRadius: 14, overflow: "hidden", marginTop: 8 },
   chatScreen: {
     flex: 1, width: "100%", maxWidth: 680, alignSelf: "center",
     flexDirection: "row", gap: 10, paddingHorizontal: 12, paddingVertical: 10,
   },
+  chatRailWrap: { overflow: "hidden", alignSelf: "stretch" },
   chatRail: {
-    width: 92, alignItems: "stretch", gap: 6, paddingVertical: 10, paddingHorizontal: 7,
+    width: 92, alignSelf: "flex-start", alignItems: "stretch", gap: 6, paddingVertical: 10, paddingHorizontal: 7,
     borderRadius: 22, backgroundColor: glass.fill,
     borderWidth: 1, borderColor: glass.edge, boxShadow: glass.shadowSoft,
   },
+  railFold: {
+    alignItems: "center", justifyContent: "center", minHeight: 38, marginTop: 2,
+    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line,
+  },
+  railFoldText: { color: colors.muted, fontSize: 12.5, fontWeight: "600" },
+  chatRailHandleWrap: { position: "absolute", left: 0, top: 0 },
+  chatRailHandle: {
+    width: 28, minHeight: 118, alignItems: "center", justifyContent: "center", gap: 7,
+    paddingVertical: 12, borderRadius: 15, backgroundColor: glass.fill,
+    borderWidth: 1, borderColor: glass.edgeBright, boxShadow: glass.shadowSoft,
+  },
+  chatRailHandleChevron: { color: colors.accent, fontSize: 19, lineHeight: 20, fontWeight: "700" },
   railButton: {
     alignItems: "center", justifyContent: "center", gap: 4,
     minHeight: 62, paddingVertical: 7, borderRadius: 16,

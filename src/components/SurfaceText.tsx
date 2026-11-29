@@ -33,19 +33,31 @@ const LAYOUT_KEYS: (keyof ViewStyle)[] = [
 
 const rim: TextStyle = {
   color: "rgba(238,242,248,0.40)",
-  textShadowColor: "rgba(255,255,255,0.30)",
+  textShadowColor: "rgba(255,255,255,0.22)",
   textShadowOffset: { width: 0, height: 0 },
-  textShadowRadius: 4,
+  textShadowRadius: 6,
 };
 const upperWall: TextStyle = { color: "rgba(0,0,0,0.95)" };
 const lowerWall: TextStyle = { color: "rgba(0,0,0,0.85)" };
 const cutFloor: TextStyle = { color: "rgba(0,0,0,0.55)" };
 const litFace: TextStyle = {
   color: ink.display,
-  textShadowColor: "rgba(255,252,240,0.50)",
+  textShadowColor: "rgba(255,252,240,0.42)",
   textShadowOffset: { width: 0, height: 0 },
-  textShadowRadius: 11,
+  textShadowRadius: 9,
 };
+
+/**
+ * Room for the glow to feather (fix 2). iOS renders a text shadow only
+ * inside its view's own frame, so a glow with no room is sheared off at
+ * the frame's edges and reads as a hard-edged rectangle of light around
+ * the wordmark. The display wrapper therefore carries padding the
+ * shadow can fall off inside, repaid with an equal negative margin so
+ * layout never moves: the light now fades radially into the black with
+ * no rectangular boundary anywhere. Caller margins still win per-key.
+ */
+const GLOW_ROOM = 18;
+const glowRoom: ViewStyle = { padding: GLOW_ROOM, margin: -GLOW_ROOM };
 const groove: TextStyle = {
   textShadowColor: "rgba(0,0,0,0.6)",
   textShadowOffset: { width: 0, height: 1 },
@@ -95,7 +107,7 @@ export function SurfaceText({ style, children, serif, ...props }: TextProps & { 
   });
 
   return (
-    <View style={[styles.wrap, wrapper]}>
+    <View style={[styles.wrap, glowRoom, wrapper]}>
       <Text {...props} accessible={false} importantForAccessibility="no" style={overlay(rim, 2.4)}>{children}</Text>
       <Text {...props} accessible={false} importantForAccessibility="no" style={overlay(upperWall, -1.6)}>{children}</Text>
       <Text {...props} accessible={false} importantForAccessibility="no" style={overlay(lowerWall, 1.6)}>{children}</Text>

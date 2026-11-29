@@ -4,23 +4,21 @@ import { Image } from "expo-image";
 import type { CompanionState } from "../scene/types";
 
 // Lucy's face of record: the approved v17 master still is her resting face,
-// keyed to an alpha channel (flood-filled from the black surround) so only
-// the glass bubble itself renders — no black box behind it. Her motion is
-// the living loop rendered from that same still, rebuilt as a seamless
-// loop (its tail crossfades into its head, so the end frame meets the
-// start frame).
+// and her motion is the living loop rendered from that same still, rebuilt
+// as a seamless loop (its tail crossfades into its head, so the end frame
+// meets the start frame).
 //
-// The motion now carries its own alpha channel on every platform. The
-// loop ships as an animated WebP whose black surround was keyed to
-// transparency frame by frame (alpha verified at frame level: corners
-// fully transparent, figures fully opaque), and expo-image plays it
-// natively — SDWebImage's WebP coder on iOS — with nothing behind it:
-// no mask, no circular clip, no black backing. The earlier circular
-// mask that hid an opaque mp4 inside the glass is gone; the only round
-// edge left is the bubble's own glass. If the animation ever fails to
-// load, her resting face — the alpha still — is what remains. Both
-// assets are bundled with the app and stay on this device; nothing is
-// fetched.
+// Both assets are SQUARE crops taken from inside the source bubble's disc,
+// carrying a circular alpha matte inscribed in the square (opaque inside
+// the disc, transparent outside it, feathered at the rim). They render
+// with cover-fit at exactly the glass's size, so the artwork meets the
+// rim of her glass at every size: no rectangle inside the ring, no
+// pillar bands, no black box. (The v20 assets were portrait frames
+// squeezed in with contain-fit over a flood-fill matte whose gray
+// remnants striped both sides of the artwork — that is gone at the
+// source, not papered over.) If the animation ever fails to load, her
+// resting face — the alpha still — is what remains. Both assets are
+// bundled with the app and stay on this device; nothing is fetched.
 const still = require("../../assets/lucy-master-still.webp");
 const loopAnim = require("../../assets/lucy-living-loop.webp");
 
@@ -60,12 +58,12 @@ export default function LucyScene({ speaking, reducedMotion }: CompanionState) {
       accessibilityLabel="Lucy and her copper starfish companion, Starry"
     >
       <View style={styles.scene}>
-        <Image source={still} style={styles.layer} contentFit="contain" accessible={false} />
+        <Image source={still} style={styles.layer} contentFit="cover" accessible={false} />
         {!reducedMotion && !failed && (
           <Image
             source={loopAnim}
             style={styles.layer}
-            contentFit="contain"
+            contentFit="cover"
             autoplay
             onError={() => setFailed(true)}
             accessible={false}
@@ -78,13 +76,11 @@ export default function LucyScene({ speaking, reducedMotion }: CompanionState) {
 
 const styles = StyleSheet.create({
   wrap: { width: "100%", height: "100%" },
-  // No clip and no mask: the animation's own alpha is the edge. The
-  // scene is scaled a touch past the frame so the bubble disc — about
-  // 92% of the source frame — meets the rim of her glass; what falls
-  // outside the glass is transparent, not hidden black.
+  // No clip, no mask, no overscan: the assets are square, cover-fit maps
+  // them 1:1 onto the glass, and their inscribed circular matte is the
+  // edge — the artwork itself arrives at the rim.
   scene: {
     width: "100%", height: "100%", alignSelf: "center",
-    transform: [{ scale: 1.06 }],
   },
   layer: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
 });
