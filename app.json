@@ -40,7 +40,6 @@
         }
       ],
       "expo-asset",
-      "expo-video",
       "expo-font",
       "expo-image"
     ],

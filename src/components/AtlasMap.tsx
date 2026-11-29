@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Stop } from "react-native-svg";
+import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient, Path, RadialGradient, Stop } from "react-native-svg";
 import { buildAtlasNetwork, type AtlasEntry, type Point3 } from "../data/atlas-network";
 import { REGIONS } from "../data/ecosystem";
 import { SurfaceText as Text } from "./SurfaceText";
@@ -11,22 +11,40 @@ const CENTER = { x: WIDTH / 2, y: HEIGHT * .5 };
 /** The deepest the atlas UI will grow from a focus, matched to what the network can actually grow. */
 export const ATLAS_MAX_DEPTH = 4;
 
-/** The hues of the rendered fractal core at the network's heart: the
- *  Mandelbulb colorway, with the vibe reference's luminous violet neural
- *  glow concentrated here — inside the brain, color may be strong. */
+/** The hues of the fractal core at the network's heart: the Mandelbulb
+ *  colorway, with the luminous violet neural glow concentrated here.
+ *  Inside the brain, and only inside the brain, color may be strong. */
 const CORE_HUES = ["#A4133C", "#8B5CF6", "#1E9E75", "#4C1D95", "#EFE3C0"];
 
-/** Her gold sparkles (v22, from her own Freeform composition of this
- *  page): large four-point stars with elongated points, drawn around
- *  the brain where she placed them — a tall one at the far left
- *  mid-height, one at top-center-right, a very large one at the far
- *  right spanning mid-height, smaller ones lower-left and lower-right,
- *  a small one upper-left of the core, and a tall thin one dropping
- *  below the core. Coordinates are in the map's 360×370 frame, scaled
- *  from her canvas proportions; the two tallest run off the frame's
- *  edges exactly as hers do. Vector shapes with a soft gold halo —
- *  decoration she art-directed, sitting in the mirror behind the web,
- *  never over a label and never touchable. */
+/* ------------------------------------------------------------------ */
+/* Her fractal sparkles.                                               */
+/*                                                                     */
+/* These are NOT star shapes and not clip art. Each sparkle is grown   */
+/* by the same seeded recursive branching family that grows the        */
+/* atlas network itself: a burst of four rays — vertical rays long,    */
+/* horizontal rays short, the proportions of the four-point sparkles   */
+/* in her own Freeform composition of this page — and at the tip of    */
+/* every ray a smaller burst of the same four-ray star is born,        */
+/* scaled by the branching ratio, and its points branch again in       */
+/* turn. Three generations: 4 rays, then 16, then 64 — 84 segments     */
+/* in every sparkle, each generation finer and fainter than the one    */
+/* that bore it, and each child star turned by a seeded angle off its  */
+/* parent's axis, so the burst radiates instead of laddering. The      */
+/* base radii are divided by the total extent                          */
+/* factor (1 + r + r²), so the finished tree spans exactly the tall    */
+/* and wide measures of her composition, no more. What renders is      */
+/* the whole segment tree: tapered gold lines, translucent, over a     */
+/* soft gold halo — light grown into the mirror, not a sticker.        */
+/*                                                                     */
+/* Positions and scales are hers, scaled from her canvas: a tall one   */
+/* at the far left mid-height, one at top-center-right, a very large   */
+/* one at the far right spanning mid-height, smaller ones lower-left   */
+/* and lower-right, a small one upper-left of the core, and a tall     */
+/* thin one dropping below the core. The two tallest run off the       */
+/* frame's edges exactly as hers do. They live in the non-interactive  */
+/* layer behind the web: never over a label, never touchable.          */
+/* ------------------------------------------------------------------ */
+
 const SPARKLES: { cx: number; cy: number; tall: number; wide: number; phase: number }[] = [
   { cx: 4, cy: 192, tall: 152, wide: 27, phase: 0 },
   { cx: 238, cy: 44, tall: 47, wide: 17, phase: 1.7 },
@@ -37,13 +55,75 @@ const SPARKLES: { cx: number; cy: number; tall: number; wide: number; phase: num
   { cx: 180, cy: 322, tall: 54, wide: 13, phase: 0.9 },
 ];
 
-/** A four-point sparkle: long vertical points, shorter horizontal
- *  points, waists pinched toward the center. */
-function sparklePath(cx: number, cy: number, tall: number, wide: number) {
-  const wx = wide * .15;
-  const wy = tall * .15;
-  return `M${cx} ${cy - tall}Q${cx + wx} ${cy - wy} ${cx + wide} ${cy}Q${cx + wx} ${cy + wy} ${cx} ${cy + tall}Q${cx - wx} ${cy + wy} ${cx - wide} ${cy}Q${cx - wx} ${cy - wy} ${cx} ${cy - tall}Z`;
+/** The same FNV hash family the atlas network seeds itself with. */
+function sparkleHash(value: string) {
+  let result = 2166136261;
+  for (let i = 0; i < value.length; i++) result = Math.imul(result ^ value.charCodeAt(i), 16777619);
+  return (result >>> 0) / 4294967296;
 }
+
+function sparkleJitter(seedKey: string) {
+  const sample = Math.sin(sparkleHash(seedKey) * 289.65 + 421.9) * 43758.5453;
+  return (sample - Math.floor(sample)) * 2 - 1;
+}
+
+type SparkSegment = { x1: number; y1: number; x2: number; y2: number; depth: number; width: number };
+type SparkNode = { x: number; y: number; r: number; depth: number };
+
+const SPARK_RATIO = 0.42;
+const SPARK_DEPTH = 2;
+/** Total reach of a tree relative to its base radii: 1 + r + r². */
+const SPARK_EXTENT = 1 + SPARK_RATIO + SPARK_RATIO * SPARK_RATIO;
+
+/**
+ * Grows one fractal sparkle: a four-point star whose points branch
+ * into smaller stars of the same shape, three generations deep.
+ * Returns the segment tree plus the terminal nodes where the finest
+ * rays end.
+ */
+function growSparkle(cx: number, cy: number, tall: number, wide: number, seedKey: string) {
+  const segments: SparkSegment[] = [];
+  const nodes: SparkNode[] = [];
+  const burst = (x: number, y: number, rTall: number, rWide: number, depth: number, path: string, rot: number) => {
+    // Four rays: up, right, down, left — vertical rays take the tall
+    // radius, horizontal rays the wide one, each length breathed by
+    // the seed so no two sparkles grow the same tree.
+    const rays: { angle: number; length: number }[] = [
+      { angle: -Math.PI / 2, length: rTall },
+      { angle: 0, length: rWide },
+      { angle: Math.PI / 2, length: rTall },
+      { angle: Math.PI, length: rWide },
+    ];
+    rays.forEach((ray, index) => {
+      const key = `${path}:${index}`;
+      const length = ray.length * (1 + sparkleJitter(seedKey + key) * 0.12);
+      const angle = rot + ray.angle + sparkleJitter(seedKey + key + ":a") * 0.04;
+      const ex = x + Math.cos(angle) * length;
+      const ey = y + Math.sin(angle) * length;
+      segments.push({ x1: x, y1: y, x2: ex, y2: ey, depth, width: Math.max(0.55, 2 - depth * 0.6) });
+      if (depth < SPARK_DEPTH) {
+        // The child star is born at the ray's tip: the point of the
+        // parent becomes the heart of the child, the same shape at
+        // the branching ratio's scale — but turned, by a seeded
+        // angle, so no ray ever extends its parent in a straight
+        // line. The burst radiates; it never ladders.
+        const turn = sparkleJitter(seedKey + key + ":t") * 0.52;
+        burst(ex, ey, rTall * SPARK_RATIO, rWide * SPARK_RATIO, depth + 1, key, rot + turn);
+      } else {
+        nodes.push({ x: ex, y: ey, r: 1.4, depth });
+      }
+    });
+    if (depth > 0) nodes.push({ x, y, r: Math.max(0.85, 1.9 - depth * 0.5), depth });
+  };
+  burst(cx, cy, tall / SPARK_EXTENT, wide / SPARK_EXTENT, 0, seedKey, 0);
+  return { segments, nodes };
+}
+
+const SPARKLE_TREES = SPARKLES.map((star, index) => growSparkle(star.cx, star.cy, star.tall, star.wide, `sparkle-${index}`));
+const SPARK_DEPTH_STROKE = ["#FFD34D", "#F5B921", "#E8A33D"];
+const SPARK_DEPTH_OPACITY = [0.78, 0.5, 0.3];
+
+/* ------------------------------------------------------------------ */
 
 type Props = {
   focusId?: string;
@@ -169,7 +249,7 @@ function placeLabels<T extends { to: Projected; level: number; entry: AtlasEntry
   });
 }
 
-export function EcosystemMap({ focusId, depth, reducedMotion, seed, onSelect }: Props) {
+export function AtlasMap({ focusId, depth, reducedMotion, seed, onSelect }: Props) {
   const network = useMemo(() => buildAtlasNetwork(seed), [seed]);
   const focus = (focusId && network.entries.get(focusId)) || network.root;
   const overview = focus === network.root;
@@ -190,13 +270,13 @@ export function EcosystemMap({ focusId, depth, reducedMotion, seed, onSelect }: 
     const from = positions.get(node.parent.id) ?? core;
     const reveal = node.level === 1 ? primaryGrowth : growth;
     let to = mixPoint(from, project(node.entry.position, camera, time), reveal);
-    // De-knot (fix 6): once grown, deeper nodes hold a minimum
-    // separation from everything already placed except their own
-    // parent, so branches radiate cleanly from the core instead of
-    // converging into a tangled blob of overlapping dots at center.
-    // Deterministic: nodes are placed in breadth-first order, parents
-    // first, and children grow from the separated point, so links,
-    // dots and labels all agree.
+    // De-knotted by construction: once grown, deeper nodes hold a
+    // minimum separation from everything already placed except their
+    // own parent, so branches radiate cleanly from the core instead
+    // of converging into a tangled blob of overlapping dots at
+    // center. Deterministic: nodes are placed in breadth-first order,
+    // parents first, and children grow from the separated point, so
+    // links, dots and labels all agree.
     if (node.level >= 2 && reveal > 0.85) {
       const MIN_SEP = 15;
       for (let pass = 0; pass < 2; pass++) {
@@ -219,8 +299,8 @@ export function EcosystemMap({ focusId, depth, reducedMotion, seed, onSelect }: 
     placed.push(to);
     return { ...node, from, to, reveal };
   });
-  // One generation past the cap stays as faint unlabeled twigs: a promise
-  // of more depth, never a fake node.
+  // One generation past the cap stays as faint unlabeled twigs: a
+  // promise of more depth, never a fake node.
   const ghosts = visible
     .filter(node => node.level === levelCap)
     .flatMap(node => node.entry.children.map((child, index) => {
@@ -233,10 +313,13 @@ export function EcosystemMap({ focusId, depth, reducedMotion, seed, onSelect }: 
     .filter(id => region.id.localeCompare(id) < 0)
     .map(id => [network.entries.get(region.id)!, network.entries.get(id)!] as const)) : [];
 
-  // Her brain sits BIG at center frame (v22): the core's diameter is
-  // over a quarter of the map's width at overview, with the web
-  // radiating from it — the composition of her mockup, where the
-  // fractal fills the middle of the page and the labels ring its edge.
+  // Her brain sits BIG at center frame: the core's diameter is about a
+  // third of the map's width at overview, with the web radiating from
+  // it — the composition of her mockup, where the fractal fills the
+  // middle of the page and the labels ring its edge. Mind & cognition
+  // crowns the top, Knowledge holds the left, World Systems the right,
+  // Identity & continuity the bottom-left, Creation the bottom-right:
+  // the ring holds by construction in the seeded network layout.
   const coreRadius = overview ? 58 : 34;
   const spin = (time * 5) % 360;
   const breathe = 1 + .05 * Math.sin(time * .85);
@@ -265,24 +348,30 @@ export function EcosystemMap({ focusId, depth, reducedMotion, seed, onSelect }: 
             <Stop offset="1" stopColor="#7C3AED" stopOpacity={0} />
           </RadialGradient>
           <RadialGradient id="sparkle-halo">
-            <Stop offset="0" stopColor="#FFC93D" stopOpacity={.24} />
-            <Stop offset=".55" stopColor="#F5B921" stopOpacity={.09} />
+            <Stop offset="0" stopColor="#FFC93D" stopOpacity={.22} />
+            <Stop offset=".55" stopColor="#F5B921" stopOpacity={.08} />
             <Stop offset="1" stopColor="#F5B921" stopOpacity={0} />
           </RadialGradient>
-          <LinearGradient id="sparkle-gold" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#FFF3C4" />
-            <Stop offset=".38" stopColor="#FFD34D" />
-            <Stop offset=".72" stopColor="#F0A51A" />
-            <Stop offset="1" stopColor="#9A6206" />
-          </LinearGradient>
         </Defs>
-        {overview && SPARKLES.map((star, index) => (
-          <G key={index} opacity={reducedMotion ? .92 : .8 + .2 * Math.sin(time * 1.35 + star.phase)}>
-            <Ellipse cx={star.cx} cy={star.cy} rx={star.wide * 1.7} ry={star.tall * .95} fill="url(#sparkle-halo)" />
-            <Path d={sparklePath(star.cx, star.cy, star.tall, star.wide)} fill="url(#sparkle-gold)" />
-            <Path d={sparklePath(star.cx, star.cy, star.tall * .46, star.wide * .46)} fill="#FFF7DC" opacity={.55} />
-          </G>
-        ))}
+        {overview && SPARKLES.map((star, index) => {
+          const tree = SPARKLE_TREES[index];
+          const shimmer = reducedMotion ? .9 : .78 + .22 * Math.sin(time * 1.35 + star.phase);
+          return (
+            <G key={index} opacity={shimmer}>
+              <Ellipse cx={star.cx} cy={star.cy} rx={star.wide * 2.6} ry={star.tall * .98} fill="url(#sparkle-halo)" />
+              {tree.segments.map((segment, segmentIndex) => (
+                <Line key={segmentIndex}
+                  x1={segment.x1} y1={segment.y1} x2={segment.x2} y2={segment.y2}
+                  stroke={SPARK_DEPTH_STROKE[segment.depth]} strokeOpacity={SPARK_DEPTH_OPACITY[segment.depth]}
+                  strokeWidth={segment.width} strokeLinecap="round" />
+              ))}
+              {tree.nodes.map((node, nodeIndex) => (
+                <Circle key={nodeIndex} cx={node.x} cy={node.y} r={node.r}
+                  fill="#FFE9A8" fillOpacity={SPARK_DEPTH_OPACITY[node.depth]} />
+              ))}
+            </G>
+          );
+        })}
         {regionLinks.map(([first, second]) => (
           <Path key={first.id + second.id} d={curve(project(first.position, camera, time), project(second.position, camera, time), .17)}
             stroke="#B3C1D3" strokeWidth={.68} strokeOpacity={.31 * primaryGrowth} fill="none" strokeDasharray="2 5" />
@@ -304,7 +393,6 @@ export function EcosystemMap({ focusId, depth, reducedMotion, seed, onSelect }: 
           const size = baseSize * Math.min(1.35, to.depth) * reveal;
           return (
             <G key={entry.id} opacity={reveal} strokeLinecap="round">
-              {level === 1 && <Path d={d} fill="none" stroke="#7C3AED" strokeWidth={11} strokeOpacity={.13} />}
               <Path d={d} fill="none" stroke={entry.color} strokeWidth={level === 1 ? 8 : 4} strokeOpacity={.075} />
               <Path d={d} fill="none" stroke={entry.color} strokeWidth={level === 1 ? 1.9 : 1.08} strokeOpacity={level === 1 ? .82 : .57} />
               <Path d={d} fill="none" stroke="#FCFFFF" strokeWidth={.54} strokeOpacity={level === 1 ? .71 : .34} />
@@ -318,9 +406,11 @@ export function EcosystemMap({ focusId, depth, reducedMotion, seed, onSelect }: 
         })}
         <Circle cx={core.x} cy={core.y} r={overview ? 128 : 98} fill="url(#atlas-aura)" />
         <Circle cx={core.x} cy={core.y} r={overview ? 160 : 142} fill="url(#atlas-violet)" />
-        {/* The rendered fractal core: her brain at the center of the web.
-            Violet-lit lobes turn slowly inside the gradient sphere,
-            opaque against the transparent branches they feed. */}
+        {/* The fractal core: her brain at the center of the web. A
+            radiant violet heart — white to lavender to violet —
+            with Mandelbulb-hued lobes turning slowly inside it,
+            opaque against the branches it feeds. Violet lives at
+            strength here and nowhere else. */}
         <G transform={`translate(${core.x} ${core.y}) scale(${breathe}) translate(${-core.x} ${-core.y})`}>
           <G transform={`rotate(${spin} ${core.x} ${core.y})`}>
             <Ellipse cx={core.x - coreRadius * .36} cy={core.y - coreRadius * .2} rx={coreRadius * .66} ry={coreRadius * .42}

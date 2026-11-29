@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Asset } from "expo-asset";
 import { Image, StyleSheet, View } from "react-native";
-import type { CompanionState } from "../scene/types";
+import type { LucyMood } from "../types";
 
 // Lucy's face of record: the approved v17 master still is her resting
 // face, keyed to an alpha channel so only the glass bubble itself
@@ -18,7 +18,7 @@ import type { CompanionState } from "../scene/types";
 const still = require("../../assets/lucy-master-still.webp");
 const loopAlpha = require("../../assets/lucy-living-loop.webm");
 
-export default function LucyScene({ speaking, reducedMotion }: CompanionState) {
+export default function LucyScene({ speaking, reducedMotion }: LucyMood) {
   const host = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement | null>(null);
 
@@ -54,9 +54,9 @@ export default function LucyScene({ speaking, reducedMotion }: CompanionState) {
   }, [reducedMotion]);
 
   // Talking is a code-only motion state: while Lucy is speaking
-  // (expo-speech in App.tsx drives `speaking`), the living layer leans
-  // in gently. No talking video is generated. Reduced motion keeps
-  // her still.
+  // (expo-speech in the shell drives `speaking`), the living layer
+  // leans in gently. No talking video is generated. Reduced motion
+  // keeps her still.
   useEffect(() => {
     if (!host.current) return;
     host.current.style.transform =
@@ -79,7 +79,7 @@ export default function LucyScene({ speaking, reducedMotion }: CompanionState) {
 }
 
 const styles = StyleSheet.create({
-  // Matching the native scene (v22): the assets are square with an
+  // Matching the native scene: the assets are square with an
   // inscribed circular alpha matte, cover-fit onto the glass at 105%,
   // so the artwork's disc edge passes just beneath the glass rim and
   // meets the ring with nothing between at every size.

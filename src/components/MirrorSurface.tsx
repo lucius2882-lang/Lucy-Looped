@@ -4,14 +4,14 @@ import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from "react-nat
 import { mirror } from "../theme";
 
 /**
- * The glossy black mirror the whole app floats on. It is coded light, not
- * a picture: a deep black base, the Mandelbulb colorway held inside the
- * glass at almost imperceptible transparency, a whisper of the vibe
- * reference's violet beside them, a fixed diagonal sheen, hard narrow
- * chrome specular lines — the liquid-chrome edge highlights of the
- * reference, kept at whisper strength — and one slow specular sweep that
- * travels the surface like light moving across polished obsidian. When
- * reduced motion is on, the sweep parks mid-surface as a still sheen.
+ * The mirror's light, riding over the living sky. The sky layer
+ * (SkyBackdrop) is the world's backdrop now; what remains of the
+ * mirror here is its behavior: a fixed diagonal sheen, hard narrow
+ * chrome specular lines like light on liquid metal, a vignette that
+ * gathers the edges, and one slow specular sweep travelling the
+ * surface like light across polished obsidian — subtle over the
+ * sky, so the glass panels above still read as panes over weather.
+ * Under reduced motion the sweep parks mid-surface as a still sheen.
  */
 export function MirrorSurface({ reducedMotion }: { reducedMotion: boolean }) {
   const { width, height } = useWindowDimensions();
@@ -37,26 +37,6 @@ export function MirrorSurface({ reducedMotion }: { reducedMotion: boolean }) {
     <View pointerEvents="none" style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style={StyleSheet.absoluteFill}>
         <Defs>
-          <RadialGradient id="mirror-crimson" cx="16" cy="8" r="58" gradientUnits="userSpaceOnUse">
-            <Stop offset="0" stopColor={mirror.tintCrimson} stopOpacity={0.055} />
-            <Stop offset="1" stopColor={mirror.tintCrimson} stopOpacity={0} />
-          </RadialGradient>
-          <RadialGradient id="mirror-magenta" cx="82" cy="30" r="52" gradientUnits="userSpaceOnUse">
-            <Stop offset="0" stopColor={mirror.tintMagenta} stopOpacity={0.042} />
-            <Stop offset="1" stopColor={mirror.tintMagenta} stopOpacity={0} />
-          </RadialGradient>
-          <RadialGradient id="mirror-emerald" cx="86" cy="92" r="60" gradientUnits="userSpaceOnUse">
-            <Stop offset="0" stopColor={mirror.tintEmerald} stopOpacity={0.05} />
-            <Stop offset="1" stopColor={mirror.tintEmerald} stopOpacity={0} />
-          </RadialGradient>
-          <RadialGradient id="mirror-cream" cx="48" cy="-4" r="46" gradientUnits="userSpaceOnUse">
-            <Stop offset="0" stopColor={mirror.tintCream} stopOpacity={0.034} />
-            <Stop offset="1" stopColor={mirror.tintCream} stopOpacity={0} />
-          </RadialGradient>
-          <RadialGradient id="mirror-violet" cx="50" cy="14" r="55" gradientUnits="userSpaceOnUse">
-            <Stop offset="0" stopColor={mirror.tintViolet} stopOpacity={0.026} />
-            <Stop offset="1" stopColor={mirror.tintViolet} stopOpacity={0} />
-          </RadialGradient>
           <LinearGradient id="mirror-sheen" x1="0" y1="0" x2="1" y2="1">
             <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.028} />
             <Stop offset="0.42" stopColor="#FFFFFF" stopOpacity={0} />
@@ -80,12 +60,6 @@ export function MirrorSurface({ reducedMotion }: { reducedMotion: boolean }) {
             <Stop offset="1" stopColor="#000000" stopOpacity={0.34} />
           </RadialGradient>
         </Defs>
-        <Rect x="0" y="0" width="100" height="100" fill={mirror.base} />
-        <Rect x="0" y="0" width="100" height="100" fill="url(#mirror-crimson)" />
-        <Rect x="0" y="0" width="100" height="100" fill="url(#mirror-magenta)" />
-        <Rect x="0" y="0" width="100" height="100" fill="url(#mirror-emerald)" />
-        <Rect x="0" y="0" width="100" height="100" fill="url(#mirror-cream)" />
-        <Rect x="0" y="0" width="100" height="100" fill="url(#mirror-violet)" />
         <Rect x="0" y="0" width="100" height="100" fill="url(#mirror-sheen)" />
         <Rect x="0" y="0" width="100" height="100" fill="url(#mirror-chrome)" />
         <Rect x="0" y="0" width="100" height="100" fill="url(#mirror-vignette)" />

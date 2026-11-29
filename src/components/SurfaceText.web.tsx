@@ -3,15 +3,17 @@ import { StyleSheet, Text, type TextProps, type TextStyle } from "react-native";
 import { displayFaceForWeight, useFontReady } from "../theme";
 
 /**
- * Deeply recessed lettering, lit from within, on web. The browser can do
- * what native cannot: the heading's interior is a real vertical light
- * gradient clipped to the glyphs, travelling deep — dark at the top of
- * the cut, bright at its lit heart, dimming again at the floor — dropped
- * into a dark groove by stacked shadows, with a soft glow spilling
- * slightly out of the letters. Headings are set in the bundled Playfair
- * Display once it has loaded; small text marked `serif` takes the same
- * face with the groove shadow, and unmarked small text keeps the system
- * face, so body copy reads recessed rather than raised.
+ * Lettering recessed deep into the mirror and lit from within, on web.
+ * The browser can do what native cannot: the heading's interior is a
+ * real vertical light gradient clipped to the glyphs, travelling deep
+ * — dark at the top of the cut, bright at its lit heart, dimming again
+ * at the floor — dropped into a dark groove by stacked shadows, with a
+ * soft glow spilling slightly out of the letters and feathering into
+ * the black. There is no box behind the glyphs and no background fill
+ * anywhere; the mirror shows through. Headings are set in bundled
+ * Playfair Display once loaded; small text marked `serif` takes the
+ * same face with the groove shadow, and unmarked small text keeps the
+ * system face, so body copy reads recessed rather than raised.
  */
 
 const groove = {

@@ -2,26 +2,34 @@ import { StyleSheet, Text, View, type TextProps, type TextStyle, type ViewStyle 
 import { displayFaceForWeight, ink, useFontReady } from "../theme";
 
 /**
- * Deeply recessed lettering, lit from within, on native.
+ * Lettering recessed deep into the mirror and lit from within.
  *
- * Native text cannot be gradient-clipped the way the web build clips its
- * interior light, so display lettering is built from honest layers of the
- * same glyphs in the same face, stacked in one wrapper:
- *   1. a lit lower rim, offset well down — the edge of the cut catching light;
+ * Native text cannot be gradient-clipped the way the web build clips
+ * its interior light, so display lettering is built from honest layers
+ * of the same glyphs in the same face, stacked in one wrapper:
+ *   1. a lit lower rim, offset down — the cut's edge catching light;
  *   2. a dark upper wall, offset up — the shadowed top of the groove;
  *   3. a dark lower wall, offset down — depth under the face;
- *   4. the floor of the cut, darkest, offset furthest — the carve's depth;
- *   5. the face itself, warm cream, carrying a wide soft text shadow so
- *      light spills slightly out of the cut rather than sitting on it —
- *      a leak of light, never a neon halo.
- * The face copy is the only one in flow and the only one VoiceOver reads;
- * the layers beneath it are decorative copies of the same words.
+ *   4. the floor of the cut, darkest, offset furthest — the carve;
+ *   5. the face itself, warm cream, carrying a wide soft shadow so
+ *      light spills slightly out of the cut: a leak, never a halo.
+ * The face copy is the only one in flow and the only one VoiceOver
+ * reads; the rest are decorative copies of the same words.
  *
- * Display lettering (fontSize >= 20, or a header) is set in the bundled
- * Playfair Display. Small text marked `serif` (tab labels, card titles)
- * takes the same face at a legible weight with only the shallow groove
- * shadow; unmarked small text keeps the system face and the groove, so
- * body copy reads recessed rather than raised.
+ * The wrapper carries GLOW ROOM from the start: iOS renders a text
+ * shadow only inside its view's own frame, so a glow with no room is
+ * sheared at the frame's edges into a hard rectangle of light. The
+ * display wrapper pads the shadow's falloff inside the frame and
+ * repays it with an equal negative margin, so the light feathers
+ * radially into the black — no rectangular boundary anywhere, and
+ * layout never moves. No layer behind the glyphs has a background
+ * fill; the mirror shows through everywhere the light is not.
+ *
+ * Display lettering (fontSize >= 20, or a header) is set in bundled
+ * Playfair Display. Small text marked `serif` takes the same face at a
+ * legible weight with only the shallow groove shadow; unmarked small
+ * text keeps the system face and the groove, so body copy reads
+ * recessed rather than raised.
  */
 
 const LAYOUT_KEYS: (keyof ViewStyle)[] = [
@@ -47,15 +55,6 @@ const litFace: TextStyle = {
   textShadowRadius: 9,
 };
 
-/**
- * Room for the glow to feather (fix 2). iOS renders a text shadow only
- * inside its view's own frame, so a glow with no room is sheared off at
- * the frame's edges and reads as a hard-edged rectangle of light around
- * the wordmark. The display wrapper therefore carries padding the
- * shadow can fall off inside, repaid with an equal negative margin so
- * layout never moves: the light now fades radially into the black with
- * no rectangular boundary anywhere. Caller margins still win per-key.
- */
 const GLOW_ROOM = 18;
 const glowRoom: ViewStyle = { padding: GLOW_ROOM, margin: -GLOW_ROOM };
 const groove: TextStyle = {

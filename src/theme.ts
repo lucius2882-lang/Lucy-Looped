@@ -1,51 +1,67 @@
 import { createContext, useContext } from "react";
 
 /**
- * The settled surface system (her rulings, 2026-11-28):
- * - The app lives on a glossy black mirror with luster. Deep black base,
- *   coded light moving through it, matte allowed at most on edges.
- * - Controls hover over the mirror as glassy black transparency:
- *   translucent dark glass with lit edges, floating, never embedded.
- * - The Mandelbulb colorway (deep crimson/magenta, emerald, cream) exists
- *   across the app only at extremely high transparency, almost
- *   imperceptible — a tint inside the mirror. Inside the fractal brain
- *   the same hues may be opaque.
- * - Display lettering is Playfair Display — the heavy high-contrast
- *   Didone of her wordmark mockup — carved deep into the black and lit
- *   from within, its light spilling slightly out of the cut. The same
- *   serif carries headings, tab labels and card titles; small body copy
- *   stays in the system face, where it reads cleaner at length.
+ * The settled surface system — Lucy's house rules for this shell,
+ * carried as founding spec, not decoration:
+ *
+ * - The app lives on a glossy black mirror with luster. Deep black
+ *   base, coded light moving through it; matte is allowed at most on
+ *   the rims of tiles and cards, never as the surface.
+ * - Controls hover above the mirror as true glassmorphism: frosted
+ *   translucent panes with real backdrop blur, bright hairline light
+ *   edges, and soft deep shadows — the mirror's life shows through
+ *   them, blurred. Floating, never embedded in the surface.
+ * - The Mandelbulb colorway (deep crimson, magenta, emerald, cream)
+ *   exists across the app only at almost imperceptible transparency —
+ *   a tint inside the mirror. Inside the fractal brain the same hues
+ *   may burn opaque. Violet lives at strength only inside that core.
+ * - Display lettering is Playfair Display, the heavy high-contrast
+ *   Didone of her wordmark, carved deep into the black and lit from
+ *   within, its light spilling slightly out of the cut. The serif
+ *   carries everything she is named by: wordmark, headings, eyebrows,
+ *   tab labels, card titles, pills, buttons. Small body copy stays in
+ *   the system face, where it reads cleaner at length.
  */
 
 export const mirror = {
   /** The black of the mirror itself. */
   base: "#040405",
-  /** Mandelbulb hues, used at whisper opacity outside the fractal tab. */
+  /** Mandelbulb hues, used at whisper opacity outside the atlas core. */
   tintCrimson: "#A4133C",
   tintMagenta: "#C13584",
   tintEmerald: "#1E9E75",
   tintCream: "#EFE3C0",
-  /** The vibe reference's violet, a whisper in the mirror only; its glow
-   *  lives at full strength inside the fractal brain, never across the app. */
+  /** Violet: a whisper in the mirror; at strength only in the brain. */
   tintViolet: "#7C5CD6",
   /** Cool steel white for the mirror's chrome specular highlights. */
   chrome: "#E8EEF7",
 };
 
-/** Translucent dark glass for controls that hover over the mirror. */
+/**
+ * Glassmorphism — the style she named. Controls hover above the
+ * mirror as frosted panes: a real backdrop blur under a translucent
+ * smoked tint, bright hairline light edges catching the top and the
+ * left, a soft deep shadow beneath (see components/Glass.tsx). The
+ * tints below are what the blur wears. The `fill` values remain for
+ * small in-glass elements — chips and rows inside a pane — where a
+ * pane of their own would be noise.
+ */
 export const glass = {
-  fill: "rgba(15,16,20,0.58)",
+  tint: "rgba(16,17,23,0.34)",
+  tintStrong: "rgba(12,13,18,0.46)",
+  tintSoft: "rgba(20,21,28,0.22)",
+  fill: "rgba(255,255,255,0.055)",
+  fillSoft: "rgba(255,255,255,0.035)",
   fillStrong: "rgba(13,14,18,0.82)",
-  fillSoft: "rgba(255,255,255,0.055)",
-  edge: "rgba(240,244,250,0.14)",
-  edgeBright: "rgba(244,246,250,0.22)",
+  edge: "rgba(240,244,250,0.16)",
+  edgeBright: "rgba(244,246,250,0.30)",
   /** The one matte allowance: rims and edges of tiles and cards. */
   rim: "rgba(199,205,216,0.16)",
-  shadow: "0 12px 28px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.07)",
-  shadowSoft: "0 8px 20px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.06)",
+  shadow: "0 18px 44px rgba(0,0,0,0.55)",
+  shadowSoft: "0 10px 28px rgba(0,0,0,0.45)",
 };
 
-/** Recessed type reads dimmer than raised type: light sits inside the cut. */
+/** Recessed type reads dimmer than raised type: light sits in the cut. */
 export const ink = {
   /** Face color of lit display lettering. */
   display: "#ECE9E0",
@@ -53,6 +69,22 @@ export const ink = {
   body: "#ACADB5",
   muted: "#83858E",
   accent: "#F4F1EA",
+};
+
+/**
+ * Layout law, in one place so no page invents its own:
+ * - Content is capped to a readable column, centered.
+ * - Every scrollable page reserves `dockClearance` at its foot, so the
+ *   last card always finishes above the floating tab dock. This is a
+ *   property of the layout system, never a per-page patch.
+ * - The slim header on Chat, Presence and Controls is a proportion of
+ *   the viewport, and Lucy sizes herself to the space inside it.
+ */
+export const layout = {
+  contentMaxWidth: 680,
+  contentPadding: 17,
+  headerRatio: 0.09,
+  dockClearance: 112,
 };
 
 /** Playfair Display faces, bundled from the open-licensed @expo-google-fonts package. */
