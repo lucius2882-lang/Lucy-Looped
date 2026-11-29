@@ -75,7 +75,7 @@ function SenseLight({ label, lit, color }: { label: string; lit: boolean; color:
  * open ends are plug-ready and dormant; they connect only on her
  * word.
  */
-export function PresencePage({ silentPresence, setSilentPresence, systemSpeak, mood, pulse, onCallLucy, halted, killed }: {
+export function PresencePage({ silentPresence, setSilentPresence, systemSpeak, mood, pulse, onCallLucy, halted, killed, onReport }: {
   silentPresence: boolean;
   setSilentPresence: (value: boolean) => void;
   systemSpeak: (message: string) => void;
@@ -84,6 +84,7 @@ export function PresencePage({ silentPresence, setSilentPresence, systemSpeak, m
   onCallLucy: () => void;
   halted: boolean;
   killed: boolean;
+  onReport: (report: { mic: boolean; front: boolean; back: boolean; presenceOn: boolean }) => void;
 }) {
   const microphone = useMicrophone();
   const cameraGate = useCameraGate();
@@ -111,6 +112,19 @@ export function PresencePage({ silentPresence, setSilentPresence, systemSpeak, m
     setBackCaptureOn(false);
     if (killed) setPresenceOn(false);
   }, [halted, killed]);
+
+  // True-state reporting: the shell's master switches read their
+  // Observed word from these reports — the page's real sense
+  // states, sent on every change. Leaving the page reports all
+  // stopped: its recorder and cameras die with the page.
+  const reportRef = useRef(onReport);
+  reportRef.current = onReport;
+  useEffect(() => {
+    reportRef.current({ mic: microphone.mic, front: frontOn, back: backPreviewOn, presenceOn });
+  }, [microphone.mic, frontOn, backPreviewOn, presenceOn]);
+  useEffect(() => () => {
+    reportRef.current({ mic: false, front: false, back: false, presenceOn: false });
+  }, []);
 
   const togglePresence = () => {
     if (presenceOn) {

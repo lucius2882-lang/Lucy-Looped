@@ -35,14 +35,33 @@ const ROOMS = [
  * - PAUSE halts everything live: speech stops, every sense stops,
  *   no call can start. Flip it back and the house resumes.
  * - KILL SWITCH is the full stop: speech silenced, any live call
- *   ended, presence deactivated, recording and cameras off — and
- *   it stays killed until she flips it back herself.
+ *   ended, presence deactivated, recording and cameras off, the
+ *   face stilled — and it stays killed until she flips it back
+ *   herself. Nothing in the app can lift it.
+ *
+ * Under each switch, the founding three words — Requested ·
+ * Observed · Failed: the switch shows what her hand asked; the
+ * line beneath reports what the house observed, from the pages'
+ * own true-state reports. A stop is only ever claimed when every
+ * subsystem has been observed stopped; anything still live is
+ * named as a failure, in the open.
  */
-export function ControlsPage({ paused, killed, onPauseChange, onKillChange }: {
+type MasterStatus = { state: "off" | "stopping" | "stopped" | "failed"; failures: string[] };
+
+const statusLine = (status: MasterStatus, stoppedWord: string) => {
+  if (status.state === "stopped") return `Requested · Observed · ${stoppedWord}`;
+  if (status.state === "stopping") return "Requested · Stopping…";
+  if (status.state === "failed") return `Failed: ${status.failures.join(", ")} still live.`;
+  return "";
+};
+
+export function ControlsPage({ paused, killed, onPauseChange, onKillChange, pauseStatus, killStatus }: {
   paused: boolean;
   killed: boolean;
   onPauseChange: (next: boolean) => void;
   onKillChange: (next: boolean) => void;
+  pauseStatus: MasterStatus;
+  killStatus: MasterStatus;
 }) {
   return (
     <View style={styles.root}>
@@ -74,7 +93,9 @@ export function ControlsPage({ paused, killed, onPauseChange, onKillChange }: {
           <View style={styles.switchRow}>
             <View style={styles.switchCopy}>
               <Text serif style={styles.switchLabel}>Pause</Text>
-              <Text style={styles.switchDetail}>{paused ? "Everything live is halted." : "Halts speech and every sense."}</Text>
+              <Text style={[styles.switchDetail, pauseStatus.state === "failed" && styles.failedDetail]}>
+                {paused ? statusLine(pauseStatus, "Suspended.") : "Halts speech and every sense."}
+              </Text>
             </View>
             <Switch
               accessibilityLabel="Pause"
@@ -87,7 +108,9 @@ export function ControlsPage({ paused, killed, onPauseChange, onKillChange }: {
           <View style={[styles.switchRow, styles.switchRowDivide]}>
             <View style={styles.switchCopy}>
               <Text serif style={[styles.switchLabel, styles.killLabel]}>Kill switch</Text>
-              <Text style={styles.switchDetail}>{killed ? "Everything is stopped until you flip this back." : "Stops everything. Ends any call. Turns presence off."}</Text>
+              <Text style={[styles.switchDetail, killStatus.state === "failed" && styles.failedDetail]}>
+                {killed ? statusLine(killStatus, "Stopped. Only your hand lifts this.") : "Stops everything. Ends any call. Turns presence off."}
+              </Text>
             </View>
             <Switch
               accessibilityLabel="Kill switch"
@@ -132,4 +155,5 @@ const styles = StyleSheet.create({
   switchLabel: { color: ink.primary, fontSize: 17, fontWeight: "700" },
   killLabel: { color: "#FF8A8A" },
   switchDetail: { color: ink.body, fontSize: 13, lineHeight: 17, marginTop: 1 },
+  failedDetail: { color: "#FF8A8A" },
 });

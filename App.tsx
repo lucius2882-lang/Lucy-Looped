@@ -90,31 +90,83 @@ export default function App() {
     return () => loop.stop();
   }, [pulse]);
 
-  const mood: LucyMood = { speaking: speech.speaking, boundary: speech.boundary, reducedMotion };
-
   /**
-   * THE MASTER SWITCHES (v25, Controls page). Two shell-level
-   * states, thrown by real switches at the foot of Controls:
-   * - PAUSE: everything live halts — speech stops mid-word, senses
-   *   stop, no call can start — and flipping it back resumes the
-   *   house exactly as it was.
-   * - KILL: the full stop. Speech silenced, any live call ended,
-   *   presence deactivated, every sense stopped — and it stays
-   *   killed until she flips the switch back herself. Nothing in
-   *   the app can un-kill it.
+   * THE MASTER SWITCHES (v25, Controls page) — the founding
+   * controls, Pause and Stop, as this shell's real master state.
+   * - PAUSE: everything live suspends — speech stops mid-word,
+   *   senses stop, no call can start — and flipping it back
+   *   resumes the house exactly as it was.
+   * - KILL: the STOP of the house. Speech silenced mid-word, any
+   *   live call ended, presence deactivated, recording and
+   *   cameras off, the face stilled — the loop parks on her still
+   *   and every animation in the house freezes, because a halted
+   *   house does not keep moving behind her back. It LATCHES:
+   *   nothing in the app can lift it; only her hand flipping the
+   *   switch back reverses it.
+   *
+   * TRUE STATE, the founding three words — Requested · Observed ·
+   * Failed: a switch shows what her hand asked, and the status
+   * under it reports what the house OBSERVED. The pages report
+   * their real sense states up to the shell; the kill reads
+   * "Stopped" only when every report agrees that nothing is live.
+   * Anything still live after the grace of the throw is named as
+   * a failure under the switch — never smoothed over.
    */
   const halted = paused || killed;
+  const [presenceReport, setPresenceReport] = useState({ mic: false, front: false, back: false, presenceOn: false });
+  const [chatReport, setChatReport] = useState({ camera: false, recording: false });
+  const [killThrownAt, setKillThrownAt] = useState(0);
+  const [pauseThrownAt, setPauseThrownAt] = useState(0);
+  const [, setStatusTick] = useState(0);
+  useEffect(() => {
+    if (!killed && !paused) return;
+    const timer = setInterval(() => setStatusTick(value => value + 1), 300);
+    return () => clearInterval(timer);
+  }, [killed, paused]);
+
+  const sensesLive: string[] = [
+    ...(presenceReport.mic ? ["Microphone"] : []),
+    ...(presenceReport.front ? ["Front camera"] : []),
+    ...(presenceReport.back ? ["Back camera"] : []),
+    ...(chatReport.camera ? ["Call camera"] : []),
+    ...(chatReport.recording ? ["Recording"] : []),
+    ...(speech.speaking ? ["Speech"] : []),
+  ];
+  // A pause suspends activity but neither ends a call nor
+  // deactivates presence; the kill answers for those too.
+  const killLive: string[] = [
+    ...sensesLive,
+    ...(presenceReport.presenceOn ? ["Presence"] : []),
+    ...(callActive ? ["Call"] : []),
+  ];
+  const masterStatus = (thrown: boolean, thrownAt: number, live: string[]) => {
+    if (!thrown) return { state: "off" as const, failures: [] as string[] };
+    if (live.length === 0) return { state: "stopped" as const, failures: [] as string[] };
+    if (Date.now() - thrownAt < 1500) return { state: "stopping" as const, failures: [] as string[] };
+    return { state: "failed" as const, failures: live };
+  };
+  const killStatus = masterStatus(killed, killThrownAt, killLive);
+  const pauseStatus = masterStatus(paused, pauseThrownAt, sensesLive);
+
   const applyPause = (next: boolean) => {
     setPaused(next);
-    if (next) speech.stop();
+    if (next) { setPauseThrownAt(Date.now()); speech.stop(); }
   };
   const applyKill = (next: boolean) => {
     setKilled(next);
     if (next) {
+      setKillThrownAt(Date.now());
       speech.stop();
       setCallActive(false);
     }
   };
+
+  // While the house is halted, every motion in it is stilled: the
+  // face parks on her still, the mirror's sweep parks, the atlas
+  // freezes. The device's own reduced-motion setting flows through
+  // the same channel.
+  const stilled = reducedMotion || halted;
+  const mood: LucyMood = { speaking: speech.speaking, boundary: speech.boundary, reducedMotion: stilled };
 
   /** Tapping Lucy anywhere starts the call. Immediately — unless
    *  the house is paused or killed, when nothing starts. */
@@ -137,7 +189,7 @@ export default function App() {
         }}
       >
         <StatusBar style="light" />
-        <SkyBackdrop reducedMotion={reducedMotion} />
+        <SkyBackdrop reducedMotion={stilled} />
         {tab === "Chat" && (
           <View style={[styles.header, { height: headerHeight }]}>
             <Pressable
@@ -161,6 +213,7 @@ export default function App() {
               stopSpeech={speech.stop}
               callActive={callActive}
               halted={halted}
+              onReport={setChatReport}
               onStartCall={startCall}
               onEndCall={endCall}
             />
@@ -175,10 +228,18 @@ export default function App() {
               onCallLucy={startCall}
               halted={halted}
               killed={killed}
+              onReport={setPresenceReport}
             />
           )}
           {tab === "Controls" && (
-            <ControlsPage paused={paused} killed={killed} onPauseChange={applyPause} onKillChange={applyKill} />
+            <ControlsPage
+              paused={paused}
+              killed={killed}
+              onPauseChange={applyPause}
+              onKillChange={applyKill}
+              pauseStatus={pauseStatus}
+              killStatus={killStatus}
+            />
           )}
         </View>
         <GlassPanel radius={radius.xl} intensity={55} style={styles.dock} contentStyle={styles.dockContent}>

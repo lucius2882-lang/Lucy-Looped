@@ -88,7 +88,7 @@ type Chat = ReturnType<typeof useConversations>;
  * this page had no keyboard handling at all — on her phone the
  * composer simply vanished behind the keys.)
  */
-export function ChatPage({ chat, mood, pulse, speak, stopSpeech, callActive, halted, onStartCall, onEndCall }: {
+export function ChatPage({ chat, mood, pulse, speak, stopSpeech, callActive, halted, onReport, onStartCall, onEndCall }: {
   chat: Chat;
   mood: LucyMood;
   pulse: Animated.Value;
@@ -96,6 +96,7 @@ export function ChatPage({ chat, mood, pulse, speak, stopSpeech, callActive, hal
   stopSpeech: () => void;
   callActive: boolean;
   halted: boolean;
+  onReport: (report: { camera: boolean; recording: boolean }) => void;
   onStartCall: () => void;
   onEndCall: () => void;
 }) {
@@ -163,6 +164,18 @@ export function ChatPage({ chat, mood, pulse, speak, stopSpeech, callActive, hal
     setFacing(null);
     if (microphoneRef.current.mic) void microphoneRef.current.toggle(false);
   }, [halted]);
+
+  // True-state reporting for the master switches' Observed word:
+  // the call camera and the recorder, as they truly are, on every
+  // change — and all stopped when the page unmounts.
+  const reportRef = useRef(onReport);
+  reportRef.current = onReport;
+  useEffect(() => {
+    reportRef.current({ camera: facing !== null, recording: microphone.mic });
+  }, [facing, microphone.mic]);
+  useEffect(() => () => {
+    reportRef.current({ camera: false, recording: false });
+  }, []);
 
   const changeConversation = (id?: string) => {
     setHistoryOpen(false);
