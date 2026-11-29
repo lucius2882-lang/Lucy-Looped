@@ -1,7 +1,8 @@
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, Switch, View } from "react-native";
 import { SurfaceText as Text } from "../components/SurfaceText";
 import { Eyebrow, GlassCard, Icon, PageScroll } from "../components/primitives";
-import { glass, ink } from "../theme";
+import { GlassPanel } from "../components/Glass";
+import { glass, ink, layout, radius } from "../theme";
 
 const ROOM_ICONS: Record<string, string> = {
   library: "M10 5 C7.5 3.5 5 3.5 2.5 4.5 V15 C5 14 7.5 14 10 15.5 C12.5 14 15 14 17.5 15 V4.5 C15 3.5 12.5 3.5 10 5 Z M10 5 V15.5",
@@ -22,52 +23,91 @@ const ROOMS = [
 ] as const;
 
 /**
- * Controls. This page is named for the control room, and it carries
- * the foundation-class gravity of the house: Pause, Stop and Hold
- * are the foundation the whole house stands on. This shell stays
- * honest about what it does — the controls that act live where they
- * act (every sense stops at its own switch; her voice stops at the
- * rail) — and the rooms below are the doors of the house, each in
- * its own glass card with its medallion.
+ * Controls. This page carries NO Lucy — no wordmark, no bubble, no
+ * header (v25, her word: "Remove the Lucy text and Lucy bubble.
+ * Fit all boxes to the top"). The CONTROL eyebrow and the Rooms
+ * title open the page and the room boxes pack straight up to the
+ * top. The old Pause · Stop · Hold foundation card is gone.
+ *
+ * What this page holds instead, fixed at its foot above the dock,
+ * are the two MASTER SWITCHES — real switches wired to the shell's
+ * live state in App, not decoration:
+ * - PAUSE halts everything live: speech stops, every sense stops,
+ *   no call can start. Flip it back and the house resumes.
+ * - KILL SWITCH is the full stop: speech silenced, any live call
+ *   ended, presence deactivated, recording and cameras off — and
+ *   it stays killed until she flips it back herself.
  */
-export function ControlsPage() {
+export function ControlsPage({ paused, killed, onPauseChange, onKillChange }: {
+  paused: boolean;
+  killed: boolean;
+  onPauseChange: (next: boolean) => void;
+  onKillChange: (next: boolean) => void;
+}) {
   return (
-    <PageScroll>
-      <Eyebrow>Controls</Eyebrow>
-      <Text accessibilityRole="header" serif style={styles.hero}>Rooms</Text>
+    <View style={styles.root}>
+      <PageScroll style={styles.scroll}>
+        <Eyebrow>Controls</Eyebrow>
+        <Text accessibilityRole="header" serif style={styles.hero}>Rooms</Text>
 
-      <GlassCard style={styles.foundation}>
-        <Text serif style={styles.foundationTitle}>Pause · Stop · Hold</Text>
-        <Text style={styles.foundationBody}>
-          The controls are the foundation of this house, not a feature of it. In this shell they live where they
-          act: every sense stops at its own switch on Presence, her voice stops at the rail in Chat, and a call
-          ends at End call. Nothing here pretends to wiring it does not have.
-        </Text>
-      </GlassCard>
+        {ROOMS.map(room => (
+          <GlassCard key={room.id} style={styles.room}>
+            <View style={styles.roomHead}>
+              <View style={styles.medallion}>
+                <Icon d={ROOM_ICONS[room.id]} size={27} color={ink.accent} width={1.25} />
+              </View>
+              <View style={styles.roomTitles}>
+                <Text serif style={styles.roomName}>{room.name}</Text>
+                <Text style={styles.roomVerbs}>{room.verbs}</Text>
+              </View>
+            </View>
+            <Text style={styles.roomBody}>{room.description}</Text>
+          </GlassCard>
+        ))}
+        {/* Scroll room so the last room can always travel fully
+            clear of the fixed switch bar at the foot. */}
+        <View style={styles.scrollSpacer} />
+      </PageScroll>
 
-      {ROOMS.map(room => (
-        <GlassCard key={room.id} style={styles.room}>
-          <View style={styles.roomHead}>
-            <View style={styles.medallion}>
-              <Icon d={ROOM_ICONS[room.id]} size={27} color={ink.accent} width={1.25} />
+      <View style={styles.switchBar}>
+        <GlassPanel radius={radius.lg} intensity={54} contentStyle={styles.switchContent}>
+          <View style={styles.switchRow}>
+            <View style={styles.switchCopy}>
+              <Text serif style={styles.switchLabel}>Pause</Text>
+              <Text style={styles.switchDetail}>{paused ? "Everything live is halted." : "Halts speech and every sense."}</Text>
             </View>
-            <View style={styles.roomTitles}>
-              <Text serif style={styles.roomName}>{room.name}</Text>
-              <Text style={styles.roomVerbs}>{room.verbs}</Text>
-            </View>
+            <Switch
+              accessibilityLabel="Pause"
+              value={paused}
+              onValueChange={onPauseChange}
+              trackColor={{ false: "rgba(255,255,255,0.16)", true: "rgba(255,255,255,0.34)" }}
+              thumbColor={paused ? ink.accent : "#C9CDD2"}
+            />
           </View>
-          <Text style={styles.roomBody}>{room.description}</Text>
-        </GlassCard>
-      ))}
-    </PageScroll>
+          <View style={[styles.switchRow, styles.switchRowDivide]}>
+            <View style={styles.switchCopy}>
+              <Text serif style={[styles.switchLabel, styles.killLabel]}>Kill switch</Text>
+              <Text style={styles.switchDetail}>{killed ? "Everything is stopped until you flip this back." : "Stops everything. Ends any call. Turns presence off."}</Text>
+            </View>
+            <Switch
+              accessibilityLabel="Kill switch"
+              value={killed}
+              onValueChange={onKillChange}
+              trackColor={{ false: "rgba(255,255,255,0.16)", true: "rgba(255,80,80,0.45)" }}
+              thumbColor={killed ? "#FF5A5A" : "#C9CDD2"}
+            />
+          </View>
+        </GlassPanel>
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1 },
+  scroll: { flex: 1 },
+  scrollSpacer: { height: 176 },
   hero: { color: ink.display, fontSize: 38, fontWeight: "700", letterSpacing: -0.55, marginTop: 4, marginBottom: 14 },
-  foundation: { marginBottom: 16, borderColor: glass.edgeBright },
-  foundationTitle: { color: ink.accent, fontSize: 19, fontWeight: "700" },
-  foundationBody: { color: ink.body, fontSize: 15.5, lineHeight: 22, marginTop: 6 },
   room: { marginBottom: 12 },
   roomHead: { flexDirection: "row", alignItems: "center", gap: 12 },
   medallion: {
@@ -78,4 +118,18 @@ const styles = StyleSheet.create({
   roomName: { color: ink.primary, fontSize: 20, fontWeight: "700" },
   roomVerbs: { color: ink.muted, fontSize: 13, marginTop: 1 },
   roomBody: { color: ink.body, fontSize: 15.5, lineHeight: 22, marginTop: 10 },
+  // The master switches ride fixed at the foot of the page, above
+  // the floating dock — the dock clearance is carried here so the
+  // bar never slides beneath it.
+  switchBar: {
+    width: "100%", maxWidth: layout.contentMaxWidth, alignSelf: "center",
+    paddingHorizontal: layout.contentPadding, paddingBottom: layout.dockClearance, paddingTop: 8,
+  },
+  switchContent: { paddingHorizontal: 14, paddingVertical: 6 },
+  switchRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 9 },
+  switchRowDivide: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: glass.edge },
+  switchCopy: { flex: 1, minWidth: 0 },
+  switchLabel: { color: ink.primary, fontSize: 17, fontWeight: "700" },
+  killLabel: { color: "#FF8A8A" },
+  switchDetail: { color: ink.body, fontSize: 13, lineHeight: 17, marginTop: 1 },
 });

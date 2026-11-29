@@ -30,6 +30,19 @@ import { displayFaceForWeight, ink, useFontReady } from "../theme";
  * legible weight with only the shallow groove shadow; unmarked small
  * text keeps the system face and the groove, so body copy reads
  * recessed rather than raised.
+ *
+ * THE HUG STANDARD (v25, her word: "all the drop shadows drift wayyyy
+ * too far off of the writing"): every layer of this construction sits
+ * within a pixel and a half of the glyph it shades, and every glow
+ * radius is small enough that the light dies against the letterform.
+ * A shadow's job is depth INSIDE the letter — at reading distance no
+ * letter may appear doubled or ghosted, and no layer may read as a
+ * separate shape standing off the type. The earlier construction let
+ * its dark copies sit up to 2.8px off the face under a radius-9 glow;
+ * on her phone the title rendered twice. Never again: offsets hug,
+ * radii stay tight, and the glow room shrinks to match — just enough
+ * frame for the small glow to feather out, never a field for it to
+ * wander in.
  */
 
 const LAYOUT_KEYS: (keyof ViewStyle)[] = [
@@ -41,21 +54,21 @@ const LAYOUT_KEYS: (keyof ViewStyle)[] = [
 
 const rim: TextStyle = {
   color: "rgba(238,242,248,0.40)",
-  textShadowColor: "rgba(255,255,255,0.22)",
+  textShadowColor: "rgba(255,255,255,0.18)",
   textShadowOffset: { width: 0, height: 0 },
-  textShadowRadius: 6,
+  textShadowRadius: 3,
 };
 const upperWall: TextStyle = { color: "rgba(0,0,0,0.95)" };
 const lowerWall: TextStyle = { color: "rgba(0,0,0,0.85)" };
 const cutFloor: TextStyle = { color: "rgba(0,0,0,0.55)" };
 const litFace: TextStyle = {
   color: ink.display,
-  textShadowColor: "rgba(255,252,240,0.42)",
+  textShadowColor: "rgba(255,252,240,0.36)",
   textShadowOffset: { width: 0, height: 0 },
-  textShadowRadius: 9,
+  textShadowRadius: 4,
 };
 
-const GLOW_ROOM = 18;
+const GLOW_ROOM = 9;
 const glowRoom: ViewStyle = { padding: GLOW_ROOM, margin: -GLOW_ROOM };
 const groove: TextStyle = {
   textShadowColor: "rgba(0,0,0,0.6)",
@@ -107,10 +120,10 @@ export function SurfaceText({ style, children, serif, ...props }: TextProps & { 
 
   return (
     <View style={[styles.wrap, glowRoom, wrapper]}>
-      <Text {...props} accessible={false} importantForAccessibility="no" style={overlay(rim, 2.4)}>{children}</Text>
-      <Text {...props} accessible={false} importantForAccessibility="no" style={overlay(upperWall, -1.6)}>{children}</Text>
-      <Text {...props} accessible={false} importantForAccessibility="no" style={overlay(lowerWall, 1.6)}>{children}</Text>
-      <Text {...props} accessible={false} importantForAccessibility="no" style={overlay(cutFloor, 2.8)}>{children}</Text>
+      <Text {...props} accessible={false} importantForAccessibility="no" style={overlay(rim, 1.1)}>{children}</Text>
+      <Text {...props} accessible={false} importantForAccessibility="no" style={overlay(upperWall, -0.8)}>{children}</Text>
+      <Text {...props} accessible={false} importantForAccessibility="no" style={overlay(lowerWall, 0.8)}>{children}</Text>
+      <Text {...props} accessible={false} importantForAccessibility="no" style={overlay(cutFloor, 1.3)}>{children}</Text>
       <Text {...props} style={[typeStyle, litFace]}>{children}</Text>
     </View>
   );

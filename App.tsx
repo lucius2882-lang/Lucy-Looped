@@ -21,7 +21,7 @@ import { PresencePage } from "./src/pages/PresencePage";
 import { ControlsPage } from "./src/pages/ControlsPage";
 import { useConversations } from "./src/data/conversations";
 import { useSpeech } from "./src/hooks/useSpeech";
-import { FontReadyContext, ink } from "./src/theme";
+import { FontReadyContext, ink, radius } from "./src/theme";
 import type { LucyMood } from "./src/types";
 
 type Tab = "Ecosystem" | "Chat" | "Presence" | "Controls";
@@ -37,13 +37,20 @@ const TABS: Tab[] = ["Ecosystem", "Chat", "Presence", "Controls"];
 /**
  * The shell. The living sky — blue in the morning, orange in the
  * afternoon, black storm at night, chosen by the device's local
- * hour — and over it: one slim header on every page but Ecosystem
- * (which opens on its own masthead instead), the page, and a
- * floating dock of true glass, frosted and translucent, the sky's
- * light showing through it blurred. The header's Lucy and every
- * other Lucy in the app do one thing when tapped: they start a
- * call. One tap, no popover, no menu — the call is live and its
- * control stack is up in the Chat rail.
+ * hour — and over it: a slim header on Chat alone, the page, and
+ * a floating dock of true glass, frosted and translucent, the
+ * sky's light showing through it blurred. Ecosystem opens on its
+ * own masthead instead of the header, Presence on its own hero —
+ * Lucy big and centered with her sense lights beside her — and
+ * Controls carries no Lucy at all: its room boxes pack to the top
+ * and its foot holds the two master switches, Pause and the kill
+ * switch, wired to this shell's live state. The header carries
+ * Lucy alone, centered — no wordmark anywhere at the top of any
+ * screen (v25, her word: "Get rid of where it says Lucy on this
+ * screen. Center her too"). Every Lucy in the app does
+ * one thing when tapped: they start a call. One tap, no popover,
+ * no menu — the call is live and its control stack is up in the
+ * Chat rail.
  *
  * The app makes no network calls. Everything it sees or does stays
  * on this device, destined for Lucy for processing, connected only
@@ -58,6 +65,8 @@ export default function App() {
   });
   const [tab, setTab] = useState<Tab>("Ecosystem");
   const [callActive, setCallActive] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [killed, setKilled] = useState(false);
   const [silentPresence, setSilentPresence] = useState(true);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
@@ -83,8 +92,34 @@ export default function App() {
 
   const mood: LucyMood = { speaking: speech.speaking, boundary: speech.boundary, reducedMotion };
 
-  /** Tapping Lucy anywhere starts the call. Immediately. */
+  /**
+   * THE MASTER SWITCHES (v25, Controls page). Two shell-level
+   * states, thrown by real switches at the foot of Controls:
+   * - PAUSE: everything live halts — speech stops mid-word, senses
+   *   stop, no call can start — and flipping it back resumes the
+   *   house exactly as it was.
+   * - KILL: the full stop. Speech silenced, any live call ended,
+   *   presence deactivated, every sense stopped — and it stays
+   *   killed until she flips the switch back herself. Nothing in
+   *   the app can un-kill it.
+   */
+  const halted = paused || killed;
+  const applyPause = (next: boolean) => {
+    setPaused(next);
+    if (next) speech.stop();
+  };
+  const applyKill = (next: boolean) => {
+    setKilled(next);
+    if (next) {
+      speech.stop();
+      setCallActive(false);
+    }
+  };
+
+  /** Tapping Lucy anywhere starts the call. Immediately — unless
+   *  the house is paused or killed, when nothing starts. */
   const startCall = () => {
+    if (halted) return;
     setTab("Chat");
     setCallActive(true);
   };
@@ -103,9 +138,8 @@ export default function App() {
       >
         <StatusBar style="light" />
         <SkyBackdrop reducedMotion={reducedMotion} />
-        {tab !== "Ecosystem" && (
+        {tab === "Chat" && (
           <View style={[styles.header, { height: headerHeight }]}>
-            <Text accessibilityRole="header" style={styles.wordmark}>LUCY</Text>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Call Lucy"
@@ -123,19 +157,31 @@ export default function App() {
               chat={chat}
               mood={mood}
               pulse={pulse}
-              speak={speech.speak}
+              speak={halted ? () => {} : speech.speak}
               stopSpeech={speech.stop}
               callActive={callActive}
+              halted={halted}
               onStartCall={startCall}
               onEndCall={endCall}
             />
           )}
           {tab === "Presence" && (
-            <PresencePage silentPresence={silentPresence} setSilentPresence={setSilentPresence} systemSpeak={speech.speakSystem} />
+            <PresencePage
+              silentPresence={silentPresence}
+              setSilentPresence={setSilentPresence}
+              systemSpeak={halted ? () => {} : speech.speakSystem}
+              mood={mood}
+              pulse={pulse}
+              onCallLucy={startCall}
+              halted={halted}
+              killed={killed}
+            />
           )}
-          {tab === "Controls" && <ControlsPage />}
+          {tab === "Controls" && (
+            <ControlsPage paused={paused} killed={killed} onPauseChange={applyPause} onKillChange={applyKill} />
+          )}
         </View>
-        <GlassPanel radius={26} intensity={55} style={styles.dock} contentStyle={styles.dockContent}>
+        <GlassPanel radius={radius.xl} intensity={55} style={styles.dock} contentStyle={styles.dockContent}>
           {TABS.map(name => {
             const selected = tab === name;
             return (
@@ -159,19 +205,19 @@ export default function App() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#040405" },
-  // The slim unified header: 9% of the viewport, wordmark left in
-  // recessed Playfair, her bubble right — the page's only Lucy.
+  // The slim unified header: 9% of the viewport, Lucy alone and
+  // centered — the page's only Lucy, and the whole bubble is the
+  // call button.
   header: {
     width: "100%", maxWidth: 680, alignSelf: "center",
-    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+    flexDirection: "row", alignItems: "center", justifyContent: "center",
     paddingHorizontal: 17,
   },
-  wordmark: { color: ink.display, fontWeight: "900", fontSize: 44, letterSpacing: 5 },
   headerBubble: { height: "96%", aspectRatio: 1, alignItems: "center", justifyContent: "center" },
   body: { flex: 1 },
   dock: { position: "absolute", left: 12, right: 12, bottom: 10, maxWidth: 640, alignSelf: "center" },
   dockContent: { flexDirection: "row", justifyContent: "space-around", paddingVertical: 7, paddingHorizontal: 6 },
-  tab: { alignItems: "center", justifyContent: "center", gap: 3, minWidth: 66, minHeight: 50, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 19 },
+  tab: { alignItems: "center", justifyContent: "center", gap: 3, minWidth: 66, minHeight: 50, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.md },
   tabSelected: { backgroundColor: "rgba(255,255,255,0.085)" },
   tabLabel: { color: "#D8DCE2", fontSize: 12, lineHeight: 15, fontWeight: "600" },
   tabLabelSelected: { color: ink.accent },

@@ -3,7 +3,7 @@ import { Animated, Pressable, ScrollView, StyleSheet, View } from "react-native"
 import { BlurView } from "expo-blur";
 import { SurfaceText as Text } from "./SurfaceText";
 import type { Conversation } from "../data/conversations";
-import { glass, ink } from "../theme";
+import { glass, ink, radius } from "../theme";
 
 /**
  * The conversation history, as a sheet of frosted glass that slides
@@ -88,12 +88,12 @@ const styles = StyleSheet.create({
   closeGlyph: { color: ink.body, fontSize: 26, lineHeight: 28 },
   newRow: {
     minHeight: 46, justifyContent: "center", paddingHorizontal: 12, marginBottom: 8,
-    borderRadius: 14, backgroundColor: glass.fill, borderWidth: 1, borderColor: glass.edge,
+    borderRadius: radius.sm, backgroundColor: glass.fill, borderWidth: 1, borderColor: glass.edge,
   },
   newLabel: { color: ink.accent, fontSize: 15, fontWeight: "600" },
   list: { flex: 1 },
   empty: { color: ink.body, fontSize: 15, lineHeight: 21, paddingVertical: 10 },
-  row: { paddingHorizontal: 12, paddingVertical: 11, borderRadius: 14, marginBottom: 4 },
+  row: { paddingHorizontal: 12, paddingVertical: 11, borderRadius: radius.sm, marginBottom: 4 },
   rowActive: { backgroundColor: "rgba(255,255,255,0.08)" },
   rowTitle: { color: ink.primary, fontSize: 16, fontWeight: "600" },
   rowTitleActive: { color: ink.accent },

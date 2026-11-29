@@ -10,7 +10,7 @@ import { GlassFill, GlassPanel } from "../components/Glass";
 import { Icon } from "../components/primitives";
 import type { useConversations } from "../data/conversations";
 import { useCameraGate, useMicrophone } from "../hooks/useSenses";
-import { glass, ink } from "../theme";
+import { glass, ink, radius } from "../theme";
 import type { LucyMood } from "../types";
 
 const RAIL_ICONS: Record<string, string> = {
@@ -65,8 +65,8 @@ function RailAction({ label, selected = false, disabled = false, onPress }: {
 type Chat = ReturnType<typeof useConversations>;
 
 /**
- * Chat. A slim header rides above this page in the shell (wordmark
- * left, Lucy right — tapping her starts a call). The page itself is a
+ * Chat. A slim header rides above this page in the shell (Lucy
+ * alone, centered — tapping her starts a call). The page itself is a
  * row: every tool lives down the LEFT RAIL, and the conversation owns
  * the rest of the space.
  *
@@ -76,18 +76,31 @@ type Chat = ReturnType<typeof useConversations>;
  * is folded. When a call is live the rail grows the full call stack.
  * The welcome bubble in the empty conversation is the page's second
  * sanctioned Lucy, and tapping it starts a call like every Lucy.
+ *
+ * THE KEYBOARD LAW (v25, her word: "When you go to write the
+ * keyboard covers the text being typed"): the composer NEVER sits
+ * under the keyboard. The page listens for the keyboard's own
+ * reported height and gives the screen exactly that much bottom
+ * padding while it is up, so the composer and the words being typed
+ * ride above the keyboard's top edge and the message list shrinks
+ * and scrolls in the space that remains. When the keyboard closes,
+ * the padding returns to the dock clearance. (The first build of
+ * this page had no keyboard handling at all — on her phone the
+ * composer simply vanished behind the keys.)
  */
-export function ChatPage({ chat, mood, pulse, speak, stopSpeech, callActive, onStartCall, onEndCall }: {
+export function ChatPage({ chat, mood, pulse, speak, stopSpeech, callActive, halted, onStartCall, onEndCall }: {
   chat: Chat;
   mood: LucyMood;
   pulse: Animated.Value;
   speak: (message: string) => void;
   stopSpeech: () => void;
   callActive: boolean;
+  halted: boolean;
   onStartCall: () => void;
   onEndCall: () => void;
 }) {
   const { messages, draft, setDraft } = chat;
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [railOpen, setRailOpen] = useState(true);
   const railAnim = useRef(new Animated.Value(1)).current;
@@ -116,9 +129,40 @@ export function ChatPage({ chat, mood, pulse, speak, stopSpeech, callActive, onS
     return () => cancelAnimationFrame(frame);
   }, [messages]);
 
+  // The keyboard law, wired: iOS announces before it moves
+  // (keyboardWillShow/Hide), Android after (Did) — listen to both,
+  // each platform fires only its own pair. The height the keyboard
+  // itself reports is the padding the screen takes, so the composer
+  // rides above the keys by construction; the list scrolls to its
+  // end as the space shrinks.
+  useEffect(() => {
+    const show = (height: number) => {
+      setKeyboardHeight(height);
+      requestAnimationFrame(() => scroll.current?.scrollToEnd({ animated: false }));
+    };
+    const subscriptions = [
+      Keyboard.addListener("keyboardWillShow", event => show(event.endCoordinates.height)),
+      Keyboard.addListener("keyboardDidShow", event => show(event.endCoordinates.height)),
+      Keyboard.addListener("keyboardWillHide", () => setKeyboardHeight(0)),
+      Keyboard.addListener("keyboardDidHide", () => setKeyboardHeight(0)),
+    ];
+    return () => subscriptions.forEach(subscription => subscription.remove());
+  }, []);
+
   useEffect(() => {
     if (!callActive) setFacing(null);
   }, [callActive]);
+
+  // The master switches reach this page too: a pause or a kill
+  // drops the call camera and stops any recording on the spot.
+  // (A kill also ends the call itself — the shell does that.)
+  const microphoneRef = useRef(microphone);
+  microphoneRef.current = microphone;
+  useEffect(() => {
+    if (!halted) return;
+    setFacing(null);
+    if (microphoneRef.current.mic) void microphoneRef.current.toggle(false);
+  }, [halted]);
 
   const changeConversation = (id?: string) => {
     setHistoryOpen(false);
@@ -156,10 +200,10 @@ export function ChatPage({ chat, mood, pulse, speak, stopSpeech, callActive, onS
   const lastMessage = messages[messages.length - 1];
 
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, keyboardHeight > 0 && { paddingBottom: keyboardHeight }]}>
       <Animated.View style={[styles.railWrap, { width: railWidth }]}>
         <Animated.View pointerEvents={railOpen ? "auto" : "none"} style={{ opacity: railAnim }}>
-          <GlassPanel radius={22} intensity={48} style={styles.rail} contentStyle={styles.railContent}>
+          <GlassPanel radius={radius.lg} intensity={48} style={styles.rail} contentStyle={styles.railContent}>
           <RailButton label="History" icon="history" onPress={() => { Keyboard.dismiss(); setHistoryOpen(true); }} />
           <RailButton label="New" icon="new" onPress={() => changeConversation()} />
           <RailButton
@@ -172,11 +216,11 @@ export function ChatPage({ chat, mood, pulse, speak, stopSpeech, callActive, onS
           <RailButton label="Call" icon="call" selected={callActive} onPress={callActive ? onEndCall : onStartCall} />
           {callActive && (
             <View style={styles.callStack}>
-              <RailAction label="Front" disabled={cameraGate.pending} selected={facing === "front"} onPress={() => toggleFacing("front")} />
-              <RailAction label="Back" disabled={cameraGate.pending} selected={facing === "back"} onPress={() => toggleFacing("back")} />
+              <RailAction label="Front" disabled={halted || cameraGate.pending} selected={facing === "front"} onPress={() => toggleFacing("front")} />
+              <RailAction label="Back" disabled={halted || cameraGate.pending} selected={facing === "back"} onPress={() => toggleFacing("back")} />
               <RailAction label="Share" disabled />
               <RailAction label={muted ? "Unmute" : "Mute"} selected={muted} onPress={toggleMute} />
-              <RailAction label={microphone.mic ? "Stop rec" : "Record"} selected={microphone.mic} disabled={microphone.pending || muted} onPress={toggleRecord} />
+              <RailAction label={microphone.mic ? "Stop rec" : "Record"} selected={microphone.mic} disabled={halted || microphone.pending || muted} onPress={toggleRecord} />
               <RailAction label="Silence" selected={silenced} onPress={toggleSilence} />
               <RailAction label="End call" disabled={cameraGate.pending} onPress={onEndCall} />
               <Text style={styles.railNote}>Camera stays on this device.</Text>
@@ -199,7 +243,7 @@ export function ChatPage({ chat, mood, pulse, speak, stopSpeech, callActive, onS
             onPress={() => setRailOpen(true)}
             style={({ pressed }) => [styles.handle, pressed && styles.pressed]}
           >
-            <GlassFill intensity={44} radius={15} />
+            <GlassFill intensity={44} radius={radius.sm} />
             <Icon d={RAIL_ICONS.tools} size={17} color="#E9E9EB" width={1.5} />
             <Text style={styles.handleChevron}>›</Text>
           </Pressable>
@@ -245,13 +289,13 @@ export function ChatPage({ chat, mood, pulse, speak, stopSpeech, callActive, onS
             <View key={message.id} style={styles.messageWrap}>
               <Text style={styles.messageTime}>{message.time}</Text>
               <View style={styles.messageBubble}>
-                <GlassFill intensity={22} tint={glass.tintSoft} radius={18} />
+                <GlassFill intensity={22} tint={glass.tintSoft} radius={radius.md} />
                 <Text style={styles.messageText}>{message.text}</Text>
               </View>
             </View>
           ))}
         </ScrollView>
-        <GlassPanel radius={24} intensity={54} contentStyle={styles.composerContent}>
+        <GlassPanel radius={radius.lg} intensity={54} contentStyle={styles.composerContent}>
           <TextInput
             accessibilityLabel="Write a local preview message"
             value={draft}
@@ -302,7 +346,7 @@ const styles = StyleSheet.create({
   railWrap: { overflow: "hidden", alignSelf: "stretch", maxHeight: "100%" },
   rail: { width: 92, alignSelf: "flex-start" },
   railContent: { alignItems: "stretch", gap: 6, paddingVertical: 10, paddingHorizontal: 7 },
-  railButton: { alignItems: "center", justifyContent: "center", gap: 4, minHeight: 62, paddingVertical: 7, borderRadius: 16 },
+  railButton: { alignItems: "center", justifyContent: "center", gap: 4, minHeight: 62, paddingVertical: 7, borderRadius: radius.sm },
   railButtonSelected: { backgroundColor: "rgba(255,255,255,0.09)" },
   railLabel: { color: ink.body, fontSize: 12, lineHeight: 15, fontWeight: "600", textAlign: "center" },
   railLabelSelected: { color: ink.accent },
@@ -311,7 +355,7 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: glass.edge,
   },
   railAction: {
-    minHeight: 40, justifyContent: "center", paddingHorizontal: 4, borderRadius: 12,
+    minHeight: 40, justifyContent: "center", paddingHorizontal: 4, borderRadius: radius.sm,
     backgroundColor: glass.fill, borderWidth: 1, borderColor: glass.edge,
   },
   railActionSelected: { backgroundColor: "rgba(255,255,255,0.12)" },
@@ -325,7 +369,7 @@ const styles = StyleSheet.create({
   handleWrap: { position: "absolute", left: 0, top: 0 },
   handle: {
     width: 28, minHeight: 118, alignItems: "center", justifyContent: "center", gap: 7,
-    paddingVertical: 12, borderRadius: 15, overflow: "hidden",
+    paddingVertical: 12, borderRadius: radius.sm, overflow: "hidden",
     borderWidth: 1, borderColor: glass.edgeBright, boxShadow: glass.shadowSoft,
   },
   handleChevron: { color: ink.accent, fontSize: 19, lineHeight: 20, fontWeight: "700" },
@@ -333,7 +377,7 @@ const styles = StyleSheet.create({
   titleBar: { paddingHorizontal: 4, paddingBottom: 8 },
   title: { color: ink.display, fontWeight: "700", fontSize: 21, letterSpacing: -0.26 },
   status: { color: ink.muted, fontSize: 12, fontWeight: "600" },
-  cameraPreview: { width: "100%", height: 200, borderRadius: 14, overflow: "hidden", marginBottom: 8 },
+  cameraPreview: { width: "100%", height: 200, borderRadius: radius.sm, overflow: "hidden", marginBottom: 8 },
   window: { flex: 1, marginBottom: 10 },
   windowContent: { flexGrow: 1, paddingBottom: 4 },
   welcome: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 16 },
@@ -345,7 +389,7 @@ const styles = StyleSheet.create({
   messageTime: { color: ink.muted, fontSize: 14, marginBottom: 4, marginRight: 3 },
   messageBubble: {
     maxWidth: "88%", overflow: "hidden", borderWidth: 1, borderColor: glass.edge,
-    paddingHorizontal: 12, paddingVertical: 9, borderRadius: 18,
+    paddingHorizontal: 12, paddingVertical: 9, borderRadius: radius.md,
   },
   messageText: { color: ink.primary, fontSize: 19, lineHeight: 25 },
   composerContent: { flexDirection: "row", alignItems: "flex-end", gap: 4, padding: 5 },

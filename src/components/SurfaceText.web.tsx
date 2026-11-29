@@ -25,7 +25,11 @@ const interior: CSSProperties = {
   WebkitBackgroundClip: "text",
   backgroundClip: "text",
   WebkitTextFillColor: "transparent",
-  filter: "drop-shadow(0 -3px 2px #000) drop-shadow(-1px 0 0 #020204) drop-shadow(0 3px 0 rgba(120,124,134,.55)) drop-shadow(0 0 14px rgba(255,252,240,.34))",
+  // The hug standard, web side (v25): the groove shadows sit within
+  // a pixel and a half of the glyphs and the spill glow is a tight
+  // 6px — light leaking from inside the cut, never a halo standing
+  // off the letters. (Was: ±3px groove shadows under a 14px glow.)
+  filter: "drop-shadow(0 -1.5px 1px #000) drop-shadow(-0.5px 0 0 #020204) drop-shadow(0 1.5px 0 rgba(120,124,134,.5)) drop-shadow(0 0 6px rgba(255,252,240,.30))",
   textShadow: "none",
 };
 

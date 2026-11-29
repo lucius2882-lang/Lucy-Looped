@@ -60,7 +60,7 @@ export default function LucyScene({ speaking, reducedMotion }: LucyMood) {
   useEffect(() => {
     if (!host.current) return;
     host.current.style.transform =
-      speaking && !reducedMotion ? "scale(1.035) translateY(-2.5px)" : "scale(1) translateY(0px)";
+      speaking && !reducedMotion ? "translateY(-2.5px)" : "translateY(0px)";
   }, [speaking, reducedMotion]);
 
   return (
@@ -80,12 +80,10 @@ export default function LucyScene({ speaking, reducedMotion }: LucyMood) {
 
 const styles = StyleSheet.create({
   // Matching the native scene: the assets are square with an
-  // inscribed circular alpha matte, cover-fit onto the glass at 105%,
-  // so the artwork's disc edge passes just beneath the glass rim and
-  // meets the ring with nothing between at every size.
-  scene: {
-    width: "100%", height: "100%", alignSelf: "center",
-    transform: [{ scale: 1.05 }],
-  },
+  // inscribed circular alpha matte, cover-fit onto the glass at
+  // exactly 100% — an exact fit in a square frame, her natural
+  // aspect undistorted, nothing clipped at the rim. (The 105%
+  // overscan this once carried was the squeeze she named in v25.)
+  scene: { width: "100%", height: "100%", alignSelf: "center" },
   still: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
 });

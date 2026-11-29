@@ -46,6 +46,33 @@ export const mirror = {
  * small in-glass elements — chips and rows inside a pane — where a
  * pane of their own would be noise.
  */
+/**
+ * THE RADIUS SCALE (v25, her words: "With all edges square them
+ * out more" — and then "But not sharp edges. Still dulled" —
+ * and "Buttons can be circles if they are more like a circle
+ * than a square"). The glass chrome is SQUARED: cards, panels,
+ * bars, the dock, the composer, the drawer and every rounded-
+ * rectangle button take their corners from this scale and
+ * nowhere else — small dulled radii, never zero, never a pill.
+ * (The profile this replaces ran 14–26 on the same surfaces,
+ * with full 999 pills on buttons and chips.) What is a TRUE
+ * CIRCLE keeps its circle: Lucy's bubble above all — she is a
+ * bubble — and genuinely round buttons, medallions and the
+ * sense lights.
+ */
+export const radius = {
+  /** Small chips, thumbnails, atlas labels. */
+  chip: 5,
+  /** Rows, previews, inner actions, the rail handle. */
+  sm: 6,
+  /** Cards, buttons, tabs, message bubbles, pills squared. */
+  md: 8,
+  /** The rail, the composer. */
+  lg: 10,
+  /** The dock — the largest chrome in the house. */
+  xl: 11,
+} as const;
+
 export const glass = {
   tint: "rgba(16,17,23,0.34)",
   tintStrong: "rgba(12,13,18,0.46)",

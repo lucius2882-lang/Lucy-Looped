@@ -12,13 +12,24 @@ import type { LucyMood } from "../types";
 // disc, carrying a circular alpha matte inscribed in the square —
 // opaque inside the disc, transparent outside it, feathered at the
 // rim. On native the loop plays as an animated WebP with a real alpha
-// channel through expo-image. The scene renders cover-fit at 105%
-// inside the glass, so the artwork meets the rim of her glass at
-// every size: no rectangle inside the ring, no pillar bands, no black
-// box, no mask hiding anything. If the animation ever fails to load,
-// her resting face — the alpha still — is what remains. Under reduced
-// motion she is still. Both assets are bundled with the app and stay
-// on this device; nothing is fetched.
+// channel through expo-image. The scene renders cover-fit at EXACTLY
+// 100% inside the glass: the asset is square, the glass is a square
+// disc, so cover is an exact fit — her natural aspect, undistorted,
+// the whole artwork disc inside the ring and nothing of her clipped.
+//
+// (v25, her word: "Lucy is too squished in the bubble." The assets
+// measure clean — square frames, the matte disc inscribed identically
+// in every frame. The squeeze was the scene's own 105% overscan zoom
+// inside the circular clip: it pushed her crown and Starry's tip
+// against the rim, cropped them there, and tightened her whole figure
+// in the frame — compounded whenever the glass's rectangle was not a
+// true square. The overscan is gone; the matte's own feathered rim
+// carries true artwork to the glass edge, so no hairline gap reads.)
+//
+// If the animation ever fails to load, her resting face — the alpha
+// still — is what remains. Under reduced motion she is still. Both
+// assets are bundled with the app and stay on this device; nothing is
+// fetched.
 const still = require("../../assets/lucy-master-still.webp");
 const loopAnim = require("../../assets/lucy-living-loop.webp");
 
@@ -27,9 +38,11 @@ export default function LucyScene({ speaking, reducedMotion }: LucyMood) {
 
   // Talking is a code-only motion state. The shell drives `speaking`
   // from expo-speech (with word-boundary callbacks); while Lucy is
-  // speaking, the bubble leans in with a gentle pulse — a lean and a
-  // breath, carried by motion only. No talking video is generated.
-  // Reduced motion keeps her still.
+  // speaking, the bubble leans in with a gentle rise — motion only,
+  // and NO zoom: the lean once scaled her up 3.5% as it breathed,
+  // one more quiet squeeze on her figure. She rises; she does not
+  // swell. No talking video is generated. Reduced motion keeps her
+  // still.
   const lean = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (speaking && !reducedMotion) {
@@ -50,7 +63,6 @@ export default function LucyScene({ speaking, reducedMotion }: LucyMood) {
     <Animated.View
       style={[styles.wrap, {
         transform: [
-          { scale: lean.interpolate({ inputRange: [0, 1], outputRange: [1, 1.035] }) },
           { translateY: lean.interpolate({ inputRange: [0, 1], outputRange: [0, -2.5] }) },
         ],
       }]}
@@ -76,15 +88,9 @@ export default function LucyScene({ speaking, reducedMotion }: LucyMood) {
 
 const styles = StyleSheet.create({
   wrap: { width: "100%", height: "100%" },
-  // A whisper of overscan: the scene renders at 105% inside the
-  // bubble's glass, so the artwork's disc edge passes just beneath
-  // the glass rim instead of stopping a rounding-hairline short of
-  // it. At every size the artwork meets the ring with nothing
-  // between. The glass's own rounded clip is the only edge; the
-  // assets' inscribed matte keeps the corners empty outside the disc.
-  scene: {
-    width: "100%", height: "100%", alignSelf: "center",
-    transform: [{ scale: 1.05 }],
-  },
+  // No overscan, no transform: the square scene fills the square
+  // glass exactly, and cover-fit on a square asset in a square frame
+  // is an exact fit — her proportions are the asset's proportions.
+  scene: { width: "100%", height: "100%", alignSelf: "center" },
   layer: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
 });

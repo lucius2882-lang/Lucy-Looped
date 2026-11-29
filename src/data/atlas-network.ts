@@ -84,3 +84,74 @@ export function buildAtlasNetwork(seed: number) {
 }
 
 export type AtlasEntry = ReturnType<typeof buildAtlasNetwork>["root"];
+
+/* ------------------------------------------------------------------ */
+/* Cross-links: the tangle.                                            */
+/*                                                                     */
+/* The knowledge tree is a tree — parent to child, nothing sideways.   */
+/* But the concepts genuinely relate across branches, and the data     */
+/* says so in its own words: a concept's label and description share   */
+/* distinctive vocabulary with concepts in other subtrees (memory      */
+/* speaks of "continuity", and continuity is identity's ground;        */
+/* culture and language both trade in "meaning" and "symbols").        */
+/* The cross-links are DERIVED from that text, deterministically:      */
+/* tokenize every concept's label plus description, keep words of      */
+/* five letters or more outside a stoplist of glue, weight each        */
+/* shared word by its rarity across the corpus, and score every pair   */
+/* that lives in a different subtree. No pair is invented — every      */
+/* link can be traced to the words that earned it.                     */
+/* ------------------------------------------------------------------ */
+
+export type CrossLink = { a: string; b: string; score: number; words: string[] };
+
+const CROSS_STOPLIST = new Set([
+  "systems", "system", "patterns", "pattern", "across", "through", "change", "changes",
+  "become", "becomes", "other", "their", "these", "those", "about", "between", "within",
+  "among", "shared", "human", "people", "processes", "process", "using", "used", "uses",
+  "while", "another", "useful", "shaped", "forms", "form", "many", "much", "more", "most",
+]);
+
+function crossTokens(label: string, description: string) {
+  const tokens = new Set<string>();
+  for (const word of `${label} ${description}`.toLowerCase().split(/[^a-z-]+/)) {
+    for (const part of word.split("-")) {
+      if (part.length >= 5 && !CROSS_STOPLIST.has(part)) tokens.add(part);
+    }
+  }
+  return tokens;
+}
+
+export function buildCrossLinks(): CrossLink[] {
+  type Flat = { id: string; regionId: string; subtree: string; tokens: Set<string> };
+  const flat: Flat[] = [];
+  for (const region of REGIONS) {
+    const walk = (items: Concept[], subtree: string) => {
+      for (const item of items) {
+        flat.push({ id: item.id, regionId: region.id, subtree, tokens: crossTokens(item.label, item.description) });
+        walk(item.children, subtree);
+      }
+    };
+    for (const item of region.concepts) {
+      flat.push({ id: item.id, regionId: region.id, subtree: item.id, tokens: crossTokens(item.label, item.description) });
+      walk(item.children, item.id);
+    }
+  }
+  const frequency = new Map<string, number>();
+  for (const item of flat) for (const token of item.tokens) frequency.set(token, (frequency.get(token) ?? 0) + 1);
+  const links: CrossLink[] = [];
+  for (let i = 0; i < flat.length; i++) {
+    for (let j = i + 1; j < flat.length; j++) {
+      const a = flat[i];
+      const b = flat[j];
+      if (a.subtree === b.subtree) continue;
+      const words = [...a.tokens].filter(token => b.tokens.has(token));
+      if (words.length === 0) continue;
+      const score = words.reduce((sum, token) => sum + 1 / (frequency.get(token) ?? 1), 0);
+      // A lone faint word can join two concepts inside one region;
+      // across regions it takes a real score to earn a thread.
+      if (a.regionId === b.regionId && score < 0.5) continue;
+      links.push({ a: a.id, b: b.id, score, words: words.sort() });
+    }
+  }
+  return links.sort((x, y) => y.score - x.score || x.a.localeCompare(y.a) || x.b.localeCompare(y.b));
+}

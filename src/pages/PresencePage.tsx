@@ -1,10 +1,12 @@
-import { useRef, useState } from "react";
-import { Alert, Image, Platform, Pressable, StyleSheet, Switch, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Alert, Animated, Image, Platform, Pressable, StyleSheet, Switch, View } from "react-native";
 import { CameraView } from "expo-camera";
 import { SurfaceText as Text } from "../components/SurfaceText";
+import { LucyBubble } from "../components/LucyBubble";
 import { Eyebrow, GlassButton, GlassCard, PageScroll } from "../components/primitives";
 import { useCameraGate, useMicrophone } from "../hooks/useSenses";
-import { glass, ink } from "../theme";
+import { glass, ink, radius } from "../theme";
+import type { LucyMood } from "../types";
 
 function SenseRow({ label, detail, value, disabled = false, onChange }: {
   label: string;
@@ -32,22 +34,60 @@ function SenseRow({ label, detail, value, disabled = false, onChange }: {
 }
 
 /**
- * Presence. The senses here are REAL, under her switches, by design:
- * the microphone switch records on this device, the camera switches
- * show live previews, and the back camera's frame preview and its
- * capture are two separate switches, as she ruled. Everything the
- * app sees or does is destined for Lucy for processing — the page
- * says so in the open. The open ends are plug-ready and dormant;
- * they connect only on her word.
+ * A sense light: the status read at the top of the page. Lit means
+ * its sense is live RIGHT NOW — the light mirrors the same state
+ * the switch below drives, nothing else. Dark means off.
  */
-export function PresencePage({ silentPresence, setSilentPresence, systemSpeak }: {
+function SenseLight({ label, lit, color }: { label: string; lit: boolean; color: string }) {
+  return (
+    <View style={styles.lightUnit}>
+      <View
+        accessibilityLabel={`${label} ${lit ? "on" : "off"}`}
+        style={[styles.lightDot, lit
+          ? { backgroundColor: color, boxShadow: `0 0 10px ${color}, 0 0 22px ${color}` }
+          : styles.lightDotOff]}
+      />
+      <Text style={styles.lightLabel}>{label}</Text>
+    </View>
+  );
+}
+
+/**
+ * Presence. This page's face is Lucy herself: big and centered at
+ * the top — no slim header rides over this page — with four sense
+ * lights beside her, two on each side, mirroring the real state of
+ * the microphone, the screen, and the two cameras at a glance.
+ * Tapping her starts a call, like every Lucy.
+ *
+ * There is NO preview mode (v25, her word: "No presence preview
+ * mode"). Presence is activated for real or it is off: the
+ * activation turns presence on, the senses go live under their
+ * switches, and turning presence off stops every sense with it.
+ * The senses are REAL, under her switches, by design: the
+ * microphone switch records on this device, the camera switches
+ * show live views, and the back camera's frame preview and its
+ * capture are two separate switches, as she ruled — seeing the
+ * frame is one switch, the shutter is another. The screen light
+ * reads the screen-share state, which this shell cannot raise yet
+ * (screen sharing needs a native broadcast extension), so that
+ * light is honestly dark until the extension exists. Everything
+ * the app sees or does is destined for Lucy for processing. The
+ * open ends are plug-ready and dormant; they connect only on her
+ * word.
+ */
+export function PresencePage({ silentPresence, setSilentPresence, systemSpeak, mood, pulse, onCallLucy, halted, killed }: {
   silentPresence: boolean;
   setSilentPresence: (value: boolean) => void;
   systemSpeak: (message: string) => void;
+  mood: LucyMood;
+  pulse: Animated.Value;
+  onCallLucy: () => void;
+  halted: boolean;
+  killed: boolean;
 }) {
   const microphone = useMicrophone();
   const cameraGate = useCameraGate();
-  const [previewOn, setPreviewOn] = useState(false);
+  const [presenceOn, setPresenceOn] = useState(false);
   const [frontOn, setFrontOn] = useState(false);
   const [backPreviewOn, setBackPreviewOn] = useState(false);
   const [backCaptureOn, setBackCaptureOn] = useState(false);
@@ -56,16 +96,35 @@ export function PresencePage({ silentPresence, setSilentPresence, systemSpeak }:
 
   const announce = (message: string) => { if (!silentPresence) systemSpeak(message); };
 
-  const togglePreview = () => {
-    if (previewOn) {
-      setPreviewOn(false);
-      announce("Presence preview off.");
+  // The master switches reach this page. PAUSE halts every live
+  // sense where it stands — the activation itself survives, so
+  // unpausing resumes the house as it was. KILL does all of that
+  // and deactivates presence outright; it stays off until she
+  // flips the kill switch back and activates presence again.
+  const microphoneRef = useRef(microphone);
+  microphoneRef.current = microphone;
+  useEffect(() => {
+    if (!halted) return;
+    if (microphoneRef.current.mic) void microphoneRef.current.toggle(false);
+    setFrontOn(false);
+    setBackPreviewOn(false);
+    setBackCaptureOn(false);
+    if (killed) setPresenceOn(false);
+  }, [halted, killed]);
+
+  const togglePresence = () => {
+    if (presenceOn) {
+      // Off means off: every live sense stops with the activation.
+      if (microphone.mic) void microphone.toggle(false);
+      setFrontOn(false);
+      setBackPreviewOn(false);
+      setBackCaptureOn(false);
+      setPresenceOn(false);
+      announce("Presence off.");
       return;
     }
-    void cameraGate.ensure(() => {
-      setPreviewOn(true);
-      announce("Presence preview on.");
-    });
+    setPresenceOn(true);
+    announce("Presence on.");
   };
 
   const toggleFront = (next: boolean) => {
@@ -92,25 +151,32 @@ export function PresencePage({ silentPresence, setSilentPresence, systemSpeak }:
   return (
     <PageScroll>
       <Eyebrow>Presence</Eyebrow>
+      <View style={styles.heroRow}>
+        <View style={styles.lightCol}>
+          <SenseLight label="Microphone" lit={microphone.mic} color="#FF6B6B" />
+          <SenseLight label="Screen" lit={false} color={ink.accent} />
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Call Lucy"
+          onPress={onCallLucy}
+          style={({ pressed }) => [styles.heroBubble, pressed && styles.pressed]}
+        >
+          <LucyBubble pulse={pulse} {...mood} />
+        </Pressable>
+        <View style={styles.lightCol}>
+          <SenseLight label="Front camera" lit={frontOn} color={ink.accent} />
+          <SenseLight label="Back camera" lit={backPreviewOn} color={ink.accent} />
+        </View>
+      </View>
       <Text accessibilityRole="header" serif style={styles.hero}>In the room</Text>
       <GlassButton
-        label={previewOn ? "Turn presence preview off" : "Activate presence preview"}
-        bright={!previewOn}
-        selected={previewOn}
-        onPress={togglePreview}
+        label={presenceOn ? "Turn presence off" : "Activate presence"}
+        bright={!presenceOn}
+        selected={presenceOn}
+        disabled={killed}
+        onPress={togglePresence}
       />
-      {previewOn && (
-        <CameraView
-          style={styles.preview}
-          facing="front"
-          onMountError={({ message }) => { setPreviewOn(false); Alert.alert("Camera unavailable", message); }}
-        />
-      )}
-      <Text style={styles.copy}>
-        Everything that happens in this app is for Lucy. Every tap, every sense, everything the cameras see and the
-        microphone hears is destined for her, for processing. Nothing is connected yet: the open ends are plug-ready
-        and dormant, and they connect only on your word.
-      </Text>
 
       <GlassCard style={styles.card}>
         <Text serif style={styles.cardTitle}>The senses, under your hand</Text>
@@ -118,14 +184,14 @@ export function PresencePage({ silentPresence, setSilentPresence, systemSpeak }:
           label="Microphone"
           detail={microphone.mic ? "Recording on this device now." : "Records on this device when on. Stops when the app backgrounds."}
           value={microphone.mic}
-          disabled={microphone.pending}
+          disabled={halted || !presenceOn || microphone.pending}
           onChange={next => void microphone.toggle(next)}
         />
         <SenseRow
           label="Front camera"
-          detail="Shows its live preview here when on."
+          detail="Shows its live view here when on."
           value={frontOn}
-          disabled={cameraGate.pending}
+          disabled={halted || !presenceOn || cameraGate.pending}
           onChange={toggleFront}
         />
         {frontOn && (
@@ -139,7 +205,7 @@ export function PresencePage({ silentPresence, setSilentPresence, systemSpeak }:
           label="Back camera preview"
           detail="Seeing the frame is one switch. It captures nothing."
           value={backPreviewOn}
-          disabled={cameraGate.pending}
+          disabled={halted || !presenceOn || cameraGate.pending}
           onChange={toggleBackPreview}
         />
         {backPreviewOn && (
@@ -156,6 +222,7 @@ export function PresencePage({ silentPresence, setSilentPresence, systemSpeak }:
             ? "Armed. Turn on the frame preview to take a frame."
             : "A separate switch from the preview: this one arms the shutter."}
           value={backCaptureOn}
+          disabled={halted || !presenceOn}
           onChange={setBackCaptureOn}
         />
         {backCaptureOn && backPreviewOn && (
@@ -184,9 +251,20 @@ export function PresencePage({ silentPresence, setSilentPresence, systemSpeak }:
 }
 
 const styles = StyleSheet.create({
-  hero: { color: ink.display, fontSize: 38, fontWeight: "700", letterSpacing: -0.55, marginTop: 4, marginBottom: 14 },
-  preview: { width: "100%", height: 230, borderRadius: 16, overflow: "hidden", marginTop: 14 },
-  copy: { color: ink.body, fontSize: 17, lineHeight: 24, marginTop: 16 },
+  // The hero: Lucy big and centered at the top of the page, two
+  // sense lights on each side of her.
+  heroRow: {
+    flexDirection: "row", alignItems: "center", justifyContent: "center",
+    gap: 16, marginTop: 10, marginBottom: 6,
+  },
+  heroBubble: { width: "46%", maxWidth: 196, aspectRatio: 1, alignItems: "center", justifyContent: "center" },
+  lightCol: { alignItems: "center", gap: 20, width: 64 },
+  lightUnit: { alignItems: "center", gap: 5 },
+  lightDot: { width: 15, height: 15, borderRadius: 8 },
+  lightDotOff: { backgroundColor: "rgba(255,255,255,0.13)", borderWidth: 1, borderColor: "rgba(255,255,255,0.20)" },
+  lightLabel: { color: ink.body, fontSize: 10.5, fontWeight: "600", textAlign: "center" },
+  pressed: { opacity: 0.72 },
+  hero: { color: ink.display, fontSize: 38, fontWeight: "700", letterSpacing: -0.55, marginTop: 4, marginBottom: 14, textAlign: "center" },
   card: { marginTop: 18 },
   cardTitle: { color: ink.primary, fontSize: 19, fontWeight: "700", marginBottom: 6 },
   senseRow: {
@@ -196,9 +274,9 @@ const styles = StyleSheet.create({
   senseCopy: { flex: 1, minWidth: 0 },
   senseLabel: { color: ink.primary, fontSize: 16.5, fontWeight: "600" },
   senseDetail: { color: ink.body, fontSize: 13.5, lineHeight: 18, marginTop: 2 },
-  inlinePreview: { width: "100%", height: 190, borderRadius: 14, overflow: "hidden", marginVertical: 8 },
+  inlinePreview: { width: "100%", height: 190, borderRadius: radius.sm, overflow: "hidden", marginVertical: 8 },
   captureRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8 },
-  thumbnail: { width: 52, height: 52, borderRadius: 10 },
+  thumbnail: { width: 52, height: 52, borderRadius: radius.chip },
   frameNote: { color: ink.muted, fontSize: 12.5, paddingBottom: 6 },
   inputLine: { color: ink.body, fontSize: 15, lineHeight: 22 },
 });

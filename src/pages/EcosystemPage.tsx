@@ -6,7 +6,7 @@ import { LucyBubble } from "../components/LucyBubble";
 import { Chip, Eyebrow, PageScroll } from "../components/primitives";
 import { GlassPanel } from "../components/Glass";
 import { allConcepts, findConcept, findConceptTrail, REGIONS } from "../data/ecosystem";
-import { glass, ink } from "../theme";
+import { glass, ink, radius } from "../theme";
 import type { LucyMood } from "../types";
 import type { Animated } from "react-native";
 
@@ -93,7 +93,7 @@ export function EcosystemPage({ mood, pulse, onCallLucy }: {
         </View>
       </View>
 
-      <GlassPanel radius={16} intensity={42} style={styles.toolbar} contentStyle={styles.toolbarContent}>
+      <GlassPanel radius={radius.md} intensity={42} style={styles.toolbar} contentStyle={styles.toolbarContent}>
         {focused ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Back to atlas overview" onPress={toOverview} style={styles.toolbarBack}>
             <Text serif style={styles.backText}>‹ All regions</Text>
@@ -139,7 +139,7 @@ export function EcosystemPage({ mood, pulse, onCallLucy }: {
         onSelect={(id, owner) => id === owner ? chooseRegion(id) : chooseConcept(id, owner)}
       />
 
-      <GlassPanel radius={18} intensity={42} style={styles.searchCard} contentStyle={styles.searchCardContent}>
+      <GlassPanel radius={radius.md} intensity={42} style={styles.searchCard} contentStyle={styles.searchCardContent}>
         <View style={styles.searchRow}>
           <Text style={styles.searchGlyph}>⌕</Text>
           <TextInput
@@ -190,7 +190,7 @@ export function EcosystemPage({ mood, pulse, onCallLucy }: {
       </GlassPanel>
 
       {focused && (
-        <GlassPanel radius={18} intensity={46} style={styles.detailCard} contentStyle={styles.detailCardContent}>
+        <GlassPanel radius={radius.md} intensity={46} style={styles.detailCard} contentStyle={styles.detailCardContent}>
           <Eyebrow>{selectedConcept ? "Concept" : "Region"}</Eyebrow>
           <Text accessibilityRole="header" style={styles.detailTitle}>{selectedConcept?.label ?? region.label}</Text>
           <Text style={styles.detailBody}>{selectedConcept ? selectedConcept.description : region.description}</Text>
@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
     flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 11,
     borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: glass.edge,
   },
-  resultMark: { width: 4, height: 28, borderRadius: 4 },
+  resultMark: { width: 4, height: 28, borderRadius: 2 },
   resultTitle: { color: ink.primary, fontSize: 14, fontWeight: "600" },
   resultMeta: { color: ink.body, fontSize: 15, lineHeight: 17, marginTop: 3 },
   noResults: { color: ink.body, fontSize: 16, paddingVertical: 12 },

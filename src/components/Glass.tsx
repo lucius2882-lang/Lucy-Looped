@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { BlurView } from "expo-blur";
-import { glass } from "../theme";
+import { glass, radius as radiusScale } from "../theme";
 
 /**
  * TRUE GLASSMORPHISM — the style she named. A panel in this house is
@@ -22,7 +22,7 @@ import { glass } from "../theme";
  * Violet never tints the glass; it lives at strength only inside
  * the fractal brain.
  */
-export function GlassPanel({ children, radius = 18, intensity = 46, tint = glass.tint, style, contentStyle }: {
+export function GlassPanel({ children, radius = radiusScale.md, intensity = 46, tint = glass.tint, style, contentStyle }: {
   children: ReactNode;
   radius?: number;
   /** Backdrop blur strength, 0–100. */
