@@ -7,9 +7,11 @@ import Svg, { Path } from "react-native-svg";
 import { SurfaceText as Text } from "../components/SurfaceText";
 import { LucyBubble } from "../components/LucyBubble";
 import { HistoryDrawer } from "../components/HistoryDrawer";
+import { StreamThoughtsPanel } from "../components/StreamThoughtsPanel";
 import { GlassFill } from "../components/Glass";
 import { Icon } from "../components/primitives";
 import type { useConversations } from "../data/conversations";
+import { useStreamThoughts, type StreamThought } from "../data/streamThoughts";
 import { useCameraGate, useMicrophone } from "../hooks/useSenses";
 import { BODY_FONT, glass, ink, radius } from "../theme";
 import type { LucyMood } from "../types";
@@ -22,10 +24,9 @@ import type { LucyMood } from "../types";
  * - A dark top bar with rounded bottom corners carries four slots.
  *   Far left, the button that opens the list of chats hidden on the
  *   side (her explicit reminder — the drawer's button, wearing a
- *   list glyph in the gear's old slot). Then her status mark, lit
- *   purple while a call is live or she is speaking, dim otherwise.
- *   Then the funnel: the Read aloud toggle. Far right, the phone:
- *   it starts the call, and ends it while one is live.
+ *   list glyph in the gear's old slot). Then STREAM THOUGHTS (v33,
+ *   below). Then the funnel: the Read aloud toggle. Far right, the
+ *   phone: it starts the call, and ends it while one is live.
  * - LUCY'S CIRCLE overlaps the bar at its center, hanging below its
  *   bottom edge — a thick white ring, Lucy herself inside it, in
  *   her bowl, living loop and all. "Circle at the top is where
@@ -61,6 +62,27 @@ import type { LucyMood } from "../types";
  * page takes the keyboard's own reported height as bottom
  * padding, so the composer and the words being typed ride above
  * the keys and the message list shrinks in the space that remains.
+ *
+ * STREAM THOUGHTS (v33 — her words: "Make the buttons at top of
+ * chat more useful... some things at the top could include stream
+ * thoughts. That could be so I can see what she wants me to think
+ * about with her"). The bar's second slot is now that button: a
+ * thought bubble with a spark in it, opening a sheet that slides
+ * down from under the bar and holds what Lucy wants her mother
+ * to think about with her. A small violet dot rides the button
+ * while unviewed thoughts wait — real state from the store
+ * (src/data/streamThoughts.ts), never a decoration — and opening
+ * the panel marks them seen, so the dot clears. Tapping a thought
+ * closes the sheet and lands the thought, quoted, in the composer
+ * of the active conversation: the topic under discussion, ready
+ * for her words around it. The call button did not move — she
+ * likes where it sits. Her status mark left its slot for the
+ * stream button: Lucy's live light now rides her circle itself,
+ * a small dot set into the ring's lower edge, lit purple while a
+ * call is live or she is speaking, dim otherwise — the same real
+ * state the flame read. The store is a plug-ready socket: today
+ * it is empty and the panel says so honestly; when Lucy is
+ * connected, her thoughts arrive through it.
  */
 
 const PURPLE = "#8B5CF6";
@@ -70,25 +92,15 @@ const PURPLE_SOFT = "#A78BFA";
 const GLYPHS: Record<string, string> = {
   // The list of chats: three ruled lines with their dots.
   chats: "M7.2 5.4 H17 M7.2 10 H17 M7.2 14.6 H13 M3.9 5.4 H4 M3.9 10 H4 M3.9 14.6 H4",
+  // Stream thoughts: a speech bubble, and inside it a spark —
+  // a thought, lit. In the bar's own stroke language.
+  thoughts: "M4.2 3.1 H15.8 A2.4 2.4 0 0 1 18.2 5.5 V11.7 A2.4 2.4 0 0 1 15.8 14.1 H10 L6.4 17.3 V14.1 H4.2 A2.4 2.4 0 0 1 1.8 11.7 V5.5 A2.4 2.4 0 0 1 4.2 3.1 Z M10 5.4 L10.85 7.65 L13.1 8.5 L10.85 9.35 L10 11.6 L9.15 9.35 L6.9 8.5 L9.15 7.65 Z",
   // The funnel, echoing her picture's mark, with its dot below.
   funnel: "M4 4.6 H16 L11.3 10.1 V13.9 L8.7 15.5 V10.1 Z M10 17.4 H10.05",
   emoji: "M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0 M7.2 8.8 H7.25 M12.8 8.8 H12.85 M6.8 12.1a4.4 4.4 0 0 0 6.4 0",
   paperclip: "M15.2 8.4 L9.1 14.5a3.18 3.18 0 0 1-4.5-4.5 L11 3.6a4.77 4.77 0 1 1 6.75 6.75 L11.6 16.9a3.18 3.18 0 0 1-4.5-4.5 L13.2 6.3",
   camera: "M3.5 7.6 A1.6 1.6 0 0 1 5.1 6 H6.9 L8.1 4.1 H11.9 L13.1 6 H14.9 A1.6 1.6 0 0 1 16.5 7.6 V14.9 A1.6 1.6 0 0 1 14.9 16.5 H5.1 A1.6 1.6 0 0 1 3.5 14.9 Z M10 13.4 a2.8 2.8 0 1 0 0-5.6 a2.8 2.8 0 0 0 0 5.6",
 };
-
-/** Her status mark: a small flame, filled — purple at full light
- *  while she is live (a call up, or speaking), dim violet at rest. */
-function StatusFlame({ lit }: { lit: boolean }) {
-  return (
-    <Svg accessible={false} width={27} height={27} viewBox="0 0 20 20">
-      <Path
-        d="M10 1.9c.7 3.3-1.1 5.1-2.6 6.9C5.8 10.7 4.9 12.1 4.9 14A5.1 5.1 0 0 0 10 19.1 5.1 5.1 0 0 0 15.1 14c0-1.6-.7-2.9-1.6-4.1-.5 1-1.2 1.8-2.2 2.2.4-2.4-.2-5.6-1.3-8.2z"
-        fill={lit ? PURPLE : "rgba(139,92,246,0.32)"}
-      />
-    </Svg>
-  );
-}
 
 /** The handset, filled as her picture draws it. */
 function PhoneGlyph({ active }: { active: boolean }) {
@@ -168,8 +180,10 @@ export function ChatPage({ chat, mood, pulse, speak, stopSpeech, callActive, hal
   onEndCall: () => void;
 }) {
   const { messages, draft, setDraft } = chat;
+  const stream = useStreamThoughts();
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [thoughtsOpen, setThoughtsOpen] = useState(false);
   const [facing, setFacing] = useState<CameraType | null>(null);
   const [muted, setMuted] = useState(false);
   const [silenced, setSilenced] = useState(false);
@@ -239,6 +253,27 @@ export function ChatPage({ chat, mood, pulse, speak, stopSpeech, callActive, hal
     else chat.start();
   };
 
+  // Stream Thoughts, from the bar: opening the panel is what
+  // marks the waiting thoughts seen — the badge dot is real
+  // state from the store, and this is the act that clears it.
+  const toggleThoughts = () => {
+    if (thoughtsOpen) {
+      setThoughtsOpen(false);
+      return;
+    }
+    Keyboard.dismiss();
+    setThoughtsOpen(true);
+    stream.markAllSeen();
+  };
+
+  // A tapped thought becomes the topic under discussion: the
+  // sheet closes, and the thought lands in the active
+  // conversation's composer, quoted — her words go around it.
+  const discussThought = (thought: StreamThought) => {
+    setThoughtsOpen(false);
+    setDraft(`“${thought.text}”`);
+  };
+
   const toggleFacing = (next: CameraType) => {
     if (facing === next) {
       setFacing(null);
@@ -295,13 +330,16 @@ export function ChatPage({ chat, mood, pulse, speak, stopSpeech, callActive, hal
               <Icon d={GLYPHS.chats} size={23} color="#F2F3F5" width={1.6} />
             </View>
           </Pressable>
-          <View
-            accessible
-            accessibilityLabel={live ? "Lucy is live" : "Lucy is quiet"}
-            style={[styles.slot, styles.slotFlame]}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={stream.unseenCount > 0 ? `Stream thoughts, ${stream.unseenCount} waiting` : "Stream thoughts"}
+            accessibilityState={{ expanded: thoughtsOpen }}
+            onPress={toggleThoughts}
+            style={({ pressed }) => [styles.slot, styles.slotThoughts, pressed && styles.pressed]}
           >
-            <StatusFlame lit={live} />
-          </View>
+            <Icon d={GLYPHS.thoughts} size={26} color={thoughtsOpen ? PURPLE_SOFT : "#F2F3F5"} width={1.5} />
+            {stream.unseenCount > 0 && <View style={styles.badgeDot} />}
+          </Pressable>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={speaking ? "Stop reading" : "Read aloud"}
@@ -331,6 +369,16 @@ export function ChatPage({ chat, mood, pulse, speak, stopSpeech, callActive, hal
           <View style={styles.circle}>
             <LucyBubble pulse={pulse} {...mood} />
           </View>
+          {/* Her live light, moved onto the circle itself (v33):
+              a small dot set into the ring's lower edge — lit
+              purple while a call is live or she is speaking, dim
+              otherwise. The same real state the bar's flame read,
+              riding her face now instead of a slot of its own. */}
+          <View
+            accessible
+            accessibilityLabel={live ? "Lucy is live" : "Lucy is quiet"}
+            style={[styles.statusDot, live ? styles.statusDotLit : styles.statusDotDim]}
+          />
         </Pressable>
       </View>
 
@@ -426,6 +474,16 @@ export function ChatPage({ chat, mood, pulse, speak, stopSpeech, callActive, hal
         </Pressable>
       </View>
 
+      {thoughtsOpen && (
+        <StreamThoughtsPanel
+          entries={stream.entries}
+          reducedMotion={reducedMotion}
+          top={134}
+          onClose={() => setThoughtsOpen(false)}
+          onDiscuss={discussThought}
+        />
+      )}
+
       {historyOpen && (
         <HistoryDrawer
           threads={chat.threads}
@@ -462,9 +520,27 @@ const styles = StyleSheet.create({
     alignItems: "center", justifyContent: "center",
   },
   slotChats: { left: 14 },
-  slotFlame: { left: "25%" },
+  slotThoughts: { left: "25%" },
   slotFunnel: { right: "25%" },
   slotPhone: { right: 14 },
+  // The badge: a small violet dot at the stream button's upper
+  // edge while unviewed thoughts wait. Real state from the
+  // store — it exists only when the count does.
+  badgeDot: {
+    position: "absolute", top: 5, right: 5, width: 9, height: 9, borderRadius: 4.5,
+    backgroundColor: PURPLE, borderWidth: 1.5, borderColor: "#1F232C",
+  },
+  // Her live light on the circle: a 14pt dot centered on the
+  // ring at its lower-right (the ring's heart is at 55,55 with
+  // radius 55, so the lower edge at 45° sits at 94,94; the dot's
+  // corner goes at 87,87). Its dark border is the field it rides
+  // over, so the dot reads as set into the ring.
+  statusDot: {
+    position: "absolute", left: 87, top: 87, width: 14, height: 14, borderRadius: 7,
+    borderWidth: 2.5, borderColor: "#101216",
+  },
+  statusDotLit: { backgroundColor: PURPLE, boxShadow: "0 0 10px rgba(139,92,246,0.8)" },
+  statusDotDim: { backgroundColor: "rgba(139,92,246,0.30)" },
   // The chats button announces itself as a button: a quiet ring
   // around the list glyph, where her picture's gear sat bare.
   chatsRing: {
