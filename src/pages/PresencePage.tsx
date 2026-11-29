@@ -18,7 +18,7 @@ function SenseRow({ label, detail, value, disabled = false, onChange }: {
   return (
     <View style={styles.senseRow}>
       <View style={styles.senseCopy}>
-        <Text serif style={styles.senseLabel}>{label}</Text>
+        <Text subhead style={styles.senseLabel}>{label}</Text>
         <Text style={styles.senseDetail}>{detail}</Text>
       </View>
       <Switch
@@ -183,7 +183,7 @@ export function PresencePage({ silentPresence, setSilentPresence, systemSpeak, m
           <SenseLight label="Back camera" lit={backPreviewOn} color={ink.accent} />
         </View>
       </View>
-      <Text accessibilityRole="header" serif style={styles.hero}>In the room</Text>
+      <Text accessibilityRole="header" style={styles.hero}>In the room</Text>
       <GlassButton
         label={presenceOn ? "Turn presence off" : "Activate presence"}
         bright={!presenceOn}
@@ -193,7 +193,7 @@ export function PresencePage({ silentPresence, setSilentPresence, systemSpeak, m
       />
 
       <GlassCard style={styles.card}>
-        <Text serif style={styles.cardTitle}>The senses, under your hand</Text>
+        <Text subhead style={styles.cardTitle}>The senses, under your hand</Text>
         <SenseRow
           label="Microphone"
           detail={microphone.mic ? "Recording on this device now." : "Records on this device when on. Stops when the app backgrounds."}
@@ -255,7 +255,7 @@ export function PresencePage({ silentPresence, setSilentPresence, systemSpeak, m
       </GlassCard>
 
       <GlassCard style={styles.card}>
-        <Text serif style={styles.cardTitle}>Local device inputs</Text>
+        <Text subhead style={styles.cardTitle}>Local device inputs</Text>
         <Text style={styles.inputLine}>This device · {Platform.OS === "ios" ? "iPhone" : Platform.OS} · local only</Text>
         <Text style={styles.inputLine}>Microphone · front camera · back camera · keyboard</Text>
         <Text style={styles.inputLine}>Nothing leaves this device from this page.</Text>

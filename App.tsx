@@ -3,13 +3,7 @@ import {
   AccessibilityInfo, Animated, Easing, Pressable, SafeAreaView, StyleSheet, View,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
-import {
-  PlayfairDisplay_500Medium,
-  PlayfairDisplay_700Bold,
-  PlayfairDisplay_800ExtraBold,
-  PlayfairDisplay_900Black,
-  useFonts,
-} from "@expo-google-fonts/playfair-display";
+import { useFonts } from "expo-font";
 import { SurfaceText as Text } from "./src/components/SurfaceText";
 import { SkyBackdrop } from "./src/components/SkyBackdrop";
 import { LucyBubble } from "./src/components/LucyBubble";
@@ -58,10 +52,12 @@ const TABS: Tab[] = ["Ecosystem", "Chat", "Presence", "Controls"];
  */
 export default function App() {
   const [fontsLoaded] = useFonts({
-    PlayfairDisplay_500Medium,
-    PlayfairDisplay_700Bold,
-    PlayfairDisplay_800ExtraBold,
-    PlayfairDisplay_900Black,
+    // Her three faces (v28 — see theme.ts), each registered under
+    // its file's own internal family name, the name iOS resolves.
+    // Playfair Display is out entirely: nothing references it.
+    "IT ASTRENIX DEMO": require("./assets/fonts/Astrenix.otf"),
+    "Plan De La Maison": require("./assets/fonts/PlanDeLaMaison.ttf"),
+    Homoarakhn: require("./assets/fonts/Homoarakhn.ttf"),
   });
   const [tab, setTab] = useState<Tab>("Ecosystem");
   const [callActive, setCallActive] = useState(false);
@@ -254,7 +250,7 @@ export default function App() {
                 style={({ pressed }) => [styles.tab, selected && styles.tabSelected, pressed && styles.pressed]}
               >
                 <Icon d={TAB_ICONS[name]} size={23} color={selected ? ink.accent : "#D8DCE2"} />
-                <Text serif style={[styles.tabLabel, selected && styles.tabLabelSelected]}>{name}</Text>
+                <Text subhead style={[styles.tabLabel, selected && styles.tabLabelSelected]}>{name}</Text>
               </Pressable>
             );
           })}

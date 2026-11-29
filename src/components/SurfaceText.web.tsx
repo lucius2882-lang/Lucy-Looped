@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { StyleSheet, Text, type TextProps, type TextStyle } from "react-native";
-import { displayFaceForWeight, useFontReady } from "../theme";
+import { BODY_FONT, HEADER_FACE, SUBHEAD_FONT, useFontReady } from "../theme";
 
 /**
  * Lettering recessed deep into the mirror and lit from within, on web.
@@ -10,10 +10,14 @@ import { displayFaceForWeight, useFontReady } from "../theme";
  * at the floor — dropped into a dark groove by stacked shadows, with a
  * soft glow spilling slightly out of the letters and feathering into
  * the black. There is no box behind the glyphs and no background fill
- * anywhere; the mirror shows through. Headings are set in bundled
- * Playfair Display once loaded; small text marked `serif` takes the
- * same face with the groove shadow, and unmarked small text keeps the
- * system face, so body copy reads recessed rather than raised.
+ * anywhere; the mirror shows through. The three faces (v28 — see
+ * theme.ts): headings are set in the HEADER face once loaded, with
+ * the gradient interior clipped to its glyphs exactly as the former
+ * display face was treated; small text marked `subhead` takes Plan
+ * De La Maison with the groove shadow, and unmarked small text takes
+ * Homoarakhn, the body face, so body copy reads recessed rather
+ * than raised. A `subhead` at heading size keeps its face and the
+ * single-layer groove — the role outranks the size.
  */
 
 const groove = {
@@ -33,11 +37,11 @@ const interior: CSSProperties = {
   textShadow: "none",
 };
 
-export function SurfaceText({ style, children, accessibilityRole, serif, ...props }: TextProps & { serif?: boolean }) {
+export function SurfaceText({ style, children, accessibilityRole, subhead, ...props }: TextProps & { subhead?: boolean }) {
   const fontsReady = useFontReady();
   const flat = StyleSheet.flatten(style);
-  const heading = (flat?.fontSize ?? 14) >= 20 || accessibilityRole === "header";
-  const face = (heading || serif) && fontsReady ? displayFaceForWeight(flat?.fontWeight) : undefined;
+  const heading = ((flat?.fontSize ?? 14) >= 20 || accessibilityRole === "header") && !subhead;
+  const face = fontsReady ? (heading ? HEADER_FACE : subhead ? SUBHEAD_FONT : BODY_FONT) : undefined;
   return (
     <Text {...props} accessibilityRole={accessibilityRole} style={[style, groove, face ? { fontFamily: face } : null]}>
       {heading ? <span style={face ? { ...interior, fontFamily: face } : interior}>{children}</span> : children}

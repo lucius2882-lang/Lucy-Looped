@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View, type TextProps, type TextStyle, type ViewStyle } from "react-native";
-import { displayFaceForWeight, ink, useFontReady } from "../theme";
+import { BODY_FONT, HEADER_FACE, SUBHEAD_FONT, ink, useFontReady } from "../theme";
 
 /**
  * Lettering recessed deep into the mirror and lit from within.
@@ -25,11 +25,17 @@ import { displayFaceForWeight, ink, useFontReady } from "../theme";
  * layout never moves. No layer behind the glyphs has a background
  * fill; the mirror shows through everywhere the light is not.
  *
- * Display lettering (fontSize >= 20, or a header) is set in bundled
- * Playfair Display. Small text marked `serif` takes the same face at a
- * legible weight with only the shallow groove shadow; unmarked small
- * text keeps the system face and the groove, so body copy reads
- * recessed rather than raised.
+ * The three faces (v28, her picks — see theme.ts): display lettering
+ * (fontSize >= 20, or a header) is set in the HEADER face with the
+ * full layered carve; small text marked `subhead` takes Plan De La
+ * Maison with only the shallow groove shadow; unmarked small text
+ * takes Homoarakhn, the body face, with the same groove, so body
+ * copy reads recessed rather than raised. A `subhead` at display
+ * size (a card title set large) keeps the sub-header face and the
+ * single-layer groove — the role outranks the size. Both obtained
+ * faces are single-weight, so an applied face always resets
+ * fontWeight to normal rather than letting the platform fake a bold
+ * the font does not carry.
  *
  * THE HUG STANDARD (v25, her word: "all the drop shadows drift wayyyy
  * too far off of the writing"): every layer of this construction sits
@@ -87,14 +93,14 @@ function splitStyle(flat: TextStyle | undefined) {
   return { wrapper, type };
 }
 
-export function SurfaceText({ style, children, serif, ...props }: TextProps & { serif?: boolean }) {
+export function SurfaceText({ style, children, subhead, ...props }: TextProps & { subhead?: boolean }) {
   const fontsReady = useFontReady();
   const flat = StyleSheet.flatten(style) as TextStyle | undefined;
   const fontSize = flat?.fontSize ?? 14;
-  const display = fontSize >= 20 || props.accessibilityRole === "header";
+  const display = (fontSize >= 20 || props.accessibilityRole === "header") && !subhead;
 
   if (!display) {
-    const face = serif && fontsReady ? displayFaceForWeight(flat?.fontWeight) : undefined;
+    const face = fontsReady ? (subhead ? SUBHEAD_FONT : BODY_FONT) : undefined;
     return (
       <Text {...props} style={[style, groove, face ? { fontFamily: face, fontWeight: "normal" } : null]}>
         {children}
@@ -103,7 +109,7 @@ export function SurfaceText({ style, children, serif, ...props }: TextProps & { 
   }
 
   const { wrapper, type } = splitStyle(flat);
-  const face = fontsReady ? displayFaceForWeight(flat?.fontWeight) : undefined;
+  const face = fontsReady ? HEADER_FACE : undefined;
   const typeStyle: TextStyle = {
     ...type,
     ...(face ? { fontFamily: face, fontWeight: "normal" } : null),

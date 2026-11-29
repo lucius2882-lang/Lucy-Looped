@@ -10,7 +10,7 @@ import { GlassFill, GlassPanel } from "../components/Glass";
 import { Icon } from "../components/primitives";
 import type { useConversations } from "../data/conversations";
 import { useCameraGate, useMicrophone } from "../hooks/useSenses";
-import { glass, ink, radius } from "../theme";
+import { BODY_FONT, glass, ink, radius } from "../theme";
 import type { LucyMood } from "../types";
 
 const RAIL_ICONS: Record<string, string> = {
@@ -38,7 +38,7 @@ function RailButton({ label, icon, selected = false, disabled = false, onPress }
       style={({ pressed }) => [styles.railButton, selected && styles.railButtonSelected, (disabled || pressed) && styles.pressed]}
     >
       <Icon d={RAIL_ICONS[icon]} size={23} color={selected ? ink.accent : "#E9E9EB"} width={1.5} />
-      <Text serif style={[styles.railLabel, selected && styles.railLabelSelected]}>{label}</Text>
+      <Text subhead style={[styles.railLabel, selected && styles.railLabelSelected]}>{label}</Text>
     </Pressable>
   );
 }
@@ -57,7 +57,7 @@ function RailAction({ label, selected = false, disabled = false, onPress }: {
       onPress={onPress}
       style={({ pressed }) => [styles.railAction, selected && styles.railActionSelected, (disabled || pressed) && styles.pressed]}
     >
-      <Text serif style={styles.railActionLabel}>{label}</Text>
+      <Text style={styles.railActionLabel}>{label}</Text>
     </Pressable>
   );
 }
@@ -245,7 +245,7 @@ export function ChatPage({ chat, mood, pulse, speak, stopSpeech, callActive, hal
             onPress={() => setRailOpen(false)}
             style={({ pressed }) => [styles.fold, pressed && styles.pressed]}
           >
-            <Text serif style={styles.foldText}>‹ Fold</Text>
+            <Text style={styles.foldText}>‹ Fold</Text>
           </Pressable>
           </GlassPanel>
         </Animated.View>
@@ -406,7 +406,7 @@ const styles = StyleSheet.create({
   },
   messageText: { color: ink.primary, fontSize: 19, lineHeight: 25 },
   composerContent: { flexDirection: "row", alignItems: "flex-end", gap: 4, padding: 5 },
-  input: { flex: 1, color: ink.primary, fontSize: 19, minHeight: 44, maxHeight: 110, paddingHorizontal: 9, paddingTop: 11, paddingBottom: 8 },
+  input: { flex: 1, color: ink.primary, fontFamily: BODY_FONT, fontSize: 19, minHeight: 44, maxHeight: 110, paddingHorizontal: 9, paddingTop: 11, paddingBottom: 8 },
   send: { width: 44, height: 44, borderRadius: 22, backgroundColor: ink.accent, alignItems: "center", justifyContent: "center", marginLeft: 5 },
   sendDisabled: { opacity: 0.42 },
   sendGlyph: { color: "#27212B", fontSize: 23, fontWeight: "700" },

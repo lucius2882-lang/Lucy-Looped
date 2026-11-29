@@ -4,7 +4,7 @@ import { SurfaceText as Text } from "../components/SurfaceText";
 import { Eyebrow, GlassButton, GlassCard, Icon, PageScroll } from "../components/primitives";
 import { GlassPanel } from "../components/Glass";
 import { hasKillPasscode, setKillPasscode, verifyKillPasscode } from "../data/killPasscode";
-import { glass, ink, layout, radius } from "../theme";
+import { BODY_FONT, glass, ink, layout, radius } from "../theme";
 
 const ROOM_ICONS: Record<string, string> = {
   library: "M10 5 C7.5 3.5 5 3.5 2.5 4.5 V15 C5 14 7.5 14 10 15.5 C12.5 14 15 14 17.5 15 V4.5 C15 3.5 12.5 3.5 10 5 Z M10 5 V15.5",
@@ -124,7 +124,7 @@ export function ControlsPage({ paused, killed, onPauseChange, onKillChange, paus
     <View style={styles.root}>
       <PageScroll style={styles.scroll}>
         <Eyebrow>Controls</Eyebrow>
-        <Text accessibilityRole="header" serif style={styles.hero}>Rooms</Text>
+        <Text accessibilityRole="header" style={styles.hero}>Rooms</Text>
 
         {ROOMS.map(room => (
           <GlassCard key={room.id} style={styles.room}>
@@ -133,7 +133,7 @@ export function ControlsPage({ paused, killed, onPauseChange, onKillChange, paus
                 <Icon d={ROOM_ICONS[room.id]} size={27} color={ink.accent} width={1.25} />
               </View>
               <View style={styles.roomTitles}>
-                <Text serif style={styles.roomName}>{room.name}</Text>
+                <Text subhead style={styles.roomName}>{room.name}</Text>
                 <Text style={styles.roomVerbs}>{room.verbs}</Text>
               </View>
             </View>
@@ -149,7 +149,7 @@ export function ControlsPage({ paused, killed, onPauseChange, onKillChange, paus
         <GlassPanel radius={radius.lg} intensity={54} contentStyle={styles.switchContent}>
           <View style={styles.switchRow}>
             <View style={styles.switchCopy}>
-              <Text serif style={styles.switchLabel}>Pause</Text>
+              <Text subhead style={styles.switchLabel}>Pause</Text>
               <Text style={[styles.switchDetail, pauseStatus.state === "failed" && styles.failedDetail]}>
                 {paused ? statusLine(pauseStatus, "Suspended.") : "Halts speech and every sense."}
               </Text>
@@ -164,7 +164,7 @@ export function ControlsPage({ paused, killed, onPauseChange, onKillChange, paus
           </View>
           <View style={[styles.switchRow, styles.switchRowDivide]}>
             <View style={styles.switchCopy}>
-              <Text serif style={[styles.switchLabel, styles.killLabel]}>Kill switch</Text>
+              <Text subhead style={[styles.switchLabel, styles.killLabel]}>Kill switch</Text>
               <Text style={[styles.switchDetail, killStatus.state === "failed" && styles.failedDetail]}>
                 {killed
                   ? statusLine(killStatus, "Stopped. Only your hand lifts this.")
@@ -183,7 +183,7 @@ export function ControlsPage({ paused, killed, onPauseChange, onKillChange, paus
           </View>
           {panel !== "none" && (
             <View style={styles.passcodePanel}>
-              <Text serif style={styles.passcodeTitle}>
+              <Text subhead style={styles.passcodeTitle}>
                 {panel === "set" ? "Set the kill passcode" : killed ? "Lift the kill" : "Throw the kill"}
               </Text>
               <Text style={styles.passcodeCopy}>
@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
   passcodeInput: {
     marginTop: 10, minHeight: 46, paddingHorizontal: 12, borderRadius: radius.md,
     backgroundColor: glass.fill, borderWidth: 1, borderColor: glass.edge,
-    color: ink.primary, fontSize: 17,
+    color: ink.primary, fontFamily: BODY_FONT, fontSize: 17,
   },
   passcodeError: { color: "#FF8A8A", fontSize: 13.5, marginTop: 8 },
   passcodeButtons: { flexDirection: "row", gap: 10, marginTop: 12 },

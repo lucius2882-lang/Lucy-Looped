@@ -9,7 +9,7 @@ import { glass, ink, layout, radius } from "../theme";
  * The shared glass vocabulary of the house. Every control in the app
  * is one of these, so the pages cannot drift apart: frosted panes
  * with real backdrop blur and light-caught edges, floating above the
- * mirror; Playfair for everything she is named by; and the layout
+ * mirror; her three faces by role (theme.ts); and the layout
  * law (centered column, dock clearance) applied by the page shell
  * itself rather than page by page.
  */
@@ -28,12 +28,12 @@ export function Icon({ d, size = 20, color = ink.primary, width = 1.4 }: {
   );
 }
 
-/** The small caps serif eyebrow that names a page or a section. */
+/** The small caps sub-header eyebrow that names a page or a section. */
 export function Eyebrow({ children }: { children: string }) {
-  return <Text serif style={styles.eyebrow}>{children.toUpperCase()}</Text>;
+  return <Text subhead style={styles.eyebrow}>{children.toUpperCase()}</Text>;
 }
 
-/** A pill of frosted glass with a serif label — the house's standard button. */
+/** A pill of frosted glass with a body-face label — the house's standard button. */
 export function GlassButton({ label, onPress, selected = false, disabled = false, bright = false }: {
   label: string;
   onPress: () => void;
@@ -55,7 +55,7 @@ export function GlassButton({ label, onPress, selected = false, disabled = false
       ]}
     >
       <GlassFill intensity={34} tint={selected ? glass.tintStrong : glass.tintSoft} />
-      <Text serif style={styles.buttonLabel}>{label}</Text>
+      <Text style={styles.buttonLabel}>{label}</Text>
     </Pressable>
   );
 }
@@ -69,7 +69,7 @@ export function Chip({ label, onPress }: { label: string; onPress: () => void })
       style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
     >
       <GlassFill intensity={26} tint={glass.tintSoft} />
-      <Text serif style={styles.chipLabel}>{label}</Text>
+      <Text style={styles.chipLabel}>{label}</Text>
     </Pressable>
   );
 }

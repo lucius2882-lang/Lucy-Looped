@@ -15,12 +15,18 @@ import { createContext, useContext } from "react";
  *   exists across the app only at almost imperceptible transparency —
  *   a tint inside the mirror. Inside the fractal brain the same hues
  *   may burn opaque. Violet lives at strength only inside that core.
- * - Display lettering is Playfair Display, the heavy high-contrast
- *   Didone of her wordmark, carved deep into the black and lit from
- *   within, its light spilling slightly out of the cut. The serif
- *   carries everything she is named by: wordmark, headings, eyebrows,
- *   tab labels, card titles, pills, buttons. Small body copy stays in
- *   the system face, where it reads cleaner at length.
+ * - Type is her three faces (v28, her picks, one per role):
+ *   HEADERS in Astrenix, SUB-HEADERS in Plan De La Maison, BODY in
+ *   Homoarakhn — each carved or grooved into the mirror by
+ *   SurfaceText exactly as the single display face was before.
+ *   All three are single-weight basic-Latin display faces, and
+ *   their limits are stated, never hidden: Astrenix's free file is
+ *   the foundry's Demo Italic cut and carries NO digits and only
+ *   .,!,- punctuation; Plan's lowercase codepoints draw cap-height
+ *   forms (an all-caps face in effect); Homoarakhn's lowercase is
+ *   largely cap-height too. A character a face does not carry —
+ *   a digit in a header, a ·, ‹, ›, × or — anywhere — falls back
+ *   to the system face for that character alone.
  */
 
 export const mirror = {
@@ -114,22 +120,26 @@ export const layout = {
   dockClearance: 112,
 };
 
-/** Playfair Display faces, bundled from the open-licensed @expo-google-fonts package. */
-export const DISPLAY_FONT_MEDIUM = "PlayfairDisplay_500Medium";
-export const DISPLAY_FONT = "PlayfairDisplay_700Bold";
-export const DISPLAY_FONT_BOLD = "PlayfairDisplay_800ExtraBold";
-export const DISPLAY_FONT_BLACK = "PlayfairDisplay_900Black";
+/**
+ * Her three faces, by role (v28). Each constant is the font file's
+ * own internal family name, and App.tsx registers the bundled file
+ * under exactly that name — iOS resolves fontFamily against the
+ * font's real family, so a prettier alias would silently fall back
+ * on her phone.
+ *
+ * Headers: Astrenix by Indotype Foundry (assets/fonts/Astrenix.otf,
+ * the package's ItAstrenixDemoItalic file). The source page states
+ * "free for PERSONAL USE" / "License: Personal Use Only!" — and
+ * the free file is the DEMO Italic cut: true lowercase, no digits,
+ * punctuation .,!,- only.
+ */
+export const HEADER_FACE = "IT ASTRENIX DEMO";
+/** Sub-headers: eyebrows, section titles, card titles, labels that act as sub-heads. Plan De La Maison by Southype — "Free for personal use" per the designer's note on the source page. */
+export const SUBHEAD_FONT = "Plan De La Maison";
+/** Normal text: body copy, messages, descriptions, button labels. Homoarakhn by Southype. */
+export const BODY_FONT = "Homoarakhn";
 
-/** Picks the bundled Playfair face that matches a requested weight. */
-export function displayFaceForWeight(fontWeight?: string | number) {
-  const weight = typeof fontWeight === "number" ? fontWeight : Number.parseInt(fontWeight ?? "", 10);
-  if (Number.isFinite(weight) && weight >= 850) return DISPLAY_FONT_BLACK;
-  if (Number.isFinite(weight) && weight >= 700) return DISPLAY_FONT_BOLD;
-  if (Number.isFinite(weight) && weight >= 550) return DISPLAY_FONT;
-  return DISPLAY_FONT_MEDIUM;
-}
-
-/** True once the bundled Playfair faces are ready (or failed, so text never waits forever). */
+/** True once the bundled faces are ready (or failed, so text never waits forever). */
 export const FontReadyContext = createContext(false);
 export function useFontReady() {
   return useContext(FontReadyContext);

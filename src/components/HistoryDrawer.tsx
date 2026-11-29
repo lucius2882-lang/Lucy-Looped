@@ -40,13 +40,13 @@ export function HistoryDrawer({ threads, activeId, reducedMotion, onClose, onCre
           <View style={styles.edgeLight} />
         </View>
         <View style={styles.head}>
-          <Text serif style={styles.title}>Conversations</Text>
+          <Text subhead style={styles.title}>Conversations</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={styles.close}>
             <Text style={styles.closeGlyph}>×</Text>
           </Pressable>
         </View>
         <Pressable accessibilityRole="button" onPress={onCreate} style={({ pressed }) => [styles.newRow, pressed && styles.pressed]}>
-          <Text serif style={styles.newLabel}>＋ New conversation</Text>
+          <Text style={styles.newLabel}>＋ New conversation</Text>
         </Pressable>
         <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
           {threads.length === 0 && <Text style={styles.empty}>No conversations yet. What you write stays on this device.</Text>}

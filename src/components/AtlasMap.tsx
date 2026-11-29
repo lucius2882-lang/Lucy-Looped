@@ -373,7 +373,7 @@ export function AtlasMap({ focusId, depth, reducedMotion, seed, onSelect }: Prop
         ))}
       </Svg>
       {!overview && <View pointerEvents="none" style={[styles.coreLabel, { left: `${(core.x / WIDTH) * 100 - 25}%`, top: `${((core.y + 23) / HEIGHT) * 100}%` }]}>
-        <Text style={[styles.label, styles.focusLabel]} numberOfLines={2}>{focus.label}</Text>
+        <Text subhead style={[styles.label, styles.focusLabel]} numberOfLines={2}>{focus.label}</Text>
       </View>}
       {active.map(({ entry, level, width, labelX, labelY, reveal }) => (
           <Pressable key={entry.id} accessibilityRole="button"
@@ -382,7 +382,7 @@ export function AtlasMap({ focusId, depth, reducedMotion, seed, onSelect }: Prop
             style={[styles.node, {
               opacity: reveal, left: `${labelX / WIDTH * 100}%`, top: `${labelY / HEIGHT * 100}%`, width: `${width / WIDTH * 100}%`,
             }]}>
-            {({ pressed }) => <Text style={[styles.label, level === 1 && styles.majorLabel, level >= 3 && styles.deepLabel, pressed && { color: entry.color }]}
+            {({ pressed }) => <Text subhead style={[styles.label, level === 1 && styles.majorLabel, level >= 3 && styles.deepLabel, pressed && { color: entry.color }]}
               maxFontSizeMultiplier={1.2} numberOfLines={2}>{entry.label}</Text>}
           </Pressable>
       ))}

@@ -6,7 +6,7 @@ import { LucyBubble } from "../components/LucyBubble";
 import { Chip, Eyebrow, PageScroll } from "../components/primitives";
 import { GlassPanel } from "../components/Glass";
 import { allConcepts, findConcept, findConceptTrail, REGIONS } from "../data/ecosystem";
-import { glass, ink, radius } from "../theme";
+import { BODY_FONT, glass, ink, radius } from "../theme";
 import type { LucyMood } from "../types";
 import type { Animated } from "react-native";
 
@@ -18,7 +18,7 @@ const REGION_NAMES: Record<string, string> = {
  * Ecosystem: the Living Atlas. This page has NO top header bar — it
  * opens straight on its masthead, composed as she drew it: her bubble
  * at top-left, container-sized, beside the ECOSYSTEM eyebrow, the
- * Living Atlas title in recessed Playfair, and the one regions line.
+ * Living Atlas title in the recessed header face, and the one regions line.
  * She is the page's single Lucy, and tapping her starts a call.
  *
  * Below the masthead floats the atlas itself: her brain big at the
@@ -96,18 +96,18 @@ export function EcosystemPage({ mood, pulse, onCallLucy }: {
       <GlassPanel radius={radius.md} intensity={42} style={styles.toolbar} contentStyle={styles.toolbarContent}>
         {focused ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Back to atlas overview" onPress={toOverview} style={styles.toolbarBack}>
-            <Text serif style={styles.backText}>‹ All regions</Text>
+            <Text style={styles.backText}>‹ All regions</Text>
           </Pressable>
         ) : (
-          <Text serif style={styles.toolbarNote}>Her mind, mapped live</Text>
+          <Text style={styles.toolbarNote}>Her mind, mapped live</Text>
         )}
         <View style={styles.depthControl}>
-          <Text serif style={styles.depthLabel}>Depth</Text>
+          <Text subhead style={styles.depthLabel}>Depth</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Decrease map depth" accessibilityState={{ disabled: depth === 1 }} disabled={depth === 1}
             onPress={() => setDepth(value => Math.max(1, value - 1))} style={[styles.depthButton, depth === 1 && styles.disabled]}>
             <Text style={styles.depthGlyph}>−</Text>
           </Pressable>
-          <Text serif style={styles.depthValue}>{depth}</Text>
+          <Text subhead style={styles.depthValue}>{depth}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Increase map depth" accessibilityState={{ disabled: depth === 4 }} disabled={depth === 4}
             onPress={() => setDepth(value => Math.min(4, value + 1))} style={[styles.depthButton, depth === 4 && styles.disabled]}>
             <Text style={styles.depthGlyph}>+</Text>
@@ -118,14 +118,14 @@ export function EcosystemPage({ mood, pulse, onCallLucy }: {
       {selectedConcept && (
         <View style={styles.breadcrumbs}>
           <Pressable accessibilityRole="button" accessibilityLabel="Go up one concept level" onPress={goUp} style={styles.crumbButton}>
-            <Text serif style={styles.backText}>‹ Back</Text>
+            <Text style={styles.backText}>‹ Back</Text>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={`Return to ${region.label}`} onPress={() => setConceptId(null)} style={styles.crumbLink}>
-            <Text serif style={styles.crumbText}>{REGION_NAMES[region.id] ?? region.label}</Text>
+            <Text subhead style={styles.crumbText}>{REGION_NAMES[region.id] ?? region.label}</Text>
           </Pressable>
           {selectedTrail.slice(0, -1).map(item => (
             <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`Go to ${item.label}`} onPress={() => setConceptId(item.id)} style={styles.crumbLink}>
-              <Text serif style={styles.crumbText}>› {item.label}</Text>
+              <Text subhead style={styles.crumbText}>› {item.label}</Text>
             </Pressable>
           ))}
         </View>
@@ -178,7 +178,7 @@ export function EcosystemPage({ mood, pulse, onCallLucy }: {
                 >
                   <View style={[styles.resultMark, { backgroundColor: parentRegion.color }]} />
                   <View style={{ flex: 1 }}>
-                    <Text serif style={styles.resultTitle}>{result.label}</Text>
+                    <Text subhead style={styles.resultTitle}>{result.label}</Text>
                     <Text numberOfLines={2} style={styles.resultMeta}>{parentRegion.label} · {result.description}</Text>
                   </View>
                   <Text style={styles.arrow}>↗</Text>
@@ -196,7 +196,7 @@ export function EcosystemPage({ mood, pulse, onCallLucy }: {
           <Text style={styles.detailBody}>{selectedConcept ? selectedConcept.description : region.description}</Text>
           {branches.length > 0 ? (
             <>
-              <Text serif style={styles.branchHeading}>{selectedConcept ? "Sub-branches" : "Explore a branch"}</Text>
+              <Text subhead style={styles.branchHeading}>{selectedConcept ? "Sub-branches" : "Explore a branch"}</Text>
               <View style={styles.branchWrap}>
                 {branches.map(child => <Chip key={child.id} label={child.label} onPress={() => chooseConcept(child.id)} />)}
               </View>
@@ -205,7 +205,7 @@ export function EcosystemPage({ mood, pulse, onCallLucy }: {
             <Text style={styles.leafNote}>End of this branch</Text>
           )}
           <View style={styles.connectionArea}>
-            <Text serif style={styles.branchHeading}>Connected regions</Text>
+            <Text subhead style={styles.branchHeading}>Connected regions</Text>
             <View style={styles.branchWrap}>
               {region.connections.map(id => {
                 const connected = REGIONS.find(item => item.id === id)!;
@@ -249,7 +249,7 @@ const styles = StyleSheet.create({
   searchCardContent: { paddingHorizontal: 9 },
   searchRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 2, minHeight: 48 },
   searchGlyph: { color: ink.accent, fontSize: 22, marginRight: 8 },
-  searchInput: { flex: 1, color: ink.primary, fontSize: 18, paddingVertical: 10 },
+  searchInput: { flex: 1, color: ink.primary, fontFamily: BODY_FONT, fontSize: 18, paddingVertical: 10 },
   clear: { minWidth: 40, minHeight: 44, alignItems: "center", justifyContent: "center" },
   clearGlyph: { color: ink.body, fontSize: 22 },
   results: { paddingHorizontal: 12, paddingBottom: 5 },
