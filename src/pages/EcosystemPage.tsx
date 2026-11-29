@@ -93,7 +93,7 @@ export function EcosystemPage({ mood, pulse, onCallLucy }: {
         </View>
       </View>
 
-      <GlassPanel radius={radius.md} tier="bar" style={styles.toolbar} contentStyle={styles.toolbarContent}>
+      <GlassPanel radius={radius.md} intensity={42} style={styles.toolbar} contentStyle={styles.toolbarContent}>
         {focused ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Back to atlas overview" onPress={toOverview} style={styles.toolbarBack}>
             <Text serif style={styles.backText}>‹ All regions</Text>
@@ -139,7 +139,7 @@ export function EcosystemPage({ mood, pulse, onCallLucy }: {
         onSelect={(id, owner) => id === owner ? chooseRegion(id) : chooseConcept(id, owner)}
       />
 
-      <GlassPanel radius={radius.md} tier="bar" style={styles.searchCard} contentStyle={styles.searchCardContent}>
+      <GlassPanel radius={radius.md} intensity={42} style={styles.searchCard} contentStyle={styles.searchCardContent}>
         <View style={styles.searchRow}>
           <Text style={styles.searchGlyph}>⌕</Text>
           <TextInput
@@ -190,7 +190,7 @@ export function EcosystemPage({ mood, pulse, onCallLucy }: {
       </GlassPanel>
 
       {focused && (
-        <GlassPanel radius={radius.md} tier="panel" style={styles.detailCard} contentStyle={styles.detailCardContent}>
+        <GlassPanel radius={radius.md} intensity={46} style={styles.detailCard} contentStyle={styles.detailCardContent}>
           <Eyebrow>{selectedConcept ? "Concept" : "Region"}</Eyebrow>
           <Text accessibilityRole="header" style={styles.detailTitle}>{selectedConcept?.label ?? region.label}</Text>
           <Text style={styles.detailBody}>{selectedConcept ? selectedConcept.description : region.description}</Text>

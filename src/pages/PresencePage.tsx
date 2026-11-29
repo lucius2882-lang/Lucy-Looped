@@ -278,7 +278,7 @@ const styles = StyleSheet.create({
   lightDotOff: { backgroundColor: "rgba(255,255,255,0.13)", borderWidth: 1, borderColor: "rgba(255,255,255,0.20)" },
   lightLabel: { color: ink.body, fontSize: 10.5, fontWeight: "600", textAlign: "center" },
   pressed: { opacity: 0.72 },
-  hero: { color: ink.display, fontSize: 34, fontWeight: "700", letterSpacing: -0.4, marginTop: 4, marginBottom: 12, textAlign: "center" },
+  hero: { color: ink.display, fontSize: 38, fontWeight: "700", letterSpacing: -0.55, marginTop: 4, marginBottom: 14, textAlign: "center" },
   card: { marginTop: 18 },
   cardTitle: { color: ink.primary, fontSize: 19, fontWeight: "700", marginBottom: 6 },
   senseRow: {

@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View, type ScrollViewProps } from "r
 import Svg, { Path } from "react-native-svg";
 import { SurfaceText as Text } from "./SurfaceText";
 import { GlassFill, GlassPanel } from "./Glass";
-import { glass, glassScale, ink, layout, radius } from "../theme";
+import { glass, ink, layout, radius } from "../theme";
 
 /**
  * The shared glass vocabulary of the house. Every control in the app
@@ -54,7 +54,7 @@ export function GlassButton({ label, onPress, selected = false, disabled = false
         (disabled || pressed) && styles.pressed,
       ]}
     >
-      <GlassFill tier="button" radius={radius.md} />
+      <GlassFill intensity={34} tint={selected ? glass.tintStrong : glass.tintSoft} />
       <Text serif style={styles.buttonLabel}>{label}</Text>
     </Pressable>
   );
@@ -68,7 +68,7 @@ export function Chip({ label, onPress }: { label: string; onPress: () => void })
       onPress={onPress}
       style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
     >
-      <GlassFill tier="chip" radius={radius.md} />
+      <GlassFill intensity={26} tint={glass.tintSoft} />
       <Text serif style={styles.chipLabel}>{label}</Text>
     </Pressable>
   );
@@ -77,7 +77,7 @@ export function Chip({ label, onPress }: { label: string; onPress: () => void })
 /** A card: one frosted pane of glass. */
 export function GlassCard({ children, style }: { children: ReactNode; style?: object }) {
   return (
-    <GlassPanel radius={radius.md} tier="panel" style={style} contentStyle={styles.cardContent}>
+    <GlassPanel radius={radius.md} intensity={44} style={style} contentStyle={styles.cardContent}>
       {children}
     </GlassPanel>
   );
@@ -100,11 +100,11 @@ export const PageScroll = forwardRef<ComponentRef<typeof ScrollView>, ScrollView
 );
 
 const styles = StyleSheet.create({
-  eyebrow: { color: ink.accent, fontSize: 13, letterSpacing: 1.6, fontWeight: "700" },
+  eyebrow: { color: ink.accent, fontSize: 14, letterSpacing: 1.3, fontWeight: "700" },
   button: {
     minHeight: 44, justifyContent: "center", alignItems: "center",
     paddingHorizontal: 16, paddingVertical: 8, borderRadius: radius.md, overflow: "hidden",
-    borderWidth: 1, borderColor: glass.edge, boxShadow: glassScale.shadowSoft,
+    borderWidth: 1, borderColor: glass.edge, boxShadow: glass.shadowSoft,
   },
   buttonBright: { borderColor: glass.edgeBright },
   buttonSelected: { borderColor: glass.edgeBright },
@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md, overflow: "hidden", borderWidth: 1, borderColor: glass.edge,
   },
   chipLabel: { color: ink.accent, fontSize: 16, fontWeight: "600" },
-  cardContent: { paddingHorizontal: 16, paddingVertical: 12 },
+  cardContent: { paddingHorizontal: 14, paddingVertical: 12 },
   pageContent: {
     width: "100%", maxWidth: layout.contentMaxWidth, alignSelf: "center",
     paddingHorizontal: layout.contentPadding, paddingTop: 12, paddingBottom: layout.dockClearance,

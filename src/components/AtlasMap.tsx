@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import Svg, { Circle, Defs, G, Path, RadialGradient, Stop } from "react-native-svg";
+import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Stop } from "react-native-svg";
 import { buildAtlasNetwork, buildCrossLinks, type AtlasEntry, type Point3 } from "../data/atlas-network";
 import { radius } from "../theme";
 import { REGIONS } from "../data/ecosystem";
@@ -12,63 +12,10 @@ const CENTER = { x: WIDTH / 2, y: HEIGHT * .5 };
 /** The deepest the atlas UI will grow from a focus, matched to what the network can actually grow. */
 export const ATLAS_MAX_DEPTH = 4;
 
-/** The hues of the fractal core at the network's heart, one per
- *  generation of the canopy: the Mandelbulb colorway, with violet
- *  at the heart — the trunk — and the lace generations paling to
- *  cream at the canopy's edge. Inside the brain, and only inside
- *  the brain, color may be strong. */
-const CORE_GEN_HUES = ["#8B5CF6", "#C13584", "#A4133C", "#E9CE9F", "#1E9E75", "#7C5CD6", "#EFE3C0"];
-
-/** HER FRACTAL EQUATION (v26): the branching angle of the
- *  reference she sent — θ = 62.7°, the Romanesco family, where a
- *  trunk splitting at one fixed angle, generation after
- *  generation, weaves the hexagonal lattice canopy. One degree
- *  changes the species; this is her angle. */
-const CORE_THETA = 62.7;
-const CORE_RATIO = 0.76;
-const CORE_GENERATIONS = 8;
-
-/**
- * The core is GROWN, not drawn: a recursive canopy split at
- * CORE_THETA from a single trunk, by the same seeded machinery
- * family as the atlas itself (FNV hash, deterministic per
- * session seed — a breath of jitter in angle and length so it
- * reads grown rather than stamped, never random between
- * renders). Segments are grouped by generation and colored by
- * generation from CORE_GEN_HUES. The canopy is normalized into
- * a unit disc once, then placed at the core's radius.
- */
-function growCoreCanopy(seedSalt: number) {
-  type Seg = { x1: number; y1: number; x2: number; y2: number; gen: number };
-  const segs: Seg[] = [];
-  const grow = (x: number, y: number, headingDeg: number, length: number, gen: number, path: string) => {
-    const rad = (headingDeg * Math.PI) / 180;
-    const x2 = x + Math.cos(rad) * length;
-    const y2 = y + Math.sin(rad) * length;
-    segs.push({ x1: x, y1: y, x2, y2, gen });
-    if (gen + 1 >= CORE_GENERATIONS) return;
-    for (const side of [-1, 1]) {
-      const jitter = (hash01(`core:${seedSalt}:${path}:${side}`) - 0.5) * 5;
-      const lenJitter = 0.94 + hash01(`core:${seedSalt}:${path}:${side}:len`) * 0.12;
-      grow(x2, y2, headingDeg + side * (CORE_THETA / 2) + jitter, length * CORE_RATIO * lenJitter, gen + 1, `${path}${side < 0 ? "l" : "r"}`);
-    }
-  };
-  grow(0, 0, -90, 30, 0, "t");
-  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-  for (const s of segs) {
-    minX = Math.min(minX, s.x1, s.x2); maxX = Math.max(maxX, s.x1, s.x2);
-    minY = Math.min(minY, s.y1, s.y2); maxY = Math.max(maxY, s.y1, s.y2);
-  }
-  const scale = 2 / Math.max(maxX - minX, maxY - minY);
-  const cx = (minX + maxX) / 2;
-  const cy = (minY + maxY) / 2;
-  const byGen = new Map<number, string>();
-  for (const s of segs) {
-    const d = `M${((s.x1 - cx) * scale).toFixed(2)} ${((s.y1 - cy) * scale).toFixed(2)}L${((s.x2 - cx) * scale).toFixed(2)} ${((s.y2 - cy) * scale).toFixed(2)}`;
-    byGen.set(s.gen, (byGen.get(s.gen) ?? "") + d);
-  }
-  return [...byGen.entries()].map(([gen, d]) => ({ gen, d, hue: CORE_GEN_HUES[gen] }));
-}
+/** The hues of the fractal core at the network's heart: the Mandelbulb
+ *  colorway, with the luminous violet neural glow concentrated here.
+ *  Inside the brain, and only inside the brain, color may be strong. */
+const CORE_HUES = ["#A4133C", "#8B5CF6", "#1E9E75", "#4C1D95", "#EFE3C0"];
 
 /* ------------------------------------------------------------------ */
 /* The gold fractal sparkles that once ringed this frame are GONE    */
@@ -256,8 +203,6 @@ export function AtlasMap({ focusId, depth, reducedMotion, seed, onSelect }: Prop
   );
   const { camera, time, growth, primaryGrowth } = useFlyTo(cameraTarget, focus.id, reducedMotion);
   const core = project(focus.position, camera, time);
-  /** The fractal core's canopy, grown once per session seed. */
-  const canopy = useMemo(() => growCoreCanopy(seed), [seed]);
 
   // Each generation grows out of its parent's current position, so the
   // whole web breathes outward from the core instead of snapping open.
@@ -327,6 +272,7 @@ export function AtlasMap({ focusId, depth, reducedMotion, seed, onSelect }: Prop
   // Identity & continuity the bottom-left, Creation the bottom-right:
   // the ring holds by construction in the seeded network layout.
   const coreRadius = overview ? 58 : 34;
+  const spin = (time * 5) % 360;
   const breathe = 1 + .05 * Math.sin(time * .85);
 
   return (
@@ -398,28 +344,29 @@ export function AtlasMap({ focusId, depth, reducedMotion, seed, onSelect }: Prop
         })}
         <Circle cx={core.x} cy={core.y} r={overview ? 128 : 98} fill="url(#atlas-aura)" />
         <Circle cx={core.x} cy={core.y} r={overview ? 160 : 142} fill="url(#atlas-violet)" />
-        {/* The fractal core: her brain at the center of the web,
-            GROWN FROM HER EQUATION (v26) — a recursive canopy
-            split at the branching angle θ = 62.7° of the
-            reference she sent, the Romanesco family: one violet
-            trunk, splitting and splitting again into the
-            hexagonal lattice, each generation wearing its
-            Mandelbulb hue, the finest lace paling to cream at
-            the edge. It replaces the flat overlapping ellipses
-            that sat here before ("instead of the above"). The
-            canopy does not spin — a tree does not spin — it
-            breathes on the map's frame clock, and a slow shimmer
-            travels outward through its generations. Violet lives
-            at strength here and nowhere else. */}
-        <Circle cx={core.x} cy={core.y} r={coreRadius} fill="url(#atlas-core)" opacity={.22} />
-        <G transform={`translate(${core.x} ${core.y}) scale(${breathe * coreRadius * 0.99})`}>
-          {canopy.map(({ gen, d, hue }) => (
-            <Path key={gen} d={d} fill="none" stroke={hue} strokeLinecap="round"
-              strokeWidth={(4.6 - gen * 0.42) / (coreRadius * 0.99)}
-              strokeOpacity={0.96 - gen * 0.045 + 0.05 * Math.sin(time * 0.9 - gen * 0.85)} />
-          ))}
+        {/* The fractal core: her brain at the center of the web. A
+            radiant violet heart — white to lavender to violet —
+            with Mandelbulb-hued lobes turning slowly inside it,
+            opaque against the branches it feeds. Violet lives at
+            strength here and nowhere else. */}
+        <G transform={`translate(${core.x} ${core.y}) scale(${breathe}) translate(${-core.x} ${-core.y})`}>
+          <G transform={`rotate(${spin} ${core.x} ${core.y})`}>
+            <Ellipse cx={core.x - coreRadius * .36} cy={core.y - coreRadius * .2} rx={coreRadius * .66} ry={coreRadius * .42}
+              fill={CORE_HUES[0]} opacity={.92} transform={`rotate(-24 ${core.x - coreRadius * .36} ${core.y - coreRadius * .2})`} />
+            <Ellipse cx={core.x + coreRadius * .38} cy={core.y + coreRadius * .26} rx={coreRadius * .6} ry={coreRadius * .38}
+              fill={CORE_HUES[2]} opacity={.85} transform={`rotate(31 ${core.x + coreRadius * .38} ${core.y + coreRadius * .26})`} />
+            <Ellipse cx={core.x + coreRadius * .1} cy={core.y - coreRadius * .44} rx={coreRadius * .5} ry={coreRadius * .3}
+              fill={CORE_HUES[1]} opacity={.84} transform={`rotate(12 ${core.x + coreRadius * .1} ${core.y - coreRadius * .44})`} />
+          </G>
+          <G transform={`rotate(${-spin * 1.45} ${core.x} ${core.y})`}>
+            <Ellipse cx={core.x - coreRadius * .12} cy={core.y + coreRadius * .34} rx={coreRadius * .42} ry={coreRadius * .24}
+              fill={CORE_HUES[3]} opacity={.92} transform={`rotate(-38 ${core.x - coreRadius * .12} ${core.y + coreRadius * .34})`} />
+            <Ellipse cx={core.x + coreRadius * .3} cy={core.y - coreRadius * .08} rx={coreRadius * .34} ry={coreRadius * .2}
+              fill={CORE_HUES[4]} opacity={.72} transform={`rotate(48 ${core.x + coreRadius * .3} ${core.y - coreRadius * .08})`} />
+          </G>
+          <Circle cx={core.x} cy={core.y} r={coreRadius} fill="url(#atlas-core)" opacity={.86} />
+          <Circle cx={core.x - 5} cy={core.y - 6} r={3.4} fill="#FFFFFF" opacity={.76} />
         </G>
-        <Circle cx={core.x} cy={core.y} r={2.2} fill="#FFFFFF" opacity={.75} />
         {active.filter(item => Math.abs(item.labelY - item.to.y) > 15).map(item => (
           <Path key={item.entry.id + "-label"} d={`M${item.to.x} ${item.to.y}L${item.labelX + item.width / 2} ${item.labelY + 8}`}
             fill="none" stroke={item.entry.color} strokeOpacity={.37} strokeWidth={.7} strokeDasharray="2 2" />
