@@ -11,11 +11,20 @@ import { glass, ink, radius } from "../theme";
  * ghosting through it, a bright edge where it meets the room.
  * Threads live on this device only; the drawer says so at its foot.
  * Reduced motion stills the slide.
+ *
+ * READ ALOUD LIVES HERE NOW (v34). When Search took the bar's
+ * third slot, the funnel's toggle did not die — it moved into
+ * this drawer as a labeled row at its top, above the conversation
+ * list, wired to the same real speech state the bar read: the
+ * page passes the toggle down, and the row speaks the active
+ * conversation's latest message, or stops the reading, exactly
+ * as the funnel did.
  */
-export function HistoryDrawer({ threads, activeId, reducedMotion, onClose, onCreate, onSelect }: {
+export function HistoryDrawer({ threads, activeId, reducedMotion, readAloud, onClose, onCreate, onSelect }: {
   threads: Conversation[];
   activeId?: string | null;
   reducedMotion: boolean;
+  readAloud?: { speaking: boolean; disabled: boolean; onToggle: () => void };
   onClose: () => void;
   onCreate: () => void;
   onSelect: (id: string) => void;
@@ -45,6 +54,21 @@ export function HistoryDrawer({ threads, activeId, reducedMotion, onClose, onCre
             <Text style={styles.closeGlyph}>×</Text>
           </Pressable>
         </View>
+        {readAloud && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={readAloud.speaking ? "Stop reading" : "Read aloud"}
+            accessibilityState={{ disabled: readAloud.disabled, selected: readAloud.speaking }}
+            disabled={readAloud.disabled}
+            onPress={readAloud.onToggle}
+            style={({ pressed }) => [styles.readRow, readAloud.speaking && styles.readRowActive, (readAloud.disabled || pressed) && styles.pressed]}
+          >
+            <Text style={[styles.readLabel, readAloud.speaking && styles.readLabelActive]}>
+              {readAloud.speaking ? "Stop reading" : "Read aloud"}
+            </Text>
+            <Text style={styles.readState}>{readAloud.speaking ? "Reading" : "Latest message"}</Text>
+          </Pressable>
+        )}
         <Pressable accessibilityRole="button" onPress={onCreate} style={({ pressed }) => [styles.newRow, pressed && styles.pressed]}>
           <Text style={styles.newLabel}>＋ New conversation</Text>
         </Pressable>
@@ -91,6 +115,19 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm, backgroundColor: glass.fill, borderWidth: 1, borderColor: glass.edge,
   },
   newLabel: { color: ink.accent, fontSize: 15, fontWeight: "600" },
+  // The Read aloud row (v34): the funnel's toggle, seated at the
+  // drawer's top in the same dress as the New row, its state word
+  // at its right — Reading while she speaks, the promise of the
+  // latest message while she is quiet.
+  readRow: {
+    minHeight: 46, flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+    paddingHorizontal: 12, marginBottom: 8,
+    borderRadius: radius.sm, backgroundColor: glass.fill, borderWidth: 1, borderColor: glass.edge,
+  },
+  readRowActive: { borderColor: glass.edgeBright, backgroundColor: "rgba(255,255,255,0.10)" },
+  readLabel: { color: ink.primary, fontSize: 15, fontWeight: "600" },
+  readLabelActive: { color: ink.accent },
+  readState: { color: ink.muted, fontSize: 12.5 },
   list: { flex: 1 },
   empty: { color: ink.body, fontSize: 15, lineHeight: 21, paddingVertical: 10 },
   row: { paddingHorizontal: 12, paddingVertical: 11, borderRadius: radius.sm, marginBottom: 4 },

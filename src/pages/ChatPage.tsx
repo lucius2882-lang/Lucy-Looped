@@ -8,6 +8,7 @@ import { SurfaceText as Text } from "../components/SurfaceText";
 import { LucyBubble } from "../components/LucyBubble";
 import { HistoryDrawer } from "../components/HistoryDrawer";
 import { StreamThoughtsPanel } from "../components/StreamThoughtsPanel";
+import { SearchChatsPanel } from "../components/SearchChatsPanel";
 import { GlassFill } from "../components/Glass";
 import { Icon } from "../components/primitives";
 import type { useConversations } from "../data/conversations";
@@ -25,8 +26,8 @@ import type { LucyMood } from "../types";
  *   Far left, the button that opens the list of chats hidden on the
  *   side (her explicit reminder — the drawer's button, wearing a
  *   list glyph in the gear's old slot). Then STREAM THOUGHTS (v33,
- *   below). Then the funnel: the Read aloud toggle. Far right, the
- *   phone: it starts the call, and ends it while one is live.
+ *   below). Then SEARCH (v34, below). Far right, the phone: it
+ *   starts the call, and ends it while one is live.
  * - LUCY'S CIRCLE overlaps the bar at its center, hanging below its
  *   bottom edge — a thick white ring, Lucy herself inside it, in
  *   her bowl, living loop and all. "Circle at the top is where
@@ -50,12 +51,12 @@ import type { LucyMood } from "../types";
  *   empty (it starts the call, the shell's voice route), a send
  *   arrow the moment it holds text.
  * - The old left rail is superseded by this composition; nothing
- *   real was lost. History plus New live in the drawer, Read aloud
- *   on the funnel, Call on the phone — and while a call is live a
- *   strip of the old call stack (Front, Back, Mute, Record,
- *   Silence, End call) rides above the composer. The one rail item
- *   not carried over is Share, which was a permanently disabled
- *   placeholder and never a function.
+ *   real was lost. History plus New live in the drawer, Call on
+ *   the phone — and while a call is live a strip of the old call
+ *   stack (Front, Back, Mute, Record, Silence, End call) rides
+ *   above the composer. The one rail item not carried over is
+ *   Share, which was a permanently disabled placeholder and
+ *   never a function.
  *
  * THE KEYBOARD LAW (v25, her word: "When you go to write the
  * keyboard covers the text being typed") stands untouched: the
@@ -83,6 +84,19 @@ import type { LucyMood } from "../types";
  * state the flame read. The store is a plug-ready socket: today
  * it is empty and the panel says so honestly; when Lucy is
  * connected, her thoughts arrive through it.
+ *
+ * SEARCH (v34 — her word: "The button next to the phone needs
+ * to be a search chat button"). The funnel's slot is now a
+ * magnifier opening the Search sheet (SearchChatsPanel): a live
+ * filter over every stored conversation, titles plus message
+ * text. A tapped result opens its thread and lands on the very
+ * message that matched — each bubble reports its own laid-out
+ * position as it renders, the page scrolls to the measured
+ * offset, and the bubble wears a violet highlight until the
+ * moment passes. Read aloud did not die with its slot: its
+ * toggle moved into the drawer as a labeled row at its top,
+ * wired to the same speech state. The phone did not move — she
+ * likes where it sits, and it sits there still.
  */
 
 const PURPLE = "#8B5CF6";
@@ -95,8 +109,9 @@ const GLYPHS: Record<string, string> = {
   // Stream thoughts: a speech bubble, and inside it a spark —
   // a thought, lit. In the bar's own stroke language.
   thoughts: "M4.2 3.1 H15.8 A2.4 2.4 0 0 1 18.2 5.5 V11.7 A2.4 2.4 0 0 1 15.8 14.1 H10 L6.4 17.3 V14.1 H4.2 A2.4 2.4 0 0 1 1.8 11.7 V5.5 A2.4 2.4 0 0 1 4.2 3.1 Z M10 5.4 L10.85 7.65 L13.1 8.5 L10.85 9.35 L10 11.6 L9.15 9.35 L6.9 8.5 L9.15 7.65 Z",
-  // The funnel, echoing her picture's mark, with its dot below.
-  funnel: "M4 4.6 H16 L11.3 10.1 V13.9 L8.7 15.5 V10.1 Z M10 17.4 H10.05",
+  // Search: a magnifier — the circle, and its handle reaching
+  // down-right, in the bar's own stroke language.
+  search: "M9.6 4.1a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11 M13.9 13.9 L17.9 17.9",
   emoji: "M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0 M7.2 8.8 H7.25 M12.8 8.8 H12.85 M6.8 12.1a4.4 4.4 0 0 0 6.4 0",
   paperclip: "M15.2 8.4 L9.1 14.5a3.18 3.18 0 0 1-4.5-4.5 L11 3.6a4.77 4.77 0 1 1 6.75 6.75 L11.6 16.9a3.18 3.18 0 0 1-4.5-4.5 L13.2 6.3",
   camera: "M3.5 7.6 A1.6 1.6 0 0 1 5.1 6 H6.9 L8.1 4.1 H11.9 L13.1 6 H14.9 A1.6 1.6 0 0 1 16.5 7.6 V14.9 A1.6 1.6 0 0 1 14.9 16.5 H5.1 A1.6 1.6 0 0 1 3.5 14.9 Z M10 13.4 a2.8 2.8 0 1 0 0-5.6 a2.8 2.8 0 0 0 0 5.6",
@@ -184,6 +199,25 @@ export function ChatPage({ chat, mood, pulse, speak, stopSpeech, callActive, hal
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [thoughtsOpen, setThoughtsOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  // Search's landing (v34): the matched bubble wears a violet
+  // highlight while highlightId names it — real state, cleared
+  // by its timer — and a pending jump waits for the target
+  // bubble to report its laid-out position (each bubble records
+  // its own offset as it renders; a freshly opened thread's
+  // bubbles report as they mount). While a jump is pending the
+  // page's usual settle-at-the-end is suppressed, so the landing
+  // is the last word.
+  const [highlightId, setHighlightId] = useState<string | null>(null);
+  const bubbleOffsets = useRef(new Map<string, number>());
+  const pendingJump = useRef<string | null>(null);
+  const jumpTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const highlightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // A landing's guard window: the highlight's own border makes
+  // the content breathe once after the scroll, and the list's
+  // settle-at-the-end must not answer that breath. For a short
+  // window after a landing, it does not.
+  const landedUntil = useRef(0);
   const [facing, setFacing] = useState<CameraType | null>(null);
   const [muted, setMuted] = useState(false);
   const [silenced, setSilenced] = useState(false);
@@ -194,6 +228,7 @@ export function ChatPage({ chat, mood, pulse, speak, stopSpeech, callActive, hal
 
   useEffect(() => {
     if (messages.length === 0) return;
+    if (pendingJump.current || Date.now() < landedUntil.current) return;
     const frame = requestAnimationFrame(() => scroll.current?.scrollToEnd({ animated: false }));
     return () => cancelAnimationFrame(frame);
   }, [messages]);
@@ -249,6 +284,9 @@ export function ChatPage({ chat, mood, pulse, speak, stopSpeech, callActive, hal
     setHistoryOpen(false);
     stopSpeech();
     onEndCall();
+    // The old thread's measured offsets die with it — the new
+    // thread's bubbles report their own as they render.
+    bubbleOffsets.current.clear();
     if (id) chat.select(id);
     else chat.start();
   };
@@ -262,8 +300,76 @@ export function ChatPage({ chat, mood, pulse, speak, stopSpeech, callActive, hal
       return;
     }
     Keyboard.dismiss();
+    setSearchOpen(false);
     setThoughtsOpen(true);
     stream.markAllSeen();
+  };
+
+  // Search, from the bar (v34): one sheet at a time — opening
+  // search folds the thoughts panel away. The sheet's own input
+  // raises the keyboard; the page's keyboard law sizes the
+  // sheet above it.
+  const toggleSearch = () => {
+    if (searchOpen) {
+      setSearchOpen(false);
+      return;
+    }
+    setThoughtsOpen(false);
+    setSearchOpen(true);
+  };
+
+  // The landing: scroll to the matched bubble's measured offset
+  // (a breath of room above it, so it lands under her eyes, not
+  // under the bar) and light it until its moment passes.
+  const landOnMessage = (messageId: string, offset: number) => {
+    pendingJump.current = null;
+    landedUntil.current = Date.now() + 900;
+    if (jumpTimer.current) { clearTimeout(jumpTimer.current); jumpTimer.current = null; }
+    scroll.current?.scrollTo({ y: Math.max(0, offset - 110), animated: !reducedMotion });
+    setHighlightId(messageId);
+    if (highlightTimer.current) clearTimeout(highlightTimer.current);
+    highlightTimer.current = setTimeout(() => setHighlightId(null), 2600);
+  };
+
+  // Every bubble reports its laid-out position as it renders;
+  // when the report belongs to a pending jump, the jump lands.
+  const noteBubbleOffset = (messageId: string, offset: number) => {
+    bubbleOffsets.current.set(messageId, offset);
+    if (pendingJump.current === messageId) landOnMessage(messageId, offset);
+  };
+
+  // A tapped search result: the sheet closes, its thread opens
+  // (the drawer's own changing of the guard — speech stops, a
+  // live call ends — when it is a different thread), and the
+  // list lands on the matched message. If the bubble's offset
+  // is already measured, the landing is immediate; if the
+  // thread was just opened, its bubbles report as they mount
+  // and the landing follows. Should no report arrive — a
+  // safeguard, not an expectation — the jump gives up its
+  // claim and the list settles at its end, the thread open,
+  // the highlight still on the message it names.
+  const pickSearchResult = (threadId: string, messageId: string | null) => {
+    setSearchOpen(false);
+    Keyboard.dismiss();
+    if (messageId) {
+      pendingJump.current = messageId;
+      setHighlightId(messageId);
+      if (highlightTimer.current) clearTimeout(highlightTimer.current);
+      highlightTimer.current = setTimeout(() => setHighlightId(null), 2600);
+      if (jumpTimer.current) clearTimeout(jumpTimer.current);
+      jumpTimer.current = setTimeout(() => {
+        if (pendingJump.current === messageId) {
+          pendingJump.current = null;
+          scroll.current?.scrollToEnd({ animated: false });
+        }
+      }, 1200);
+    }
+    if (threadId !== chat.active?.id) {
+      changeConversation(threadId);
+    } else if (messageId) {
+      const offset = bubbleOffsets.current.get(messageId);
+      if (offset !== undefined) landOnMessage(messageId, offset);
+    }
   };
 
   // A tapped thought becomes the topic under discussion: the
@@ -342,13 +448,12 @@ export function ChatPage({ chat, mood, pulse, speak, stopSpeech, callActive, hal
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={speaking ? "Stop reading" : "Read aloud"}
-            accessibilityState={{ disabled: messages.length === 0 || silenced, selected: speaking }}
-            disabled={messages.length === 0 || silenced}
-            onPress={speaking ? stopSpeech : () => lastMessage && speak(lastMessage.text)}
-            style={({ pressed }) => [styles.slot, styles.slotFunnel, pressed && styles.pressed]}
+            accessibilityLabel="Search chats"
+            accessibilityState={{ expanded: searchOpen }}
+            onPress={toggleSearch}
+            style={({ pressed }) => [styles.slot, styles.slotSearch, pressed && styles.pressed]}
           >
-            <Icon d={GLYPHS.funnel} size={25} color={speaking ? PURPLE_SOFT : "#F2F3F5"} width={1.6} />
+            <Icon d={GLYPHS.search} size={24} color={searchOpen ? PURPLE_SOFT : "#F2F3F5"} width={1.6} />
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -402,7 +507,7 @@ export function ChatPage({ chat, mood, pulse, speak, stopSpeech, callActive, hal
         ref={scroll}
         style={styles.window}
         contentContainerStyle={styles.windowContent}
-        onContentSizeChange={() => { if (messages.length > 0 && !speaking) scroll.current?.scrollToEnd({ animated: false }); }}
+        onContentSizeChange={() => { if (messages.length > 0 && !speaking && !pendingJump.current && Date.now() >= landedUntil.current) scroll.current?.scrollToEnd({ animated: false }); }}
         keyboardShouldPersistTaps="handled"
       >
         {messages.length === 0 && !callActive && (
@@ -413,7 +518,11 @@ export function ChatPage({ chat, mood, pulse, speak, stopSpeech, callActive, hal
         {messages.map(message => {
           const hers = message.from === "lucy";
           return (
-            <View key={message.id} style={[styles.bubble, hers ? styles.bubbleLucy : styles.bubbleOwner]}>
+            <View
+              key={message.id}
+              onLayout={event => noteBubbleOffset(message.id, event.nativeEvent.layout.y)}
+              style={[styles.bubble, hers ? styles.bubbleLucy : styles.bubbleOwner, message.id === highlightId && styles.bubbleHighlight]}
+            >
               <View style={styles.bubbleInner}>
                 <Text style={[styles.messageText, hers ? styles.messageTextLucy : styles.messageTextOwner]}>{message.text}</Text>
                 <Text style={[styles.messageTime, hers ? styles.messageTimeLucy : styles.messageTimeOwner]}>{softTime(message.time)}</Text>
@@ -484,11 +593,27 @@ export function ChatPage({ chat, mood, pulse, speak, stopSpeech, callActive, hal
         />
       )}
 
+      {searchOpen && (
+        <SearchChatsPanel
+          threads={chat.threads}
+          reducedMotion={reducedMotion}
+          top={134}
+          bottomInset={keyboardHeight}
+          onClose={() => setSearchOpen(false)}
+          onPick={pickSearchResult}
+        />
+      )}
+
       {historyOpen && (
         <HistoryDrawer
           threads={chat.threads}
           activeId={chat.active?.id}
           reducedMotion={reducedMotion}
+          readAloud={{
+            speaking,
+            disabled: messages.length === 0 || silenced,
+            onToggle: () => { if (speaking) stopSpeech(); else if (lastMessage) speak(lastMessage.text); },
+          }}
           onClose={() => setHistoryOpen(false)}
           onCreate={() => changeConversation()}
           onSelect={changeConversation}
@@ -521,7 +646,7 @@ const styles = StyleSheet.create({
   },
   slotChats: { left: 14 },
   slotThoughts: { left: "25%" },
-  slotFunnel: { right: "25%" },
+  slotSearch: { right: "25%" },
   slotPhone: { right: 14 },
   // The badge: a small violet dot at the stream button's upper
   // edge while unviewed thoughts wait. Real state from the
@@ -573,6 +698,13 @@ const styles = StyleSheet.create({
   bubbleLucy: {
     alignSelf: "flex-start", backgroundColor: "#161A22",
     borderWidth: 1, borderColor: "rgba(240,244,250,0.08)",
+  },
+  // Search's landing light (v34): while a bubble is the matched
+  // one, it wears a violet edge and a soft halo — real state
+  // with a timer, gone when its moment passes.
+  bubbleHighlight: {
+    borderWidth: 1.5, borderColor: PURPLE_SOFT,
+    boxShadow: "0 0 18px rgba(139,92,246,0.55)",
   },
   bubbleInner: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end" },
   messageText: { flexShrink: 1, fontSize: 16.5, lineHeight: 22 },
