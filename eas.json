@@ -1,11 +1,1 @@
-{
-  "build": {
-    "preview": {
-      "distribution": "internal",
-      "channel": "preview",
-      "ios": {
-        "simulator": false
-      }
-    }
-  }
-}
+{"build":{"development":{"developmentClient":true,"distribution":"internal"},"preview":{"channel":"preview","distribution":"internal","ios":{"simulator":false}}}}
