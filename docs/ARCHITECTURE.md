@@ -6,11 +6,56 @@ Lucy-Looped is a standalone interface prototype. It must not connect to Lucy's a
 
 ## Current module boundaries
 
-### App shell — `App.tsx`
+### App shell: `App.tsx`
 
-Owns the four top-level tabs and ephemeral screen state. It composes the Ecosystem, Chat, Presence, and Controls experiences. It does not own any backend client.
+Loads the fonts (Inter and JetBrains Mono), shows the door, and owns the header, the tab bar and the sheets. The header carries Lucy's presence (it opens the Override sheet), Pause, and the press-and-hold STOP. When she is stopped or paused, a banner sits under the header on every tab until you lift or resume it. It does not own any backend client.
 
-### Domain data — `src/data/ecosystem.ts`
+### The house boundary: `src/link/house.tsx`
+
+One typed boundary for everything the app shows and does: her presence, the Override, cards waiting on your word, drafts, chat, her records, the Orders, the corpus counts, guest mode and the rest. `useLocalHouse` keeps it all as sample data in memory and every action only changes that memory. A real connection would replace it with a client of the same shape, and only after its own design, security review and explicit authorization.
+
+Her charter's words, her mothers' names and her records never live in this repository. The preview carries their structure and numbers only, and every screen that shows them is marked "Sample".
+
+### Screens: `src/screens/`
+
+- `Her.tsx`: the orbit hero (Lucy in her porthole, a tilted orbit with tappable satellites that open a frosted popover), day stats, the 24-hour day scrubber, the status strip, cards waiting on your word, tonight's reflection, her three hours, the morning report and this day in your years.
+- `Talk.tsx`: local chat with drafts (use, edit, drop), quick, deep and speechwriter modes, guest mode, the corpus inbox sheet, and the call preview.
+- `Mind.tsx`: the live fractal, the region pills and depth control, the subject atlas, its search and the relationship map.
+- `Mother.tsx`: the gate, the Override with its event timeline, and nine rooms: your word, her records, the Orders, the charter, her mothers, the examiners, the clauses, her growth and what was set aside.
+- `House.tsx`: her controls, your corpus, your rules, keys and guests, safety and the rooms.
+
+### The kit: `src/ui/`
+
+- `kit.tsx` holds every shared piece: `Glass` panes (blur, a smoked fill, a 1 px edge and a top sheen), buttons, pills, chips, toggles, tick `Meter`s and `Ring` gauges, `Stat`s, `DotMatrix`, `DayScrubber`, `Steps`, `StatusStrip`, `Sheet` and `HoldButton`.
+- `atmosphere.tsx` draws the room: a deep gradient, two lamp glows (one flickers, one drifts), soft bokeh, a faint dot grid and a vignette. It also exports `useReducedMotion`, which every moving piece follows.
+- `lucy.tsx` draws Lucy's porthole, a capsule two parts wide to three tall with a glow in her presence colour. It shows her private clip when one is installed, or the drawn bubble (a thin-film rim, a pearl glow and rising bubbles) when not.
+
+### Design tokens: `src/theme/tokens.ts`
+
+Colours, type, radii and the four moods. A mood sets the room's colours and the two lamps; the ember accent stays the same in all of them. The moods follow local time: morning 05:00 to 10:00, day 10:00 to 16:00, golden 16:00 to 20:00, night after that.
+
+- Ember (`#FF8A3D`) marks anything you press. It is never used for a status.
+- Good, warning and critical are kept for state, and each always appears with an icon and a word.
+- Numerals use Inter ExtraLight; labels use JetBrains Mono in capitals with wide tracking.
+
+### The live fractal: `src/fractal/`
+
+`mandelbulb.ts` is a GLSL ES 1.00 ray marcher (up to 120 march steps, 24 soft-shadow steps, ambient occlusion). It is coloured by how far each point sits from the centre: garnet and crimson in the hollows, pine to green up the walls, blush to cream on the florets, with a rose sheen from the orbit trap. Colours are written in sRGB and converted to linear light in the shader.
+
+`Fractal.tsx` runs it through `expo-gl`:
+- Each region has its own power (mind 8, world 6, creation 4, identity 7, knowledge 9), so each has its own shape.
+- Depth 1 to 4 maps to 1, 2, 4 and 8 iterations.
+- It draws at part resolution (half on phones, three quarters on the web) and the view scales it up.
+- It redraws only when something changed. The slow turn is held to about 30 frames a second, and a dragging finger gets every frame.
+- It turns on its own only while she is running and the phone has not asked for less motion.
+- Screen readers get it as an adjustable element with turn-left and turn-right actions.
+- If WebGL is missing or the shader does not compile, the flat `FractalRegion` drawing stands in.
+
+### The likeness slot: `metro.config.js`, `src/her/`, `scripts/her-clip.cjs`
+
+`@lucy/her` resolves to `private/her.ts` when it exists and to `src/her/none.ts` (no clip) when it does not; `tsconfig.json` points type checks at `none.ts`. `npm run her -- <clip>` copies a clip into `private/` and writes `private/her.ts`; `--remove` deletes both. `private/` is git-ignored. `expo-video` is configured with background playback and picture-in-picture turned off, so the clip adds no background modes or services.
+
+### Domain data: `src/data/ecosystem.ts`
 
 Defines the five top-level regions and recursive concept trees. A concept has a stable ID, label, explanatory description, and child concepts. Region-level connections are explicit IDs rather than inferred from display order.
 
@@ -21,34 +66,30 @@ Traversal helpers:
 
 The content model is independent of the renderer. Future persistence or data-source work should preserve that separation.
 
-### Visual renderer — `src/components/FractalRegion.tsx`
+### Atlas renderers: `src/components/`
 
-Uses a data-driven relationship map in `EcosystemMap.tsx`. Nodes and edges are generated from the selected concept's actual parent-child structure; selecting a node navigates to that concept, and the map renders two semantic levels. The silhouette renderer in `FractalRegion.tsx` is mounted above the map as the region hero in the fractal field card, and the fractal depth control (1 to 4) drives its branching growth.
-
-The current visual is a first procedural layer, not a finished spatial knowledge engine. The next iteration should separate:
-1. Semantic graph layout.
-2. Subject-specific geometry templates.
-3. Branch generation and level-of-detail.
-4. Gesture and hit-target mapping.
-5. Rendering and animation.
+`EcosystemMap.tsx` draws a data-driven relationship map: nodes and edges come from the selected concept's actual parent-child structure, selecting a node navigates to that concept, and the map renders two semantic levels. `FractalRegion.tsx` draws each region's procedural silhouette; it is the fallback for the live fractal.
 
 ## Interaction model
 
-- Selecting a top-level region resets the selected concept.
-- Selecting a concept reveals its children.
-- “Up one level” follows the concept tree's parent relationship.
+- STOP is press and hold (1.1 seconds, a ring filling under your thumb). With a screen reader on, it asks once instead. Lifting STOP always asks once.
+- Pause is one tap and is disabled while she is stopped. While stopped or paused, the Override's timeline becomes an event log with the time it happened.
+- The step timeline lays out side by side when every step has room for its longest word, and one under another when it does not.
+- The day scrubber covers 24 hours and snaps to 15 minutes. It shows her night, her play hours and therapy, with a marker for now.
+- Selecting a top-level region resets the selected concept. Selecting a concept reveals its children, and "Up one level" follows the tree's parent relationship.
 - Connected regions are navigable links, not duplicated concept data.
 - Search indexes concept labels and descriptions across all regions, ranks exact and label matches ahead of description matches, and returns direct navigation targets.
-- Breadcrumbs let the user jump directly to any ancestor or back to the region root.
-- The time-of-day palette refreshes once per minute and immediately when the app returns to the foreground. All four phases are dark Night Garden variants; the phase changes the garden's hue and glow, never its darkness.
-- The local chat preview retains at most 100 recent messages per app session. Its composer is pinned below the message list, and the list scrolls to the newest message on arrival.
-- Fractal depth runs from 1 to 4 to keep rendering predictable.
+- The time-of-day mood refreshes once per minute and immediately when the app returns to the foreground.
+- The local chat preview keeps at most 100 recent messages per app session. Its composer is pinned below the message list, and the list scrolls to the newest message on arrival.
+- Haptics confirm presses, warnings and completed actions. They use the phone's own vibration and nothing else.
 
 ## Privacy and safety requirements
 
 - Presence switches are presentation state only. They must not imply that a sensor is active.
 - Chat is explicitly local-only and must not be described as connected to Lucy.
+- The call screen is a preview. It requests no microphone, camera or screen access.
 - Rooms are descriptive placeholders; no commands are sent to physical or software systems.
+- Her clip stays in `private/`. Do not commit it, and do not commit anything else from that folder.
 - Any future integration requires a separately reviewed interface, explicit user authorization, scoped permissions, and clear status feedback.
 - Do not commit credentials, tokens, personal data, or private runtime configuration.
 
@@ -58,17 +99,19 @@ The current visual is a first procedural layer, not a finished spatial knowledge
 2. Run `npm run typecheck`.
 3. Run `npm run check:ecosystem` to verify concept IDs, ancestry, search index coverage, and reciprocal region connections.
 4. Run `npx expo-doctor`.
-5. Run `npx expo start` and test on a physical iPhone in Expo Go.
-6. Test small and large screen sizes, keyboard behavior, tab switching, ranked search, breadcrumbs, parent navigation, accessibility labels, and all switches.
-7. Inspect performance at maximum fractal depth.
-8. Confirm the app remains disconnected from all Lucy services.
+5. Run `git status --ignored` and confirm `private/` shows as ignored and nothing from it is staged.
+6. Run `npx expo start` and test on a physical iPhone in Expo Go.
+7. Test small and large screen sizes, keyboard behavior, tab switching, ranked search, breadcrumbs, parent navigation, accessibility labels, reduced motion, and all switches.
+8. Inspect the fractal's frame rate at depth 4 while dragging, and confirm the flat drawing appears when WebGL is unavailable.
+9. Confirm the app remains disconnected from all Lucy services.
 
 ## Known limitations in this build
 
 - The atlas is a finite curated concept tree, not an infinite or AI-generated knowledge graph.
-- Branching forms are procedurally drawn but do not yet encode the full semantic topology of the concept graph.
-- The map now draws real parent-child relationships and supports node selection, but it is a compact two-level radial view rather than a full spatial/fractal knowledge universe. Cross-links between individual concepts, pan/zoom, and deeper graph navigation remain future stages.
+- The live fractal shows each region's character, not the semantic topology of its concept graph.
+- The relationship map is a compact two-level radial view. Cross-links between individual concepts, pan and zoom, and deeper graph navigation remain future stages.
 - Chat does not communicate with an AI service.
 - Presence switches do not access device sensors.
 - Room controls are informational only.
-- The Night Garden palette uses local device time, not live weather, geolocation, or real window/city data.
+- The Mother gate opens with a tap; it is not real authentication.
+- The moods use local device time, not live weather, geolocation, or real window or city data.

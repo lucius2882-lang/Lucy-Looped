@@ -11,14 +11,26 @@ type Props = {
   onSelect: (id: string) => void;
 };
 
-type Point = { id: string; label: string; x: number; y: number; level: number };
+type Point = { id: string; label: string; x: number; y: number; level: number; angle: number };
 
 const WIDTH = 360;
 const HEIGHT = 280;
 const CENTER = { x: 180, y: 132 };
 
-function shortLabel(value: string): string {
-  return value.length > 15 ? `${value.slice(0, 13)}…` : value;
+function shortLabel(value: string, max = 15): string {
+  return value.length > max ? `${value.slice(0, max - 2).trimEnd()}…` : value;
+}
+
+const INK = "#F8F2E9", INK_SOFT = "#DCD3C6", MUTED = "#A69D90", HALO = "#0C0B10";
+
+/** Where a label sits: leaves on the sides read outward from the node, so neighbours never pile up on each other. */
+function placeLabel(p: Point) {
+  const cos = Math.cos(p.angle), sin = Math.sin(p.angle);
+  if (p.level === 2 && Math.abs(cos) > 0.2) {
+    return { x: p.x + (cos > 0 ? 10 : -10), y: p.y + 3, anchor: (cos > 0 ? "start" : "end") as "start" | "end" };
+  }
+  const above = p.level === 1 ? p.y < CENTER.y : sin < 0;
+  return { x: p.x, y: p.y + (above ? (p.level === 1 ? -15 : -11) : (p.level === 1 ? 22 : 17)), anchor: "middle" as const };
 }
 
 export function EcosystemMap({ region, rootLabel, children, depth, onSelect }: Props) {
@@ -33,7 +45,7 @@ export function EcosystemMap({ region, rootLabel, children, depth, onSelect }: P
         x: CENTER.x + Math.cos(angle) * 61,
         y: CENTER.y + Math.sin(angle) * 61,
       };
-      points.push({ id: child.id, label: child.label, ...parent, level: 1 });
+      points.push({ id: child.id, label: child.label, ...parent, level: 1, angle });
       edges.push({ from: CENTER, to: parent, key: `root-${child.id}` });
 
       if (visibleDepth < 2 || child.children.length === 0) return;
@@ -44,10 +56,10 @@ export function EcosystemMap({ region, rootLabel, children, depth, onSelect }: P
           : ((leafIndex / (child.children.length - 1)) - 0.5) * spread;
         const leafAngle = angle + offset;
         const point = {
-          x: CENTER.x + Math.cos(leafAngle) * 116,
-          y: CENTER.y + Math.sin(leafAngle) * 103,
+          x: CENTER.x + Math.cos(leafAngle) * 104,
+          y: CENTER.y + Math.sin(leafAngle) * 100,
         };
-        points.push({ id: leaf.id, label: leaf.label, ...point, level: 2 });
+        points.push({ id: leaf.id, label: leaf.label, ...point, level: 2, angle: leafAngle });
         edges.push({ from: parent, to: point, key: `${child.id}-${leaf.id}` });
       });
     });
@@ -76,7 +88,9 @@ export function EcosystemMap({ region, rootLabel, children, depth, onSelect }: P
         })}
         <Circle cx={CENTER.x} cy={CENTER.y} r="27" fill={region.color} fillOpacity="0.12" stroke={region.color} strokeOpacity="0.72" strokeWidth="1.5" />
         <Circle cx={CENTER.x} cy={CENTER.y} r="4" fill={region.color} />
-        <SvgText x={CENTER.x} y={CENTER.y + 43} fontSize="10" fill="#9DB4A6" textAnchor="middle">{shortLabel(rootLabel)}</SvgText>
+        <SvgText x={CENTER.x} y={CENTER.y + 43} fontSize="10" fontFamily="Inter_600SemiBold" stroke={HALO} strokeWidth={3}
+          strokeLinejoin="round" fill={HALO} textAnchor="middle">{shortLabel(rootLabel, 18)}</SvgText>
+        <SvgText x={CENTER.x} y={CENTER.y + 43} fontSize="10" fontFamily="Inter_600SemiBold" fill={INK_SOFT} textAnchor="middle">{shortLabel(rootLabel, 18)}</SvgText>
         {graph.points.map(point => (
           <React.Fragment key={point.id}>
             <Circle
@@ -91,17 +105,20 @@ export function EcosystemMap({ region, rootLabel, children, depth, onSelect }: P
               accessible
               accessibilityLabel={`Open ${point.label}`}
             />
-            <SvgText
-              x={point.x}
-              y={point.y + (point.y < CENTER.y ? -14 : 21)}
-              fontSize={point.level === 1 ? 9.5 : 8}
-              fontWeight={point.level === 1 ? "600" : "400"}
-              fill="#C2D2C6"
-              textAnchor="middle"
-              onPress={() => onSelect(point.id)}
-            >
-              {shortLabel(point.label)}
-            </SvgText>
+            {(() => {
+              const at = placeLabel(point);
+              const text = shortLabel(point.label, point.level === 1 ? 17 : 14);
+              const font = point.level === 1 ? "Inter_600SemiBold" : "Inter_500Medium";
+              const size = point.level === 1 ? 9.5 : 8;
+              return (
+                <>
+                  <SvgText x={at.x} y={at.y} fontSize={size} fontFamily={font} textAnchor={at.anchor}
+                    stroke={HALO} strokeWidth={3} strokeLinejoin="round" fill={HALO}>{text}</SvgText>
+                  <SvgText x={at.x} y={at.y} fontSize={size} fontFamily={font} textAnchor={at.anchor}
+                    fill={point.level === 1 ? INK : MUTED} onPress={() => onSelect(point.id)}>{text}</SvgText>
+                </>
+              );
+            })()}
           </React.Fragment>
         ))}
       </Svg>

@@ -35,3 +35,6 @@ Thumbs.db
 
 # Test output
 coverage/
+
+# Her clip and anything else private to this machine (see scripts/her-clip.cjs)
+private/
