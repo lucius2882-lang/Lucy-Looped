@@ -69,7 +69,7 @@ Start Expo:
 npx expo start
 ```
 
-Open Expo Go on an iPhone and scan the QR code. Press `w` to open the same app in a browser at phone size. Run the source checks:
+Open the iPhone camera and scan the QR code; it opens the app in Expo Go. No Expo account is needed, and the phone and the computer must be on the same Wi-Fi (or run `npx expo start --tunnel`). The app is on Expo SDK 58, the SDK the App Store's Expo Go opens; if Expo Go says the project is incompatible, update Expo Go. Press `w` to open the same app in a browser at phone size. Run the source checks:
 
 ```bash
 npm run typecheck

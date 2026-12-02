@@ -15,7 +15,7 @@ export function Talk({ mood, bottom }: { mood: Mood; bottom: number }) {
   const [attach, setAttach] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [editText, setEditText] = useState("");
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [fadeTop, setFadeTop] = useState(0);
   const send = () => { const v = text.trim(); if (!v) return; act.say(v); setText(""); };
   const MODES: Array<{ id: Mode; label: string }> = [{ id: "quick", label: "Quick" }, { id: "deep", label: "Deep" }, { id: "speech", label: "Speechwriter" }];
