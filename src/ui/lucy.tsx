@@ -139,7 +139,7 @@ function Portrait({ look, size, focus, moving, clock, voice }: {
       {look.poster !== undefined && <Image source={look.poster} style={StyleSheet.absoluteFill} />}
       <VideoView player={player} style={{ position: "absolute", left: 0, top: 0, width: q, height: q }} contentFit="cover"
         nativeControls={false} surfaceType="textureView" fullscreenOptions={{ enable: false }} allowsPictureInPicture={false}
-        pointerEvents="none" />
+        playsInline pointerEvents="none" />
       {m && (
         <Animated.View style={{
           position: "absolute", left: m.x * q, top: m.y * q, width: m.w * q, height: m.h * q, overflow: "hidden", opacity: show,

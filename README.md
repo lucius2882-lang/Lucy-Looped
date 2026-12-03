@@ -33,6 +33,8 @@ A look folder holds `her-look.mp4` (a square clip that loops) and `look.json` (w
 
 Restart with `npx expo start --clear` after any of these. `metro.config.js` resolves `@lucy/her` to `private/her.ts` when that file exists and to `src/her/none.ts` when it does not, so a fresh clone builds without her look. The clip plays muted and on a loop, with no controls, and it pauses when she is paused or stopped or when the phone asks for reduced motion.
 
+A web export (`npx expo export -p web`) carries whatever look is installed, and its clip plays inline in a phone's browser. Serve one only behind a lock that a server checks on every request, never as open files.
+
 ## Important boundaries
 
 - Chat messages are held only in local component state and are not sent to a service.
