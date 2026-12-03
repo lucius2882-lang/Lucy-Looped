@@ -18,8 +18,8 @@ Her charter's words, her mothers' names and her records never live in this repos
 
 ### Screens: `src/screens/`
 
-- `Her.tsx`: the orbit hero (Lucy in her porthole, a tilted orbit with tappable satellites that open a frosted popover), day stats, the 24-hour day scrubber, the status strip, cards waiting on your word, tonight's reflection, her three hours, the morning report and this day in your years.
-- `Talk.tsx`: local chat with drafts (use, edit, drop), quick, deep and speechwriter modes, guest mode, the corpus inbox sheet, and the call preview.
+- `Her.tsx`: the orbit hero (Lucy in her bubble, who greets you once the gate is open and says the next line when tapped, with a caption; a tilted orbit with tappable satellites that open a frosted popover), day stats, the 24-hour day scrubber, the status strip, cards waiting on your word, tonight's reflection, her three hours, the morning report and this day in your years.
+- `Talk.tsx`: local chat with drafts (use, edit, drop), quick, deep and speechwriter modes, guest mode, the corpus inbox sheet, and the call preview, where she speaks each line with captions.
 - `Mind.tsx`: the live fractal, the region pills and depth control, the subject atlas, its search and the relationship map.
 - `Mother.tsx`: the gate, the Override with its event timeline, and nine rooms: your word, her records, the Orders, the charter, her mothers, the examiners, the clauses, her growth and what was set aside.
 - `House.tsx`: her controls, your corpus, your rules, keys and guests, safety and the rooms.
@@ -28,7 +28,8 @@ Her charter's words, her mothers' names and her records never live in this repos
 
 - `kit.tsx` holds every shared piece: `Glass` panes (blur, a smoked fill, a 1 px edge and a top sheen), buttons, pills, chips, toggles, tick `Meter`s and `Ring` gauges, `Stat`s, `DotMatrix`, `DayScrubber`, `Steps`, `StatusStrip`, `Sheet` and `HoldButton`.
 - `atmosphere.tsx` draws the room: a deep gradient, two lamp glows (one flickers, one drifts), soft bokeh, a faint dot grid and a vignette. It also exports `useReducedMotion`, which every moving piece follows.
-- `lucy.tsx` draws Lucy's porthole, a capsule two parts wide to three tall with a glow in her presence colour. It shows her private clip when one is installed, or the drawn bubble (a thin-film rim, a pearl glow and rising bubbles) when not.
+- `lucy.tsx` draws Lucy round, in a bubble with a thin-film rim, a glow in her presence colour, and rings that leave the bubble while she speaks. With her private look installed it plays her clip: all of her when the bubble is big enough to see her, and her face in the smallest places. While she speaks it draws her mouth over the clip from the look's mouth sheet, and if the look has a path, the mouth follows her head, read from the clip's clock every frame. Without her look it draws the bubble (a pearl that brightens as she speaks, and rising bubbles). `LucyFace` is her face for the header and chat. When she is paused or stopped she holds still and says nothing.
+- `speech.ts` turns a line into mouth shapes timed like speech (about thirteen letters a second, with breaths at commas and full stops). It reads the words, not a voice: there is no audio, and nothing listens. It drives only animated values, so nothing re-renders as her mouth moves.
 
 ### Design tokens: `src/theme/tokens.ts`
 
@@ -53,7 +54,7 @@ Colours, type, radii and the four moods. A mood sets the room's colours and the 
 
 ### The likeness slot: `metro.config.js`, `src/her/`, `scripts/her-clip.cjs`
 
-`@lucy/her` resolves to `private/her.ts` when it exists and to `src/her/none.ts` (no clip) when it does not; `tsconfig.json` points type checks at `none.ts`. `npm run her -- <clip>` copies a clip into `private/` and writes `private/her.ts`; `--remove` deletes both. `private/` is git-ignored. `expo-video` is configured with background playback and picture-in-picture turned off, so the clip adds no background modes or services.
+`@lucy/her` resolves to `private/her.ts` when it exists and to `src/her/none.ts` (no look) when it does not; `tsconfig.json` points type checks at `none.ts`, and `src/her/types.ts` gives the shape of a look. `npm run her -- <look folder>` copies a look (its clip, poster and mouth sheet, with `look.json` checked number by number, including the mouth's path if there is one) into `private/` and writes `private/her.ts`; `npm run her -- <clip>` does the same for a bare clip; `--remove` deletes what it put there. `private/` is git-ignored. `expo-video` is configured with background playback and picture-in-picture turned off, so the clip adds no background modes or services.
 
 ### Domain data: `src/data/ecosystem.ts`
 

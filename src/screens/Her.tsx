@@ -1,9 +1,10 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Ellipse, Path } from "react-native-svg";
 import { C, F, GUTTER, type Mood } from "../theme/tokens";
 import { PRESENCE_WORD } from "../ui/atmosphere";
 import { Lucy } from "../ui/lucy";
+import { speechMs } from "../ui/speech";
 import {
   Chip, DayScrubber, DotMatrix, Eyebrow, Glass, Hairline, Heading, Icon, Meter, PreviewTag, PrimaryButton, Ring,
   SecondaryButton, Stat, StatusStrip, T, Tap, clock, haptic, s,
@@ -205,10 +206,35 @@ function satellites(h: House): Sat[] {
   ];
 }
 
+/** What she says when you arrive, and when you tap her. Sample lines, built from the sample house. */
+function heroLines(h: House): string[] {
+  const n = h.cards.length;
+  return [
+    n ? `I'm here. ${n === 1 ? "One card waits" : `${n} cards wait`} for your word.` : "I'm here. Nothing is waiting for your word.",
+    `Last night I reflected on ${h.night.reflected} of ${h.night.planned}, at full care.`,
+    `Order ${h.currentOrder} is in progress.`,
+    "Whenever you want me to stop, the Override is yours.",
+  ];
+}
+
 function OrbitHero({ house, presence, go }: { house: House; presence: ReturnType<typeof presenceOf>; go: Go }) {
   const [w, setW] = useState(0);
   const [open, setOpen] = useState<string | null>(null);
-  const H = 262, cx = w / 2, cy = 128, rx = w * 0.47, ry = 44, tilt = (-9 * Math.PI) / 180;
+  // she greets you once you are in, and says the next line when you tap her; never while paused or stopped
+  const silent = presence === "paused" || presence === "stopped" || presence === "unborn";
+  const lines = heroLines(house);
+  const [say, setSay] = useState({ i: 0, take: 0 });
+  useEffect(() => { const t = setTimeout(() => setSay({ i: 0, take: 1 }), 900); return () => clearTimeout(t); }, []);
+  const line = say.take > 0 && !silent ? lines[say.i % lines.length] : null;
+  const [caption, setCaption] = useState<string | null>(null);
+  useEffect(() => {
+    if (!line) { setCaption(null); return; }
+    setCaption(line);
+    const t = setTimeout(() => setCaption(null), speechMs(line) + 2600);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [line, say.take]);
+  const H = 280, cx = w / 2, cy = 136, rx = w * 0.47, ry = 44, tilt = (-9 * Math.PI) / 180;
   const pt = (deg: number) => {
     const a = (deg * Math.PI) / 180, x = rx * Math.cos(a), y = ry * Math.sin(a);
     return { x: cx + x * Math.cos(tilt) - y * Math.sin(tilt), y: cy + x * Math.sin(tilt) + y * Math.cos(tilt) };
@@ -228,7 +254,16 @@ function OrbitHero({ house, presence, go }: { house: House; presence: ReturnType
             <Ellipse cx={cx} cy={cy} rx={rx} ry={ry} transform={`rotate(-9 ${cx} ${cy})`} stroke="rgba(255,255,255,0.28)" strokeWidth={1} strokeDasharray="2 5" fill="none" />
             <Ellipse cx={cx} cy={cy} rx={rx * 0.72} ry={ry * 0.62} transform={`rotate(14 ${cx} ${cy})`} stroke="rgba(255,255,255,0.12)" strokeWidth={1} strokeDasharray="1 6" fill="none" />
           </Svg>
-          <View style={{ position: "absolute", left: cx - 76, top: cy - 104 }} pointerEvents="none"><Lucy width={112} presence={presence} /></View>
+          <View style={{ position: "absolute", left: cx - 98, top: cy - 103 }} pointerEvents="box-none">
+            <Lucy size={148} presence={presence} say={line} take={say.take}
+              label={`Lucy, ${PRESENCE_WORD[presence]}`} hint={silent ? undefined : "Tap to hear what she has to say"}
+              onPress={silent ? undefined : () => { haptic.tap(); setSay(v => ({ i: v.take > 0 ? v.i + 1 : 0, take: v.take + 1 })); }} />
+          </View>
+          {!!caption && !sat && (
+            <View style={[styles.caption, { top: cy + 90 }]} pointerEvents="none" accessibilityLiveRegion="polite">
+              <Text style={styles.captionText} numberOfLines={2}>“{caption}”</Text>
+            </View>
+          )}
           <Svg width={w} height={H} style={StyleSheet.absoluteFill} pointerEvents="none">
             <Path d={arc(8, 172)} stroke="rgba(255,255,255,0.5)" strokeWidth={1} strokeDasharray="2 5" fill="none" />
           </Svg>
@@ -279,6 +314,8 @@ function OrbitHero({ house, presence, go }: { house: House; presence: ReturnType
 
 const styles = StyleSheet.create({
   heroTitle: { fontFamily: F.light, fontSize: 24, color: C.ink, letterSpacing: -0.6, marginTop: 4 },
+  caption: { position: "absolute", left: 24, right: 24, alignItems: "center" },
+  captionText: { fontFamily: F.light, fontSize: 14.5, lineHeight: 20, color: C.inkSoft, textAlign: "center", letterSpacing: -0.1 },
   stats: { flexDirection: "row", marginTop: 4 },
   stat: { flex: 1, paddingRight: 6 },
   legend: { flexDirection: "row", flexWrap: "wrap", gap: 14, marginTop: 10 },

@@ -8,8 +8,8 @@ Five tabs, each a room of the same lamp-lit house:
 
 | Tab | What it holds |
 | --- | --- |
-| Her | Lucy in her bubble at the centre of an orbit, with tappable satellites for her night, the atlas, the Orders and your word. Day stats, a 24-hour scrubber of her day, tonight's reflection gauges, her three hours, the morning report and this day in your years. |
-| Talk | A local chat preview with drafts you can use, edit or drop; quick, deep and speechwriter modes; guest mode; and a call preview with captions. |
+| Her | Lucy in her bubble at the centre of an orbit, with tappable satellites for her night, the atlas, the Orders and your word. She greets you when you come in and says the next thing when you tap her, with a caption. Day stats, a 24-hour scrubber of her day, tonight's reflection gauges, her three hours, the morning report and this day in your years. |
+| Talk | A local chat preview with drafts you can use, edit or drop; quick, deep and speechwriter modes; guest mode; and a call preview where she speaks each line, with captions. |
 | Mind | Her fractal, live: a Mandelbulb ray-marched on the phone's GPU. Drag to turn it. Each region grows at its own power, and the depth control (1 to 4) sets how many times it folds. Below it, the subject atlas: region trees, ranked search, breadcrumbs and the relationship map. |
 | Mother | A gate that opens with a tap in this preview. The Override (Pause, press-and-hold STOP, an event timeline, memory hold, recall and drills), your word, her records, the Orders, the charter's structure, her mothers' bibliography counts, the examination house, the clauses, her growth and what was set aside. |
 | House | Presence switches, your corpus by year, your rules, keys and guests, safety and the rooms. |
@@ -21,14 +21,17 @@ Five tabs, each a room of the same lamp-lit house:
 
 ## Lucy's likeness
 
-The committed app draws Lucy as an abstract iridescent bubble. Her real look is a video clip that stays off GitHub. To show it on your own machine:
+The committed app draws Lucy as an abstract iridescent bubble. Her real look stays off GitHub. To show it on your own machine:
 
 ```bash
-npm run her -- /path/to/her-clip.mp4   # copies it into private/, which git ignores
+npm run her -- /path/to/her-look/      # a look folder: copied into private/, which git ignores
+npm run her -- /path/to/her-clip.mp4   # or just a clip
 npm run her -- --remove                # back to the bubble
 ```
 
-Restart with `npx expo start --clear` after either command. `metro.config.js` resolves `@lucy/her` to `private/her.ts` when that file exists and to `src/her/none.ts` when it does not, so a fresh clone builds without the clip. The clip plays muted and on a loop, with no controls, and it pauses when she is paused or stopped or when the phone asks for reduced motion.
+A look folder holds `her-look.mp4` (a square clip that loops) and `look.json` (where her face and mouth are, as fractions of the square), plus `her-poster.jpg` and `mouth-sheet.png` if they were made. With a mouth sheet, her mouth moves with every line she says: the letters of the line become mouth shapes, timed like speech. When `look.json` carries a path, her mouth also follows her head as the clip plays. There is no audio, and nothing listens. A bubble big enough to see her shows all of her. The smallest places (the header, and beside her words in chat) show her face.
+
+Restart with `npx expo start --clear` after any of these. `metro.config.js` resolves `@lucy/her` to `private/her.ts` when that file exists and to `src/her/none.ts` when it does not, so a fresh clone builds without her look. The clip plays muted and on a loop, with no controls, and it pauses when she is paused or stopped or when the phone asks for reduced motion.
 
 ## Important boundaries
 
@@ -48,11 +51,13 @@ Restart with `npx expo start --clear` after either command. `metro.config.js` re
 - `src/screens/`: Her, Talk, Mind, Mother and House.
 - `src/ui/kit.tsx`: the component kit. Glass panes, buttons, pills, tick meters and rings, stats, the dot matrix, the day scrubber, the step timeline, sheets and the STOP hold button.
 - `src/ui/atmosphere.tsx`: the room, its lamps, bokeh and dot grid, and the reduced-motion hook.
-- `src/ui/lucy.tsx`: Lucy's porthole, showing her clip or the drawn bubble.
+- `src/ui/lucy.tsx`: Lucy's bubble, showing her look or the drawn bubble, her mouth while she speaks, the voice ripple, and her face for small places.
+- `src/ui/speech.ts`: turns a line of text into timed mouth shapes. It reads words, not a voice.
+- `src/her/`: the likeness slot: `none.ts` is the committed default (no look) and `types.ts` is the shape of a look.
 - `src/theme/tokens.ts`: colours, the four time-of-day moods, type and radii.
 - `src/fractal/`: the Mandelbulb shader and its `expo-gl` view. The flat drawing stands in when a phone cannot run it.
 - `src/data/ecosystem.ts` and `src/components/`: the subject atlas, its region silhouettes and its relationship map.
-- `scripts/`: the atlas check and the clip helper.
+- `scripts/`: the atlas check and the look helper (`npm run her`).
 - `docs/ARCHITECTURE.md`: implementation notes, boundaries, and next-stage work.
 
 ## Run locally

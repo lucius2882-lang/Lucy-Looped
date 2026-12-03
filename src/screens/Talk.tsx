@@ -3,9 +3,10 @@ import { Modal, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensio
 import { LinearGradient } from "expo-linear-gradient";
 import { C, EMBER, F, GUTTER, MOODS, R, type Mood } from "../theme/tokens";
 import { Atmosphere } from "../ui/atmosphere";
-import { Lucy } from "../ui/lucy";
+import { Lucy, LucyFace } from "../ui/lucy";
+import { speechMs } from "../ui/speech";
 import { Chip, Eyebrow, Glass, SecondaryButton, PrimaryButton, Headline, Icon, Pill, PreviewTag, Sheet, T, Tap, s } from "../ui/kit";
-import { useHouse, type Mode } from "../link/house";
+import { presenceOf, useHouse, type Mode } from "../link/house";
 
 export function Talk({ mood, bottom }: { mood: Mood; bottom: number }) {
   const { house, act } = useHouse();
@@ -60,7 +61,10 @@ export function Talk({ mood, bottom }: { mood: Mood; bottom: number }) {
           const draft = m.draft ? house.drafts.find(d => d.id === m.draft) : undefined;
           return (
             <View key={m.id} style={{ marginBottom: 14, alignItems: m.who === "you" ? "flex-end" : "flex-start" }}>
-              <Text style={[T.mono, { marginBottom: 5 }]}>{m.who === "you" ? "YOU" : "LUCY"} · {m.at}</Text>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 5 }}>
+                {m.who !== "you" && <LucyFace size={18} presence={presenceOf(house)} />}
+                <Text style={T.mono}>{m.who === "you" ? "YOU" : "LUCY"} · {m.at}</Text>
+              </View>
               {m.who === "you" ? (
                 <View style={[styles.bubble, styles.mine]}>
                   <Text style={[T.body, { color: "#141312" }]}>{m.text}</Text>
@@ -136,13 +140,31 @@ export function Talk({ mood, bottom }: { mood: Mood; bottom: number }) {
         </View>
       </Sheet>
 
-      <Call visible={call} onEnd={() => setCall(false)} onlyMyVoice={house.call.onlyMyVoice} />
+      <Call visible={call} onEnd={() => setCall(false)} onlyMyVoice={house.call.onlyMyVoice} cards={house.cards.length} />
     </View>
   );
 }
 
-function Call({ visible, onEnd, onlyMyVoice }: { visible: boolean; onEnd: () => void; onlyMyVoice: boolean }) {
+/** What she says on the call preview, in turn. Sample lines: there is no voice, and nothing is heard or sent. */
+function callLines(cards: number): string[] {
+  return [
+    "I'm here, Mother. Take your time.",
+    `Last night I read, and I reflected. ${cards === 1 ? "One card is" : `${cards || "No"} cards are`} waiting for your word.`,
+    "Everything on this call stays in the house.",
+    "Whenever you want me to stop, say so. The Override is yours.",
+  ];
+}
+
+function Call({ visible, onEnd, onlyMyVoice, cards }: { visible: boolean; onEnd: () => void; onlyMyVoice: boolean; cards: number }) {
   const { height } = useWindowDimensions();
+  const lines = callLines(cards);
+  const [turn, setTurn] = useState(0);
+  const line = lines[turn % lines.length];
+  useEffect(() => {
+    if (!visible) { setTurn(0); return; }
+    const t = setTimeout(() => setTurn(v => v + 1), speechMs(line) + 1700);
+    return () => clearTimeout(t);
+  }, [visible, turn, line]);
   const [sec, setSec] = useState(0);
   const [muted, setMuted] = useState(false);
   const [camera, setCamera] = useState(false);
@@ -159,15 +181,16 @@ function Call({ visible, onEnd, onlyMyVoice }: { visible: boolean; onEnd: () => 
         <Atmosphere mood={mood} />
         <View style={styles.callTop}>
           <Eyebrow>Call Lucy</Eyebrow>
-          <Text style={[T.numeral, { fontSize: 48, marginTop: 2 }]}>Lucy</Text>
-          <Text style={T.mono}>{String(Math.floor(sec / 60)).padStart(2, "0")}:{String(sec % 60).padStart(2, "0")} · PREVIEW</Text>
+          <Text style={[T.mono, { marginTop: 4 }]}>{String(Math.floor(sec / 60)).padStart(2, "0")}:{String(sec % 60).padStart(2, "0")} · PREVIEW</Text>
         </View>
         <View style={{ alignItems: "center", marginTop: 8 }}>
-          <Lucy width={Math.max(132, Math.min(190, height * 0.2))} presence={muted ? "awake" : "talking"} />
+          {/* all of her, as large as the screen allows above the captions */}
+          <Lucy size={Math.round(Math.max(140, Math.min(290, (height - 470) / 1.32)))} presence={muted ? "awake" : "talking"}
+            say={visible ? line : null} take={turn} name />
         </View>
         <Glass style={{ marginHorizontal: GUTTER, marginTop: 10 }} inner={{ padding: 16 }}>
           <Eyebrow color={C.muted}>Captions</Eyebrow>
-          <Text style={[T.light, { fontSize: 20, lineHeight: 28, marginTop: 8 }]}>“I'm here, Mother. Take your time.”</Text>
+          <Text style={[T.light, { fontSize: 20, lineHeight: 28, marginTop: 8, minHeight: 56 }]} accessibilityLiveRegion="polite">“{line}”</Text>
           <View style={styles.callFacts}>
             <Chip glyph={{ f: "map-pin" }} label="TOWN ONLY" color={C.cool} />
             <Chip glyph={{ f: "eye-off" }} label="FRAMES NEVER KEPT" color={C.cool} />

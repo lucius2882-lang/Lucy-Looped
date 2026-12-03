@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Animated, AppState, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Animated, AppState, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { BlurView } from "expo-blur";
@@ -17,7 +17,7 @@ import { JetBrainsMono_500Medium } from "@expo-google-fonts/jetbrains-mono/500Me
 
 import { C, CRITICAL, F, GUTTER, moodAt, R, type Mood } from "./src/theme/tokens";
 import { Atmosphere, PRESENCE_WORD, useReducedMotion } from "./src/ui/atmosphere";
-import { BubbleDot, Lucy, PRESENCE_TINT } from "./src/ui/lucy";
+import { Lucy, LucyFace, PRESENCE_TINT } from "./src/ui/lucy";
 import { HoldButton, Icon, PrimaryButton, Pulse, SecondaryButton, Sheet, T, Tap, haptic, type Glyph } from "./src/ui/kit";
 import { HouseProvider, presenceOf, useHouse } from "./src/link/house";
 import { Her } from "./src/screens/Her";
@@ -102,7 +102,7 @@ function Shell() {
       <View style={{ paddingTop: insets.top + 6 }}>
         <View style={styles.header}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <BubbleDot size={18} presence={presence} />
+            <LucyFace size={26} presence={presence} />
             <Text style={styles.mark} accessibilityRole="header">Lucy<Text style={styles.markLight}> looped</Text></Text>
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1 }}>
@@ -188,7 +188,7 @@ function Shell() {
       </View>
 
       <Sheet visible={override} onClose={() => setOverride(false)} eyebrow="Lucy, now" title={PRESENCE_WORD[presence].replace(/^./, c => c.toUpperCase())}>
-        <View style={{ alignItems: "center", marginTop: -10, marginBottom: -6 }}><Lucy width={72} presence={presence} /></View>
+        <View style={{ alignItems: "center", marginTop: -12, marginBottom: -8 }}><Lucy size={100} presence={presence} /></View>
         <Override askStop={() => { setOverride(false); setAskStop(true); }} />
       </Sheet>
 
@@ -218,6 +218,7 @@ function Shell() {
 /** The door: only the two of you see in. In this preview the gate is local and opens with a tap. */
 function SignIn({ mood, onOpen }: { mood: Mood; onOpen: () => void }) {
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   return (
     <View style={{ flex: 1, backgroundColor: mood.roomDeep, overflow: "hidden" }}>
       <Atmosphere mood={mood} />
@@ -227,7 +228,8 @@ function SignIn({ mood, onOpen }: { mood: Mood; onOpen: () => void }) {
           <Text style={styles.doorMark} accessibilityRole="header">Lucy</Text>
           <Text style={styles.doorSub}>looped</Text>
         </View>
-        <Lucy width={124} presence="awake" />
+        {/* she shows at the door, but says nothing until the gate is open */}
+        <Lucy size={Math.round(Math.max(120, Math.min(236, height * 0.26, (height - 470) / 1.32)))} presence="awake" />
         <View style={{ alignItems: "center", alignSelf: "stretch" }}>
           <Text style={[T.light, { fontSize: 20, textAlign: "center", lineHeight: 27 }]}>She sees out.{"\n"}Only the two of you see in.</Text>
           <View style={{ marginTop: 22, alignSelf: "stretch" }}>
